@@ -1,6 +1,6 @@
 # Lifemaxxing: technical design
 
-For the sessions that build it. The simple version is [PLAN.md](PLAN.md). Written on 25 December 2026, waiting for the owner's OK.
+For the sessions that build it. The simple version is [PLAN.md](PLAN.md). Written on 25 December 2026, approved the same day.
 
 Words in this file: **owner** is the person this is for. **Life day** is a day that starts at 04:00, so 01:30 at night still counts as yesterday.
 
