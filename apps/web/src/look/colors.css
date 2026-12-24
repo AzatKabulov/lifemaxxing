@@ -1,0 +1,186 @@
+/* The 7 colors of the approved look. They come from design/preview.html unchanged, and colors.test.ts keeps it that way.
+
+   bg, b1 to b5: background and its soft lights.  p: ink on white.  ln: lines.  c1, c2: cards.  s1, s2: menu.  g: glow.
+   a, a2: the color itself, light and deep.  w, wi: the warm button and its ink.  r2, r3: second and third ring.  wt: water. */
+
+/* Phthalo green */
+:root,
+[data-color='phthalo'] {
+  --bg: #0d271a;
+  --p: #123524;
+  --ln: #bef0d7;
+  --c1: #4a9871;
+  --c2: #103222;
+  --s1: #16422d;
+  --s2: #081a11;
+  --g: #96f0c8;
+  --b1: #1f6a48;
+  --b2: #2f9268;
+  --b3: #123524;
+  --b4: #06150d;
+  --a: #a5efcd;
+  --a2: #3fb583;
+  --w: #ecc67f;
+  --wi: #2c200a;
+  --b5: #c9a35a;
+  --r2: #a5efcd;
+  --r3: #e9b04e;
+  --wt: #3fb583;
+}
+
+/* Midnight blue */
+[data-color='midnight'] {
+  --bg: #14203a;
+  --p: #1c2c4e;
+  --ln: #d5e3ff;
+  --c1: #5f83d1;
+  --c2: #1a294a;
+  --s1: #233761;
+  --s2: #0d1527;
+  --g: #c8dafe;
+  --b1: #38579c;
+  --b2: #517ad2;
+  --b3: #1c2c4e;
+  --b4: #091121;
+  --a: #a9ccff;
+  --a2: #4a7fe0;
+  --w: #f0c88a;
+  --wi: #2b1f0b;
+  --b5: #c9a35a;
+  --r2: #8fbcff;
+  --r3: #f0c88a;
+  --wt: #4a7fe0;
+}
+
+/* Violet */
+[data-color='violet'] {
+  --bg: #231a3c;
+  --p: #302351;
+  --ln: #e3ddff;
+  --c1: #8c70d7;
+  --c2: #2d214c;
+  --s1: #3c2c64;
+  --s2: #171129;
+  --g: #dbd3ff;
+  --b1: #6146a1;
+  --b2: #8663d9;
+  --b3: #302351;
+  --b4: #130d22;
+  --a: #cfc0ff;
+  --a2: #7f61e0;
+  --w: #f3c78f;
+  --wi: #2c1d0a;
+  --b5: #c98f5a;
+  --r2: #8fb4ff;
+  --r3: #f3c78f;
+  --wt: #6d86ee;
+}
+
+/* Dark red */
+[data-color='red'] {
+  --bg: #300406;
+  --p: #44080b;
+  --ln: #ffd8d4;
+  --c1: #d95351;
+  --c2: #3f070a;
+  --s1: #560c10;
+  --s2: #1d0203;
+  --g: #ffccc7;
+  --b1: #91141e;
+  --b2: #c92b33;
+  --b3: #44080b;
+  --b4: #170102;
+  --a: #ffc4ae;
+  --a2: #c4483c;
+  --w: #f0c67f;
+  --wi: #2d1f0a;
+  --b5: #c9a35a;
+  --r2: #86c5e8;
+  --r3: #f0c67f;
+  --wt: #6fabcd;
+}
+
+/* Burnt orange */
+[data-color='orange'] {
+  --bg: #371706;
+  --p: #4a1f08;
+  --ln: #ffdac9;
+  --c1: #c86734;
+  --c2: #461d07;
+  --s1: #5c2709;
+  --s2: #250f04;
+  --g: #ffceb7;
+  --b1: #933d03;
+  --b2: #c75812;
+  --b3: #4a1f08;
+  --b4: #1f0b03;
+  --a: #ffc894;
+  --a2: #e8792b;
+  --w: #93dccb;
+  --wi: #0c2823;
+  --b5: #3f8f86;
+  --r2: #7fd6c4;
+  --r3: #ffb877;
+  --wt: #46a294;
+}
+
+/* Gold */
+[data-color='gold'] {
+  --bg: #2c1e07;
+  --p: #3b2a0a;
+  --ln: #f9deb4;
+  --c1: #a67e38;
+  --c2: #382709;
+  --s1: #4a340b;
+  --s2: #1d1405;
+  --g: #ffd289;
+  --b1: #765309;
+  --b2: #a2741a;
+  --b3: #3b2a0a;
+  --b4: #181004;
+  --a: #ffdf8a;
+  --a2: #e0a92a;
+  --w: #97cdf2;
+  --wi: #0c2230;
+  --b5: #4a86ad;
+  --r2: #83c3f0;
+  --r3: #ffd35c;
+  --wt: #4f9cc6;
+}
+
+/* Graphite */
+[data-color='graphite'] {
+  --bg: #1f2123;
+  --p: #2b2d30;
+  --ln: #dfe3e6;
+  --c1: #81878b;
+  --c2: #282b2d;
+  --s1: #36393b;
+  --s2: #151617;
+  --g: #d4dbe0;
+  --b1: #565b5f;
+  --b2: #787f84;
+  --b3: #2b2d30;
+  --b4: #101112;
+  --a: #d3dbe3;
+  --a2: #87929e;
+  --w: #8fe0ba;
+  --wi: #0d2a1c;
+  --b5: #3f8f6c;
+  --r2: #93a5b7;
+  --r3: #8fe0ba;
+  --wt: #8795a3;
+}
+
+/* Worked out from the set above, so a part of the page can wear another color. */
+:root,
+[data-color] {
+  --line: color-mix(in srgb, var(--ln) 26%, transparent);
+  --line-strong: color-mix(in srgb, var(--ln) 42%, transparent);
+  --halo: color-mix(in srgb, var(--a) 45%, transparent);
+  --glass: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--c1) 36%, transparent),
+    color-mix(in srgb, var(--c2) 56%, transparent) 68%
+  );
+}

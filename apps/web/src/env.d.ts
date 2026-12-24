@@ -1,6 +1,16 @@
 /// <reference types="vite/client" />
+export type { CSSProperties } from 'react'
 
-interface ImportMetaEnv {
-  readonly VITE_SUPABASE_URL?: string
-  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string
+declare global {
+  interface ImportMetaEnv {
+    readonly VITE_SUPABASE_URL?: string
+    readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string
+  }
+}
+
+declare module 'react' {
+  // Our own CSS values, like style={{ '--tone': 'red' }}
+  interface CSSProperties {
+    [name: `--${string}`]: string | number | undefined
+  }
 }

@@ -1,0 +1,21 @@
+/* How fast things move: section 8 of docs/DESIGN.md. look/timing.ts has the springs. */
+:root {
+  --tap: 90ms;
+  --quick: 180ms;
+  --fade: 120ms;
+  --build: 320ms;
+  --build-step: 45ms;
+  --first: 60ms;
+  --draw: 700ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* How far things travel. "Less motion" turns this to 0 and only the fades are left. */
+  --travel: 1;
+}
+
+:root[data-motion='less'] {
+  --build: 120ms;
+  --build-step: 0ms;
+  --draw: 0ms;
+  --travel: 0;
+}

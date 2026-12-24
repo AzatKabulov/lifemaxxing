@@ -1,0 +1,187 @@
+/* The moves. Only `translate`, `scale`, `opacity` and clips of small things, so nothing else on the page is touched. */
+
+/* A page builds up: the old one is almost gone, then the header, then the cards 45 ms apart. Half a second in all.
+   Everything can be clicked from the first frame, long before it has arrived. */
+.page[data-building] {
+  --late: 260ms;
+}
+.page[data-building] :is(.page-head, .cards > *) {
+  animation: build var(--build) calc(var(--first) + var(--place, 3) * var(--build-step)) var(--ease-out) backwards;
+}
+.page[data-building] .page-head {
+  --place: 0;
+}
+.page[data-building] .cards > :nth-child(1) {
+  --place: 1;
+}
+.page[data-building] .cards > :nth-child(2) {
+  --place: 2;
+}
+@keyframes build {
+  from {
+    opacity: 0;
+    translate: 0 calc(1.1rem * var(--travel));
+  }
+}
+
+/* The shape over the picked thing: parts/usePicked.ts cuts it out of a copy in the picked look, and moves it. */
+.picked {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Chrome 161 draws the first cut without its round corners unless this is here. */
+  overflow: hidden;
+}
+.menu-glow {
+  animation: glow 260ms 170ms var(--ease) backwards;
+}
+@keyframes glow {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A line is ticked: light runs across it, and a small star shines at its check. */
+.line-sweep {
+  position: absolute;
+  inset: 0 -0.75rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  pointer-events: none;
+}
+.line-sweep > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--g) 34%, transparent) 78%, rgb(255 255 255 / 0.75) 98%, transparent);
+  animation: sweep 420ms var(--ease) both;
+}
+@keyframes sweep {
+  from {
+    translate: -100% 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    translate: 225% 0;
+    opacity: 0;
+  }
+}
+.star {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem -0.4rem 0 0;
+  pointer-events: none;
+  background: #fff;
+  clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+  animation: star 460ms 160ms var(--ease-out) both;
+}
+@keyframes star {
+  from {
+    opacity: 0;
+    scale: 0.3;
+    rotate: -30deg;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.25;
+  }
+  to {
+    opacity: 0;
+    scale: 0.5;
+    rotate: 40deg;
+  }
+}
+:root[data-motion='less'] :is(.line-sweep, .star) {
+  display: none;
+}
+
+/* Digits on a wheel, like a counter. A new number while it still turns takes over from where the wheel is. */
+.wheel {
+  transform: translateY(calc(var(--turn) * -90px));
+  transition: transform calc(170ms * var(--travel)) var(--ease-out);
+}
+/* A new digit on the left rolls in like the others, from an empty place. */
+@starting-style {
+  .wheel {
+    transform: translateY(calc((var(--turn) - 1) * -90px));
+  }
+}
+.wheel circle {
+  fill: currentColor;
+}
+
+/* The newest part of a bar flashes */
+.flash {
+  animation: flash 600ms var(--ease-out);
+}
+@keyframes flash {
+  from {
+    background-color: #fff;
+    scale: 1 calc(1 + 0.9 * var(--travel));
+  }
+}
+
+/* A message comes from below and leaves the same way. */
+.message-in {
+  animation: message-in 260ms var(--ease-out) both;
+}
+.message-out {
+  animation: message-out var(--fade) linear both;
+  pointer-events: none;
+}
+@keyframes message-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(2rem * var(--travel));
+  }
+}
+@keyframes message-out {
+  to {
+    opacity: 0;
+    translate: 0 calc(0.8rem * var(--travel));
+  }
+}
+
+/* Celebrations: their own layer, which ignores the mouse. look/effects.ts adds and removes them. */
+.effects {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.effects > i {
+  position: absolute;
+  font-style: normal;
+}
+/* Drawn small and then made bigger. It is so soft that nobody sees the difference, and it costs 25 times less. */
+.effect-ring {
+  width: 22vmax;
+  height: 22vmax;
+  margin: -11vmax 0 0 -11vmax;
+  border-radius: 50%;
+  will-change: transform, opacity;
+  background: radial-gradient(closest-side, transparent 84%, color-mix(in srgb, var(--a) 50%, transparent) 95%, transparent);
+}
+.effect-ray {
+  width: 0.22rem;
+  height: 0.8rem;
+  margin: -0.4rem 0 0 -0.11rem;
+  border-radius: 99rem;
+  background: #fff;
+}
+.effect-pop {
+  padding: 0.1rem 0.6rem;
+  border-radius: 99rem;
+  background: #fff;
+  color: var(--p);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

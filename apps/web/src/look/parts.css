@@ -1,0 +1,591 @@
+/* The basic parts. Values come from design/preview.html, 16px there is 1rem here. */
+
+/* Cards ------------------------------------------------------------------ */
+.card {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-card);
+  padding: 1.5rem 1.75rem;
+  background: var(--glass);
+  border: 1.4px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 46px color-mix(in srgb, var(--g) 5%, transparent),
+    0 18px 40px rgb(0 0 0 / 0.24);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 2.3rem;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+/* The light that follows the mouse. Only the spot moves, the card is never painted again. */
+.card-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.card-light > i {
+  position: absolute;
+  top: -15rem;
+  left: -15rem;
+  width: 30rem;
+  height: 30rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--g) 15%, transparent), transparent);
+  opacity: 0;
+  transition: opacity 260ms;
+}
+.card-light > i[data-on] {
+  opacity: 1;
+}
+
+/* Buttons ---------------------------------------------------------------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 99rem;
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.1);
+  padding: 0.55rem 1.2rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    scale var(--tap) var(--ease),
+    background-color var(--quick) var(--ease);
+}
+.button:active {
+  scale: calc(1 - 0.03 * var(--travel));
+}
+@media (hover: hover) {
+  .button:hover {
+    background: rgb(255 255 255 / 0.17);
+  }
+}
+.button:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.55;
+  cursor: default;
+  scale: 1;
+}
+.button-strong {
+  border-color: transparent;
+  background: var(--w);
+  color: var(--wi);
+  font-weight: 500;
+}
+.button-white {
+  border-color: transparent;
+  background: #fff;
+  color: var(--p);
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .button-strong:hover {
+    background: color-mix(in srgb, var(--w) 86%, #fff);
+  }
+  .button-white:hover {
+    background: color-mix(in srgb, #fff 88%, var(--a));
+  }
+}
+.button-quiet {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.4);
+  text-underline-offset: 0.3em;
+  padding-inline: 0.6rem;
+}
+.button-round {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  flex: none;
+}
+
+/* Chips: small facts, not clickable */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 99rem;
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.08);
+  padding: 0.4rem 1.05rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.4rem;
+  white-space: nowrap;
+}
+.chip[data-tone='warm'] {
+  color: var(--w);
+  border-color: color-mix(in srgb, var(--w) 50%, transparent);
+}
+
+/* Pills: one of a few. The picked look is a copy on top, clipped to a shape that slides (moves.css). */
+.pills {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.pill {
+  border-radius: 99rem;
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.09);
+  padding: 0.5rem 0.95rem;
+  font-size: 1.0625rem;
+  line-height: 1.4rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    scale var(--tap) var(--ease),
+    background-color var(--quick) var(--ease);
+}
+.pill:active {
+  scale: calc(1 - 0.03 * var(--travel));
+}
+@media (hover: hover) {
+  .pill:hover {
+    background: rgb(255 255 255 / 0.17);
+  }
+}
+/* One white sheet with dark words. Only the shape cut out of it moves, so it stays whole on its way. */
+.pills-picked {
+  --pick-round: 1.25rem;
+  background: #fff;
+}
+.pills-picked .pill {
+  border-color: transparent;
+  background: none;
+  color: var(--p);
+}
+
+/* Fields ----------------------------------------------------------------- */
+.field {
+  width: 100%;
+  border-radius: 99rem;
+  border: 1.3px solid var(--line-strong);
+  background: rgb(255 255 255 / 0.07);
+  padding: 0.7rem 1.4rem;
+  font-size: 1.1875rem;
+  transition: background-color var(--quick);
+}
+.field::placeholder {
+  color: rgb(255 255 255 / 0.72);
+}
+.field:focus {
+  background: rgb(255 255 255 / 0.12);
+}
+.field[aria-invalid='true'] {
+  border-color: var(--w);
+}
+textarea.field {
+  border-radius: 1.4rem;
+  resize: none;
+}
+
+.switch {
+  position: relative;
+  width: 3.6rem;
+  height: 2.1rem;
+  flex: none;
+  border-radius: 99rem;
+  border: 1.4px solid var(--line-strong);
+  background: rgb(255 255 255 / 0.1);
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 0.22rem;
+  left: 0.25rem;
+  width: 1.48rem;
+  height: 1.48rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate var(--quick) var(--ease);
+}
+.switch[aria-checked='true'] {
+  background: var(--a2);
+}
+.switch[aria-checked='true']::after {
+  translate: 1.45rem 0;
+}
+
+/* Check lines ------------------------------------------------------------ */
+.line-box {
+  position: relative;
+}
+.line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.125rem;
+  padding: 0.35rem 0;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+.line[data-timed] {
+  grid-template-columns: 3.9rem 1fr auto;
+}
+.line time {
+  font-size: 1.125rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.line small {
+  display: block;
+  font-size: 0.97rem;
+  line-height: 1.25rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.line-words {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.line-title {
+  position: relative;
+}
+.line-box[data-done] .line-title {
+  color: rgb(255 255 255 / 0.76);
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 0.45);
+}
+.check {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.4rem -0.5rem -0.4rem 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.check-circle {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 2.4px solid rgb(255 255 255 / 0.8);
+  color: var(--p);
+  transition: scale var(--tap) var(--ease);
+}
+:is(.check, .line-all):active .check-circle {
+  scale: calc(1 - 0.1 * var(--travel));
+}
+@media (hover: hover) {
+  :is(.check, .line-all):hover .check-circle {
+    background: rgb(255 255 255 / 0.16);
+  }
+}
+:is(.check, .line-all)[aria-checked='true'] .check-circle {
+  background: var(--a);
+  border-color: var(--a);
+}
+.check-circle path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+:is(.check, .line-all)[aria-checked='true'] .check-circle path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--quick) var(--ease);
+}
+.line-all {
+  width: 100%;
+  cursor: pointer;
+}
+
+/* Dot numbers ------------------------------------------------------------ */
+.digits {
+  display: block;
+  overflow: visible;
+}
+.dot-glow {
+  filter: drop-shadow(0 0 0.5rem var(--a));
+}
+.dots circle {
+  fill: currentColor;
+  opacity: 0;
+  transition: opacity var(--fade) linear;
+}
+.dots circle[data-on] {
+  opacity: 1;
+}
+@starting-style {
+  .dots circle[data-on] {
+    opacity: 0;
+  }
+}
+
+/* Rings and bars --------------------------------------------------------- */
+.arc {
+  transition: stroke-dashoffset var(--draw) var(--ease-out);
+}
+[data-draw]:not([data-seen]) .arc {
+  stroke-dashoffset: var(--around) !important;
+}
+.track {
+  position: relative;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 99rem;
+  background: rgb(255 255 255 / 0.18);
+}
+.track > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tone, var(--a));
+  transition: transform var(--draw) var(--ease-out);
+}
+[data-draw]:not([data-seen]) .track > i {
+  transform: translateX(-101%) !important;
+}
+
+/* The sleep dial --------------------------------------------------------- */
+.dial {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border-radius: 1.5rem;
+}
+.dial > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.dial:active {
+  cursor: grabbing;
+}
+.dial-line {
+  stroke: rgb(255 255 255 / 0.34);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.dial-lit {
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 70ms linear;
+}
+.dial-halo {
+  stroke: var(--a);
+  stroke-width: 13;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 70ms linear;
+}
+.dial-lit[data-on] {
+  opacity: 1;
+}
+.dial-halo[data-on] {
+  opacity: 0.17;
+}
+
+/* Messages, side sheet, dialog ------------------------------------------- */
+.message {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-radius: 99rem;
+  border: 1.4px solid var(--line-strong);
+  background: color-mix(in srgb, var(--p) 95%, #000);
+  padding: 0.55rem 0.6rem 0.55rem 1.6rem;
+  font-size: 1.1875rem;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.42);
+}
+.message[data-plain] {
+  padding: 0.85rem 1.6rem;
+}
+.shade {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.5);
+}
+.panel {
+  position: relative;
+  border: 1.4px solid var(--line);
+  background: linear-gradient(170deg, var(--s1), color-mix(in srgb, var(--s1) 45%, var(--s2)));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 30px 80px rgb(0 0 0 / 0.5);
+}
+
+/* The menu ---------------------------------------------------------------- */
+.shell {
+  display: grid;
+  grid-template-columns: 19.5rem minmax(0, 1fr);
+  height: 100dvh;
+}
+.menu {
+  margin: 1.75rem 0 1.75rem 1.75rem;
+  display: flex;
+  flex-direction: column;
+  border-radius: 2.25rem;
+  padding: 1.75rem 1.125rem;
+  border: 1.4px solid color-mix(in srgb, var(--ln) 18%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--s1) 78%, transparent),
+    color-mix(in srgb, var(--s2) 80%, transparent)
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.menu-logo {
+  padding: 0 0.75rem 2rem;
+}
+.menu-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  border-radius: 99rem;
+  padding: 0.6875rem 0.875rem;
+  font-size: 1.3125rem;
+  color: rgb(255 255 255 / 0.9);
+  transition: background-color var(--quick) var(--ease);
+}
+@media (hover: hover) {
+  .menu-item:hover {
+    background: rgb(255 255 255 / 0.07);
+  }
+}
+.menu-item > span {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 0.8125rem;
+  border: 1px solid color-mix(in srgb, var(--ln) 22%, transparent);
+  background: color-mix(in srgb, var(--a) 12%, transparent);
+  transition: scale var(--tap) var(--ease);
+}
+.menu-item:active > span {
+  scale: calc(1 - 0.06 * var(--travel));
+}
+.menu-picked {
+  --pick-round: 1.95rem;
+  background: #fff;
+}
+.menu-picked .menu-item {
+  color: var(--p);
+  font-weight: 500;
+}
+.menu-picked .menu-item > span {
+  border-color: var(--p);
+  background: var(--p);
+  color: #fff;
+}
+.menu-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3.875rem;
+  border-radius: 99rem;
+  box-shadow:
+    0 0 38px 2px color-mix(in srgb, var(--a) 42%, transparent),
+    0 10px 30px color-mix(in srgb, var(--a) 25%, transparent);
+}
+
+/* Pages ------------------------------------------------------------------- */
+.cards {
+  display: grid;
+  gap: 1.375rem;
+  margin-top: 1.375rem;
+}
+.cards-narrow {
+  max-width: 46rem;
+}
+.cards-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (width < 1100px) {
+  .cards-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width < 700px) {
+  .cards-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  padding: 1.75rem 1.75rem 2.5rem 1.625rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ln) 30%, transparent) transparent;
+  outline: none;
+}
+
+/* A phone gets a plain page until the phone app is there: the menu is a row on top. */
+@media (width < 700px) {
+  .shell {
+    grid-template-columns: none;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .menu {
+    margin: 0;
+    border-width: 0 0 1.4px;
+    border-radius: 0;
+    padding: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .menu-logo,
+  .menu-glow {
+    display: none;
+  }
+  .menu-list {
+    width: max-content;
+    flex-direction: row;
+  }
+  .page {
+    padding: 1rem;
+  }
+}
+
+/* The color circles ------------------------------------------------------- */
+.color-ball {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  cursor: pointer;
+  background: radial-gradient(circle at 34% 28%, var(--a), var(--a2) 58%, var(--p));
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.35);
+  transition: scale var(--quick) var(--ease);
+}
+.color-ball[aria-checked='true'] {
+  box-shadow:
+    0 0 0 3.5px var(--p),
+    0 0 0 6.5px #fff;
+}
+.color-ball:focus-visible {
+  outline-offset: 8px;
+}
+@media (hover: hover) {
+  .color-ball:hover {
+    scale: calc(1 + 0.12 * var(--travel));
+  }
+}
