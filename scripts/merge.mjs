@@ -37,7 +37,4 @@ try {
   stop(`GitHub refused it:\n${error.stderr}`)
 }
 run('git', ['fetch', '--quiet', '--prune', 'origin'])
-if (run('git', ['ls-remote', '--heads', 'origin', pr.headRefName])) {
-  run('git', ['push', '--quiet', 'origin', '--delete', pr.headRefName])
-}
 console.log(`Merged ${number}: ${pr.title}`)
