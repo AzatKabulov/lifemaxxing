@@ -8,9 +8,10 @@
     "dev:demo": "vite --mode demo",
     "types": "tsc -p tsconfig.json",
     "build": "vite build",
-    "build:demo": "vite build --mode demo --outDir dist-demo",
-    "preview:demo": "vite preview --mode demo --outDir dist-demo --port 4173 --strictPort",
-    "e2e": "playwright test"
+    "build:vercel": "node build-vercel.mjs",
+    "e2e:copy:demo": "vite build --mode demo --outDir dist-demo --logLevel warn",
+    "e2e:copy:login": "vite build --mode login --outDir dist-login --logLevel warn",
+    "e2e": "pnpm run \"/^e2e:copy:/\" && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/outfit": "catalog:",

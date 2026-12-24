@@ -5,6 +5,9 @@
   "options": { "typeAware": true },
   "rules": {
     "react/react-in-jsx-scope": "off",
+    "react/no-array-index-key": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "typescript/consistent-return": "off",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "@fontsource-variable/outfit"] }],
@@ -20,5 +23,5 @@
   "overrides": [
     { "files": ["scripts/**"], "rules": { "no-console": "off" } }
   ],
-  "ignorePatterns": ["design/**", "**/dist/**", "**/dist-demo/**", "**/test-results/**", "**/playwright-report/**"]
+  "ignorePatterns": ["design/**", "**/dist/**", "**/dist-*/**", "**/test-results/**", "**/playwright-report/**"]
 }

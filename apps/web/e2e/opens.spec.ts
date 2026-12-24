@@ -8,6 +8,6 @@ test('the site opens without a single error', async ({ page }) => {
   })
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Lifemaxxing' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: "You're in" })).toBeVisible()
   expect(errors).toEqual([])
 })

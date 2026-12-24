@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// The tests use the built site with made-up data in memory. They never touch a real day.
+// The tests never touch a real day. One copy of the site has made-up data in memory,
+// the other one has a login service that does not exist, for the tests of the login page.
+// `pnpm e2e` builds both copies first, and e2e/serve.mjs serves them.
 const onGitHub = Boolean(process.env.CI)
 
 export default defineConfig({
@@ -19,10 +21,5 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  webServer: {
-    command: 'pnpm build:demo && pnpm preview:demo',
-    url: 'http://localhost:4173',
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  webServer: { command: 'node e2e/serve.mjs', url: 'http://localhost:4174', reuseExistingServer: false, timeout: 15_000 },
 })

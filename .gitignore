@@ -1,6 +1,7 @@
 # Installed and built things
 node_modules/
 dist/
+dist-*/
 .vite/
 *.tsbuildinfo
 coverage/

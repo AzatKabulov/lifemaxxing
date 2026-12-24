@@ -2,10 +2,96 @@
 
 @theme {
   --font-sans: 'Outfit Variable', system-ui, sans-serif;
+  --color-soft: rgb(255 255 255 / 0.8);
+}
+
+/* The values of the approved look, design/preview.html. The other six colors follow in 1.2. */
+:root {
+  --bg: #0d271a;
+  --p: #123524;
+  --ln: #bef0d7;
+  --c1: #4a9871;
+  --c2: #103222;
+  --s1: #16422d;
+  --s2: #081a11;
+  --g: #96f0c8;
+  --b1: #1f6a48;
+  --b2: #2f9268;
+  --b3: #123524;
+  --b4: #06150d;
+  --a: #a5efcd;
+  --a2: #3fb583;
+  --w: #ecc67f;
+  --wi: #2c200a;
+  --b5: #c9a35a;
+  --line: color-mix(in srgb, var(--ln) 26%, transparent);
 }
 
 html {
   color-scheme: dark;
-  background: #0d271a;
+  background: var(--bg);
   color: #fff;
+  /* The look was approved at 1920 wide. Narrower laptops get the same picture, a little smaller. */
+  font-size: clamp(13px, 0.83333vw, 18px);
+}
+
+.background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(38% 60% at 19% 10%, color-mix(in srgb, var(--b1) 85%, transparent), transparent),
+    radial-gradient(28% 42% at 76% 62%, color-mix(in srgb, var(--b2) 36%, transparent), transparent),
+    radial-gradient(38% 50% at 38% 92%, var(--b3), transparent),
+    radial-gradient(28% 42% at 85% 2%, color-mix(in srgb, var(--b4) 75%, transparent), transparent), var(--bg);
+}
+
+@utility glass {
+  border-radius: 2rem;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--c1) 36%, transparent),
+    color-mix(in srgb, var(--c2) 56%, transparent) 68%
+  );
+  border: 1.4px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 46px color-mix(in srgb, var(--g) 5%, transparent),
+    0 18px 40px rgb(0 0 0 / 0.24);
+}
+
+@utility button {
+  border-radius: 99rem;
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.1);
+  padding: 0.6rem 1.4rem;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+@utility button-strong {
+  border-radius: 99rem;
+  background: var(--w);
+  color: var(--wi);
+  padding: 0.85rem 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.75;
+    cursor: default;
+  }
+}
+
+@utility field {
+  border-radius: 99rem;
+  border: 1.3px solid color-mix(in srgb, var(--ln) 42%, transparent);
+  background: rgb(255 255 255 / 0.07);
+  padding: 0.8rem 1.5rem;
+  font-size: 1.25rem;
+}
+
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
