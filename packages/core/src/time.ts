@@ -104,3 +104,31 @@ export function formatLength(minutes: number): string {
   if (h === 0) return `${m} min`
   return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+export const weekdayName = (weekday: Weekday): string => WEEKDAYS[weekday - 1]!
+
+/** "Friday, 10 September" or "Fri 10 Sep". */
+export function formatDay(day: Day, style: 'long' | 'short' = 'long'): string {
+  const weekday = weekdayName(weekdayOf(day))
+  const month = MONTHS[Number(day.slice(5, 7)) - 1]!
+  const date = Number(day.slice(8, 10))
+  return style === 'long' ? `${weekday}, ${date} ${month}` : `${weekday.slice(0, 3)} ${date} ${month.slice(0, 3)}`
+}
+
+export const greeting = (minutes: number, dayStart: number = DAY_START): string => `Good ${partOfDay(minutes, dayStart)}`

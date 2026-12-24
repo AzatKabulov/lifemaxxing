@@ -4,7 +4,9 @@ import {
   clockOrder,
   daysBetween,
   formatClock,
+  formatDay,
   formatLength,
+  greeting,
   isDay,
   lifeDay,
   minutesOfDay,
@@ -14,6 +16,7 @@ import {
 } from './time.ts'
 
 const at = (iso: string) => new Date(iso)
+const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
 describe('lifeDay', () => {
   test('an afternoon belongs to its own date', () => {
@@ -118,5 +121,23 @@ describe('clock', () => {
     expect(partOfDay(12 * 60)).toBe('afternoon')
     expect(partOfDay(18 * 60)).toBe('evening')
     expect(partOfDay(2 * 60)).toBe('evening')
+  })
+})
+
+describe('days and greetings in words', () => {
+  test('a day reads like on a calendar', () => {
+    expect(formatDay('2027-09-10')).toBe('Friday, 10 September')
+    expect(formatDay('2027-01-01', 'short')).toBe('Fri 1 Jan')
+  })
+
+  test('the greeting follows the clock, and 01:00 is still evening', () => {
+    expect([h(4), h(11, 59), h(12), h(17, 59), h(18), h(1)].map((at) => greeting(at))).toEqual([
+      'Good morning',
+      'Good morning',
+      'Good afternoon',
+      'Good afternoon',
+      'Good evening',
+      'Good evening',
+    ])
   })
 })
