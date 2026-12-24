@@ -1,4 +1,7 @@
+export * from './changes.ts'
 export * from './dots.ts'
+export * from './ids.ts'
 export * from './look.ts'
+export * from './rows.ts'
 export * from './sleep.ts'
 export * from './time.ts'

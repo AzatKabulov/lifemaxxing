@@ -171,6 +171,9 @@ importers:
       '@electric-sql/pglite':
         specifier: 'catalog:'
         version: 0.6.4
+      '@lifemaxxing/core':
+        specifier: workspace:*
+        version: link:../packages/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

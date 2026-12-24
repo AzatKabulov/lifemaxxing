@@ -14,6 +14,7 @@ export type DayPart = 'morning' | 'afternoon' | 'evening'
 
 export const DAY_START = 4 * 60
 export const MINUTES_PER_DAY = 24 * 60
+const MS_PER_MINUTE = 60_000
 const MS_PER_DAY = 86_400_000
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -79,6 +80,21 @@ export function lifeDay(at: Date, timezone: string, dayStart: number = DAY_START
 /** Minutes since midnight on the wall clock of `timezone`. */
 export function minutesOfDay(at: Date, timezone: string): number {
   return wallClock(at, timezone).minutes
+}
+
+/**
+ * The moment of a time on a life day: 01:30 lies on the next date. A time that is skipped when the clocks jump
+ * moves on by that hour, and a time that comes twice means the first one.
+ */
+export function momentOf(day: Day, minutes: number, timezone: string, dayStart: number = DAY_START): Date {
+  const wanted = toUtc(minutes < dayStart ? addDays(day, 1) : day) + minutes * MS_PER_MINUTE
+  const clockAt = (ms: number) => {
+    const clock = wallClock(new Date(ms), timezone)
+    return toUtc(clock.day) + clock.minutes * MS_PER_MINUTE
+  }
+  // How far this timezone is away from UTC can differ between the day before and the day after.
+  const [before, after] = [wanted - MS_PER_DAY, wanted + MS_PER_DAY].map((near) => wanted - (clockAt(near) - near)) as [number, number]
+  return new Date(clockAt(before) !== wanted && clockAt(after) === wanted ? after : before)
 }
 
 /** Sorts times inside one life day: 04:00 comes first, 01:00 at night comes near the end. */

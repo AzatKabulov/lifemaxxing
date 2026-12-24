@@ -10,6 +10,7 @@ import {
   isDay,
   lifeDay,
   minutesOfDay,
+  momentOf,
   partOfDay,
   weekdayOf,
   weekOf,
@@ -47,6 +48,41 @@ describe('lifeDay', () => {
     expect(lifeDay(at('2027-03-14T07:30:00Z'), 'America/New_York')).toBe('2027-03-13')
     expect(lifeDay(at('2027-03-14T08:00:00Z'), 'America/New_York')).toBe('2027-03-14')
   })
+})
+
+describe('momentOf', () => {
+  test('is the moment of a time on a life day', () => {
+    expect(momentOf('2027-03-10', h(14), 'Asia/Tokyo')).toEqual(at('2027-03-10T05:00:00Z'))
+    expect(momentOf('2027-03-10', h(4), 'UTC')).toEqual(at('2027-03-10T04:00:00Z'))
+  })
+
+  test('01:30 at night lies on the next date', () => {
+    expect(momentOf('2027-03-10', h(1, 30), 'UTC')).toEqual(at('2027-03-11T01:30:00Z'))
+    expect(momentOf('2027-03-10', h(5), 'UTC', h(6))).toEqual(at('2027-03-11T05:00:00Z'))
+  })
+
+  // On 14 March 2027 New York jumps from 02:00 to 03:00, on 7 November it goes back from 02:00 to 01:00.
+  test('a time that is skipped when the clocks jump moves on by that hour', () => {
+    expect(momentOf('2027-03-13', h(2, 30), 'America/New_York')).toEqual(at('2027-03-14T07:30:00Z'))
+  })
+
+  test('a time that comes twice means the first one', () => {
+    expect(momentOf('2027-11-06', h(1, 30), 'America/New_York')).toEqual(at('2027-11-07T05:30:00Z'))
+  })
+
+  test.each(['UTC', 'Asia/Tokyo', 'Asia/Kathmandu', 'America/New_York', 'Australia/Lord_Howe', 'Pacific/Apia'])(
+    'every quarter of an hour in %s finds its day and time back',
+    (zone) => {
+      const lost: string[] = []
+      for (const day of ['2027-03-10', '2027-03-14', '2027-04-04', '2027-10-03', '2027-11-07', '2027-12-31']) {
+        for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
+          const moment = momentOf(day, minutes, zone)
+          if (lifeDay(moment, zone) !== day || minutesOfDay(moment, zone) !== minutes) lost.push(`${day} ${minutes}`)
+        }
+      }
+      expect(lost).toEqual([])
+    },
+  )
 })
 
 describe('days', () => {
