@@ -1,0 +1,11 @@
+{
+  "name": "@lifemaxxing/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "types": "tsc -p tsconfig.json" },
+  "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
+    "@types/node": "catalog:"
+  }
+}

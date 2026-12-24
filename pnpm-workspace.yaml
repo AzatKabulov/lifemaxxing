@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - supabase
 
 # Exact versions, in one place. A release has to be at least a day old.
 minimumReleaseAge: 1440
