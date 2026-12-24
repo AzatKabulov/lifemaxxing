@@ -14,6 +14,7 @@
     "check:unit": "vitest run",
     "check:size": "node scripts/size-check.mjs",
     "check:privacy": "node scripts/privacy-scan.mjs",
+    "merge": "node scripts/merge.mjs",
     "size": "pnpm build && pnpm check:size",
     "e2e": "pnpm --filter @lifemaxxing/web e2e"
   },
