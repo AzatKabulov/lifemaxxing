@@ -1,0 +1,27 @@
+{
+  "name": "lifemaxxing",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.1.1",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "pnpm --filter @lifemaxxing/web dev",
+    "dev:demo": "pnpm --filter @lifemaxxing/web dev:demo",
+    "build": "pnpm --filter @lifemaxxing/web build",
+    "check": "pnpm run --aggregate-output \"/^check:(types|lint|unit|privacy)$/\"",
+    "check:types": "pnpm -r --parallel --aggregate-output types",
+    "check:lint": "oxlint --deny-warnings",
+    "check:unit": "vitest run",
+    "check:size": "node scripts/size-check.mjs",
+    "check:privacy": "node scripts/privacy-scan.mjs",
+    "size": "pnpm build && pnpm check:size",
+    "e2e": "pnpm --filter @lifemaxxing/web e2e"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

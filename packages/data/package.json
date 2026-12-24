@@ -1,0 +1,12 @@
+{
+  "name": "@lifemaxxing/data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "types": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@lifemaxxing/core": "workspace:*",
+    "@supabase/supabase-js": "catalog:"
+  }
+}

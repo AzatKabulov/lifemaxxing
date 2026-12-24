@@ -1,0 +1,32 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Exact versions, in one place. A release has to be at least a day old.
+minimumReleaseAge: 1440
+savePrefix: ''
+
+catalog:
+  '@electric-sql/pglite': 0.6.4
+  '@fontsource-variable/outfit': 5.3.1
+  '@playwright/test': 1.66.1
+  '@supabase/supabase-js': 2.121.0
+  '@tailwindcss/vite': 4.3.5
+  '@tanstack/react-query': 5.108.9
+  '@tanstack/react-router': 1.172.1
+  '@types/node': 26.6.12
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
+  '@vitejs/plugin-react': 6.4.0
+  idb: 8.0.4
+  fake-indexeddb: 6.2.9
+  motion: 15.0.3
+  oxlint: 1.99.0
+  oxlint-tsgolint: 7.1.2000
+  react: 19.3.1
+  react-dom: 19.3.1
+  tailwindcss: 4.3.5
+  typescript: 7.1.2
+  vite: 8.4.5
+  vitest: 5.1.2
+  zod: 4.6.7

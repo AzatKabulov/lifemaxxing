@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "unicorn", "oxc", "import", "promise", "vitest"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "options": { "typeAware": true },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "@fontsource-variable/outfit"] }],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-unsafe-type-assertion": "off",
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+    "no-await-in-loop": "off",
+    "no-shadow": "off"
+  },
+  "overrides": [
+    { "files": ["scripts/**"], "rules": { "no-console": "off" } }
+  ],
+  "ignorePatterns": ["design/**", "**/dist/**", "**/dist-demo/**", "**/test-results/**", "**/playwright-report/**"]
+}
