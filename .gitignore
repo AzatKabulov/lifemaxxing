@@ -1,0 +1,30 @@
+# Installed and built things
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Test results
+playwright-report/
+test-results/
+blob-report/
+
+# Keys and settings of one laptop. Never upload these.
+.env
+.env.*
+!.env.example
+.vercel/
+.claude/settings.local.json
+supabase/.temp/
+supabase/.branches/
+
+# Exports of real data. Never upload these.
+exports/
+*.export.json
+
+# Leftovers
+.DS_Store
+Thumbs.db
+*.log
+.tmp/
