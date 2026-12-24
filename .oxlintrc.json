@@ -21,7 +21,7 @@
     "no-shadow": "off"
   },
   "overrides": [
-    { "files": ["scripts/**"], "rules": { "no-console": "off" } }
+    { "files": ["scripts/**", "apps/web/e2e/*.mjs"], "rules": { "no-console": "off" } }
   ],
   "ignorePatterns": ["design/**", "**/dist/**", "**/dist-*/**", "**/test-results/**", "**/playwright-report/**"]
 }

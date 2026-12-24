@@ -1,0 +1,75 @@
+import { COLORS } from '@lifemaxxing/core'
+import { expect, test, type Page } from '@playwright/test'
+import { weakText } from './contrast.ts'
+import { still } from './still.ts'
+
+const openIn = async (page: Page, color: string, path: string) => {
+  await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color, sound: false })
+  await page.goto(path)
+  await expect(page.locator('html')).toHaveAttribute('data-color', color)
+}
+
+for (const { key: color, name } of COLORS) {
+  test(`all text can be read in ${name}`, async ({ page }) => {
+    // High enough to have the whole page in one picture.
+    await page.setViewportSize({ width: 1920, height: 1500 })
+    await openIn(page, color, '/parts')
+    await page.getByRole('button', { name: 'Done (1)' }).click()
+    await still(page)
+    expect(await weakText(page)).toEqual([])
+
+    await page.getByRole('button', { name: 'Side sheet' }).click()
+    await still(page)
+    expect(await weakText(page, page.getByRole('dialog', { name: 'Gym' }))).toEqual([])
+  })
+}
+
+test('the contrast check finds text that is too weak', async ({ page }) => {
+  await openIn(page, 'gold', '/parts')
+  await page.addStyleTag({ content: '.card h2 { color: rgb(255 255 255 / 0.3) }' })
+  await still(page)
+  expect((await weakText(page)).map(({ text }) => text)).toContain('Buttons')
+})
+
+test('the picked pill is round from the first paint', async ({ page }) => {
+  await openIn(page, 'phthalo', '/parts')
+  await still(page)
+  const box = (await page.getByRole('radio', { name: 'Classic 25/5' }).boundingBox())!
+  const corner = await page.screenshot({ clip: { x: box.x, y: box.y, width: 3, height: 3 } })
+  const middle = await page.screenshot({ clip: { x: box.x + 30, y: box.y + 3, width: 3, height: 3 } })
+  const brightness = (picture: Buffer) =>
+    page.evaluate(async (data) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const pen = new OffscreenCanvas(3, 3).getContext('2d')!
+      pen.drawImage(image, 0, 0)
+      return pen.getImageData(0, 0, 3, 3).data[0]!
+    }, picture.toString('base64'))
+  expect(await brightness(middle)).toBeGreaterThan(240)
+  expect(await brightness(corner)).toBeLessThan(140)
+})
+
+test('"less motion" fades instead of moving, by the switch or by the laptop', async ({ page }) => {
+  const travels = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--travel').trim())
+  await page.goto('/me')
+  expect(await travels()).toBe('1')
+  await page.getByRole('switch', { name: 'Less motion' }).click()
+  expect(await travels()).toBe('0')
+  await page.reload()
+  expect(await travels()).toBe('0')
+  await page.getByRole('switch', { name: 'Less motion' }).click()
+  await expect.poll(travels).toBe('1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(travels).toBe('0')
+})
+
+test('nothing is cut off between 1280 and 1920, and on a phone', async ({ page }) => {
+  await openIn(page, 'phthalo', '/parts')
+  for (const width of [1920, 1536, 1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.waitForTimeout(150)
+    const wide = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth)
+    expect(wide, `at ${width}`).toBe(0)
+  }
+})

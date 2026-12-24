@@ -1,0 +1,156 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { still } from './still.ts'
+
+// The preview once swallowed fast clicks during a move. These tests click with a real mouse, as fast as a hand can.
+
+/** The middle of something, or a place inside it. Playwright's own clicks would wait until nothing moves. */
+async function spot(target: Locator, across = 0.5, down = 0.5) {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('Not on the page')
+  return [box.x + box.width * across, box.y + box.height * down] as const
+}
+
+/** Clicks like a hand: at a steady pace, without waiting until the page has answered the click before. */
+async function clickFast(page: Page, spots: (readonly [number, number])[], pace: number) {
+  const hand = await page.context().newCDPSession(page)
+  const sent: Promise<unknown>[] = []
+  const move = (type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', x: number, y: number) =>
+    sent.push(hand.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }))
+  for (const [x, y] of spots) {
+    move('mouseMoved', x, y)
+    move('mousePressed', x, y)
+    await page.waitForTimeout(pace / 2)
+    move('mouseReleased', x, y)
+    await page.waitForTimeout(pace / 2)
+  }
+  await Promise.all(sent)
+}
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
+
+test('7 different controls within a second, and all 7 count', async ({ page }) => {
+  await page.goto('/parts')
+  await still(page)
+  const spots = [
+    await spot(button(page, 'Start')),
+    await spot(page.getByRole('radio', { name: 'Long 90/20' })),
+    await spot(page.getByRole('slider', { name: 'Sleep' }), 0.93, 0.8),
+    await spot(button(page, 'More pages')),
+    await spot(page.getByRole('radio', { name: 'Dark red' })),
+    await spot(button(page, 'Message with Undo')),
+    await spot(page.getByRole('checkbox', { name: 'Deep work' })),
+  ]
+
+  await clickFast(page, spots, 120)
+
+  await expect(page.getByText('1 presses')).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Long 90/20' })).toBeChecked()
+  await expect(page.getByRole('slider', { name: 'Sleep' })).not.toHaveAttribute('aria-valuenow', '450')
+  await expect(page.getByRole('img', { name: '10 pages' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
+  await expect(page.getByText('Gym moved to 18:00')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Done (2)' })).toBeVisible()
+})
+
+test('ten fast clicks on one button are ten', async ({ page }) => {
+  await page.goto('/parts')
+  await still(page)
+  const [x, y] = await spot(button(page, 'Save'))
+  await clickFast(page, Array.from({ length: 10 }, () => [x, y] as const), 80)
+  await expect(page.getByText('10 presses')).toBeVisible()
+})
+
+test('a new page can be clicked from its first frame', async ({ page }) => {
+  await page.goto('/me')
+  const sounds = page.getByRole('switch', { name: 'Sounds' })
+  await expect(sounds).toBeChecked()
+  await still(page)
+  const target = await spot(sounds)
+  const today = await spot(page.getByRole('link', { name: 'Today' }))
+  const me = await spot(page.getByRole('link', { name: 'Me', exact: true }))
+
+  await page.mouse.click(...today)
+  await expect(page.getByRole('heading', { name: "You're in" })).toBeAttached()
+  await page.mouse.click(...me)
+  // The very first frame in which the switch is under the mouse. Everything still moves and fades then.
+  await page.waitForFunction(([x, y]) => document.elementFromPoint(x, y)?.role === 'switch', target)
+  await page.mouse.click(...target)
+  await expect(sounds).not.toBeChecked()
+})
+
+test('the last of many menu clicks wins, and nothing is left behind', async ({ page }) => {
+  await page.goto('/')
+  await still(page)
+  const names = ['My week', 'Notes', 'Goals', 'Me', 'Coaches', 'Tasks']
+  const spots = []
+  for (const name of names) spots.push(await spot(page.getByRole('link', { name, exact: true })))
+  await clickFast(page, spots, 90)
+  await expect(page).toHaveURL('/tasks')
+  await expect(page.getByRole('main')).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks')
+})
+
+test('a second click takes a tick back before the line folds away', async ({ page }) => {
+  await page.goto('/parts')
+  await still(page)
+  const gym = page.getByRole('checkbox', { name: 'Gym' })
+  const [x, y] = await spot(gym)
+  await clickFast(page, [[x, y], [x, y]], 120)
+  await page.waitForTimeout(600)
+  await expect(gym).not.toBeChecked()
+  await expect(page.getByRole('button', { name: 'Done (1)' })).toBeVisible()
+})
+
+test('Undo in a message works at once, and the page under it too', async ({ page }) => {
+  await page.goto('/parts')
+  await still(page)
+  await page.getByRole('button', { name: 'Message with Undo' }).click()
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('status')).toContainText('Back at 14:00')
+  const [x, y] = await spot(button(page, 'Start'))
+  await page.mouse.click(x, y)
+  await expect(page.getByText('1 presses')).toBeVisible()
+})
+
+test('the page can be clicked while a side sheet still fades away', async ({ page }) => {
+  await page.goto('/parts')
+  await still(page)
+  const [x, y] = await spot(button(page, 'Start'))
+  await button(page, 'Side sheet').click()
+  await expect(page.getByRole('dialog', { name: 'Gym' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.mouse.click(x, y)
+  await expect(page.getByText('1 presses')).toBeVisible()
+})
+
+test('holding + counts on, faster and faster, and stops when it is let go', async ({ page }) => {
+  await page.goto('/parts')
+  await still(page)
+  const [x, y] = await spot(button(page, 'More pages'))
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  const count = async () => Number.parseInt((await page.getByRole('img', { name: /pages$/ }).getAttribute('aria-label')) ?? '', 10)
+  await expect.poll(count).toBeGreaterThan(9 + 8)
+  await page.mouse.up()
+  const reached = await count()
+  await page.waitForTimeout(300)
+  expect(await count()).toBe(reached)
+})
+
+test('the dial follows the mouse in steps of 15 minutes', async ({ page }) => {
+  await page.goto('/parts')
+  await still(page)
+  const dial = page.getByRole('slider', { name: 'Sleep' })
+  const from = await spot(dial, 0.675, 0.17)
+  await page.mouse.move(...from)
+  await page.mouse.down()
+  const seen = new Set<number>()
+  for (let i = 0; i <= 20; i += 1) {
+    await page.mouse.move(...(await spot(dial, 0.675 + i * 0.01, 0.17 + i * 0.024)))
+    seen.add(Number(await dial.getAttribute('aria-valuenow')))
+  }
+  await page.mouse.up()
+  expect(seen.size).toBeGreaterThan(4)
+  for (const minutes of seen) expect(minutes % 15).toBe(0)
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('')
+})

@@ -18,8 +18,8 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: 'http://localhost:4173',
     viewport: { width: 1920, height: 950 },
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    // Films every step with pictures. That costs seconds per test, so it only runs when a failed test is repeated.
+    trace: 'on-first-retry',
   },
-  webServer: { command: 'node e2e/serve.mjs', url: 'http://localhost:4174', reuseExistingServer: false, timeout: 15_000 },
+  webServer: { command: 'node e2e/serve.mjs', url: 'http://localhost:4174', reuseExistingServer: !onGitHub, timeout: 15_000 },
 })
