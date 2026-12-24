@@ -1,0 +1,300 @@
+import { describe, expect, test } from 'vitest'
+import {
+  addItem,
+  changeItem,
+  changeProfile,
+  finishItem,
+  logMetric,
+  noteError,
+  removeItem,
+  removeLog,
+  reopenItem,
+  snoozeItem,
+  type ItemFields,
+  type NewLog,
+} from './actions.ts'
+import { apply, undo, type Change, type World } from './changes.ts'
+import type { Item, Log } from './rows.ts'
+import { findMetric } from './start.ts'
+import { makeWorld, startedWorld } from './testing.ts'
+
+const TODAY = '2027-03-10'
+const h = (hours: number, minutes = 0) => hours * 60 + minutes
+
+const after = (world: World, changes: readonly Change[]): World => ({ ...world, rows: apply(world.rows, changes) })
+const items = (world: World) => [...world.rows.items.values()]
+const only = (world: World): Item => items(world)[0]!
+const logs = (world: World) => [...world.rows.logs.values()].filter((log) => !log.deleted_at)
+const metric = (world: World, key: Parameters<typeof findMetric>[1]) => findMetric(world.rows, key)!.id
+
+/** A world with one item in it. It is Wednesday, 10 March 2027, 09:00. */
+const withItem = (fields: ItemFields = {}, now?: string) => {
+  const world = startedWorld(now ? { now } : {})
+  return after(world, addItem(world, { title: 'Gym', day: TODAY, ...fields }))
+}
+const withWorkout = (fields: ItemFields = {}) => {
+  const world = withItem({ start_min: h(14), length_min: 60, ...fields })
+  return after(world, changeItem(world, { id: only(world).id, metric_id: metric(world, 'workout_min') }))
+}
+const finish = (world: World) => after(world, finishItem(world, { id: only(world).id }))
+const change = (world: World, fields: ItemFields) => after(world, changeItem(world, { id: only(world).id, ...fields }))
+const reopen = (world: World) => after(world, reopenItem(world, { id: only(world).id }))
+
+describe('adding an item', () => {
+  test('with a time is fixed, without one it is for any time of the day', () => {
+    expect(only(withItem({ start_min: h(18), length_min: 60 }))).toMatchObject({
+      title: 'Gym',
+      day: TODAY,
+      timing: 'fixed',
+      start_min: h(18),
+      length_min: 60,
+      status: 'open',
+    })
+    expect(only(withItem())).toMatchObject({ timing: 'anytime', start_min: null })
+  })
+
+  test('without a day is a quick task, and that has no time', () => {
+    expect(only(withItem({ day: null, start_min: h(18), timing: 'fixed' }))).toMatchObject({
+      day: null,
+      timing: 'anytime',
+      start_min: null,
+    })
+  })
+
+  test('goes to the end of its day', () => {
+    let world = startedWorld()
+    for (const title of ['One', 'Two']) world = after(world, addItem(world, { title, day: TODAY }))
+    world = after(world, addItem(world, { title: 'Other day', day: '2027-03-11' }))
+    expect(items(world).map(({ title, sort }) => [title, sort])).toEqual([
+      ['One', 1],
+      ['Two', 2],
+      ['Other day', 1],
+    ])
+  })
+
+  test('needs a title, and a long one is cut', () => {
+    const world = startedWorld()
+    expect(addItem(world, { title: ' \n ' })).toEqual([])
+    expect(only(withItem({ title: '  Buy \n milk\u0000 ' })).title).toBe('Buy milk')
+    expect(only(withItem({ title: 'a'.repeat(299) + '🎂' })).title).toBe('a'.repeat(299) + '\uFFFD')
+  })
+
+  test('never sends numbers the database would refuse', () => {
+    expect(only(withItem({ start_min: h(18) + 0.4, length_min: 0 }))).toMatchObject({ start_min: h(18), length_min: 1 })
+    expect(only(withItem({ start_min: h(25), length_min: 5000 }))).toMatchObject({ start_min: h(1), length_min: 1440 })
+  })
+})
+
+describe('changing an item', () => {
+  test('saves only what is different', () => {
+    const world = withItem({ start_min: h(14), length_min: 60 })
+    expect(changeItem(world, { id: only(world).id, title: 'Gym', length_min: 90 })).toEqual([
+      { op: 'set', table: 'items', id: only(world).id, before: { length_min: 60 }, after: { length_min: 90 } },
+    ])
+  })
+
+  test('to no time takes the window away too', () => {
+    const world = withItem({ timing: 'flexible', start_min: h(14), window_from: h(12), window_to: h(18) })
+    expect(only(change(world, { start_min: null }))).toMatchObject({
+      timing: 'anytime',
+      start_min: null,
+      window_from: null,
+      window_to: null,
+    })
+  })
+
+  test('stays flexible inside its window and becomes fixed outside of it', () => {
+    const world = withItem({ timing: 'flexible', start_min: h(14), length_min: 60, window_from: h(12), window_to: h(18) })
+    expect(only(change(world, { start_min: h(17) }))).toMatchObject({ timing: 'flexible', start_min: h(17), window_to: h(18) })
+    expect(only(change(world, { start_min: h(17, 30) }))).toMatchObject({ timing: 'fixed', start_min: h(17, 30), window_to: null })
+    expect(only(change(world, { start_min: h(9) }))).toMatchObject({ timing: 'fixed', start_min: h(9), window_from: null })
+  })
+
+  test('a window can go past midnight', () => {
+    const world = withItem({ timing: 'flexible', start_min: h(23), window_from: h(22), window_to: h(2) })
+    expect(only(change(world, { start_min: h(1) }))).toMatchObject({ timing: 'flexible', start_min: h(1) })
+    expect(only(change(world, { start_min: h(3) }))).toMatchObject({ timing: 'fixed', start_min: h(3) })
+  })
+
+  test('to another day puts it at the end there', () => {
+    let world = startedWorld()
+    world = after(world, addItem(world, { title: 'Gym', day: TODAY }))
+    for (const title of ['One', 'Two']) world = after(world, addItem(world, { title, day: '2027-03-11' }))
+    expect(only(change(world, { day: '2027-03-11' }))).toMatchObject({ day: '2027-03-11', sort: 3 })
+  })
+
+  test('keeps the old title when the new one is empty', () => {
+    expect(only(change(withItem(), { title: '  ' })).title).toBe('Gym')
+  })
+
+  test('of something that is gone does nothing', () => {
+    const world = withItem()
+    const gone = after(world, removeItem(world, { id: only(world).id }))
+    for (const id of [only(world).id, 'never-there']) {
+      expect(changeItem(gone, { id, title: 'New' })).toEqual([])
+      expect(finishItem(gone, { id })).toEqual([])
+      expect(reopenItem(gone, { id })).toEqual([])
+      expect(removeItem(gone, { id })).toEqual([])
+      expect(snoozeItem(gone, { id })).toEqual([])
+    }
+  })
+})
+
+describe('ticking an item', () => {
+  test('marks it as done, and a second tick changes nothing', () => {
+    const world = finish(withItem())
+    expect(only(world)).toMatchObject({ status: 'done', done_at: '2027-03-10T09:00:00.000Z' })
+    expect(finishItem(world, { id: only(world).id })).toEqual([])
+  })
+
+  test('logs its length when it counts as minutes', () => {
+    const world = finish(withWorkout())
+    expect(logs(world)).toMatchObject([
+      {
+        metric_id: metric(world, 'workout_min'),
+        day: TODAY,
+        at: '2027-03-10T09:00:00.000Z',
+        value: 60,
+        source: 'item',
+        source_id: only(world).id,
+      },
+    ])
+  })
+
+  test('logs its amount when it counts something else', () => {
+    const start = withItem({ title: 'Read 20 pages', amount: 20 })
+    const world = finish(after(start, changeItem(start, { id: only(start).id, metric_id: metric(start, 'pages') })))
+    expect(logs(world)).toMatchObject([{ metric_id: metric(world, 'pages'), value: 20 }])
+  })
+
+  test('logs nothing when nobody knows how much it was', () => {
+    expect(logs(finish(withWorkout({ length_min: null })))).toEqual([])
+  })
+
+  test('and unticking it hides the log, and ticking again uses the same one', () => {
+    const done = finish(withWorkout())
+    const open = reopen(done)
+    expect(only(open)).toMatchObject({ status: 'open', done_at: null })
+    expect(logs(open)).toEqual([])
+    const again = finish({ ...open, now: new Date('2027-03-10T10:00:00Z') })
+    expect(logs(again)).toMatchObject([{ id: logs(done)[0]!.id, at: '2027-03-10T10:00:00.000Z' }])
+    expect(again.rows.logs.size).toBe(1)
+  })
+
+  test('on another day counts for that day, at its planned time or at noon', () => {
+    const yesterday = { day: '2027-03-09' }
+    const done = finish(withWorkout(yesterday))
+    expect(only(done).done_at).toBe('2027-03-09T14:00:00.000Z')
+    expect(logs(done)).toMatchObject([{ day: '2027-03-09', at: '2027-03-09T14:00:00.000Z' }])
+    expect(only(finish(withItem(yesterday))).done_at).toBe('2027-03-09T12:00:00.000Z')
+  })
+
+  test('a quick task then belongs to today', () => {
+    expect(only(finish(withItem({ day: null })))).toMatchObject({ status: 'done', day: TODAY, sort: 1 })
+    const atNight = withItem({ day: null }, '2027-03-11T01:30:00.000Z')
+    expect(only(finish(atNight)).day).toBe(TODAY)
+  })
+
+  test('and Undo takes back both, the tick and the log', () => {
+    const before = withWorkout()
+    const step = finishItem(before, { id: only(before).id })
+    const world = after(before, step)
+    const back = after(world, undo(world, step))
+    expect(back.rows.items).toEqual(before.rows.items)
+    expect(logs(back)).toEqual([])
+  })
+})
+
+describe('an item that is done', () => {
+  test('takes its log along when it changes', () => {
+    const done = finish(withWorkout())
+    expect(logs(change(done, { length_min: 90 }))[0]?.value).toBe(90)
+    expect(logs(change(done, { metric_id: metric(done, 'calm_min') }))[0]?.metric_id).toBe(metric(done, 'calm_min'))
+    expect(logs(change(done, { metric_id: null }))).toEqual([])
+    expect(logs(change(done, { day: '2027-03-09' }))[0]).toMatchObject({ day: '2027-03-09', at: '2027-03-09T14:00:00.000Z' })
+  })
+
+  test('keeps the time at which it was done when only its title changes', () => {
+    const done = finish(withWorkout())
+    const later = change({ ...done, now: new Date('2027-03-10T12:00:00Z') }, { title: 'Gym with a friend' })
+    expect(only(later).done_at).toBe('2027-03-10T09:00:00.000Z')
+  })
+
+  test('gives its log an amount it did not have before', () => {
+    expect(logs(change(finish(withWorkout({ length_min: null })), { length_min: 45 }))[0]?.value).toBe(45)
+  })
+
+  test('hides its log when it is removed, and Undo brings both back', () => {
+    const done = finish(withWorkout())
+    const step = removeItem(done, { id: only(done).id })
+    const gone = after(done, step)
+    expect(only(gone).deleted_at).toBe('2027-03-10T09:00:00.000Z')
+    expect(logs(gone)).toEqual([])
+    expect(after(gone, undo(gone, step)).rows).toEqual(done.rows)
+  })
+})
+
+test('"later" hides a quick task until tomorrow', () => {
+  const world = withItem({ day: null }, '2027-03-11T01:30:00.000Z')
+  expect(only(after(world, snoozeItem(world, { id: only(world).id }))).snoozed_until).toBe('2027-03-11')
+})
+
+/** Counts something in Tokyo and gives back what was saved. */
+const count = (input: NewLog): Log => {
+  const world = startedWorld({ timezone: 'Asia/Tokyo' })
+  return logs(after(world, logMetric(world, input)))[0]!
+}
+
+describe('counting something', () => {
+  test('today happens now', () => {
+    expect(count({ metric: 'water_ml', value: 250 })).toMatchObject({
+      day: TODAY,
+      at: '2027-03-10T09:00:00.000Z',
+      value: 250,
+      source: 'tap',
+    })
+  })
+
+  test('on another day happens at noon there', () => {
+    expect(count({ metric: 'water_ml', value: 250, day: '2027-03-08' })).toMatchObject({
+      day: '2027-03-08',
+      at: '2027-03-08T03:00:00.000Z',
+    })
+  })
+
+  test('can say more, and where it came from', () => {
+    const sleep = { metric: 'sleep_min', value: 450, meta: { from: h(23, 30), to: h(7) }, source: 'text' } as const
+    expect(count(sleep)).toMatchObject({ value: 450, meta: { from: 1410, to: 420 }, source: 'text' })
+  })
+
+  test('can be taken away again', () => {
+    const world = startedWorld()
+    const there = after(world, logMetric(world, { metric: 'water_ml', value: 250 }))
+    const { id } = logs(there)[0]!
+    const gone = after(there, removeLog(there, { id }))
+    expect(logs(gone)).toEqual([])
+    expect(removeLog(gone, { id })).toEqual([])
+  })
+
+  test('needs a number, and a metric that exists', () => {
+    expect(logMetric(startedWorld(), { metric: 'water_ml', value: Number.NaN })).toEqual([])
+    expect(logMetric(startedWorld(), { metric: 'water_ml', value: 2_000_000 })).toEqual([])
+    expect(logMetric(makeWorld(), { metric: 'water_ml', value: 250 })).toEqual([])
+  })
+})
+
+test('the settings are changed in the profile', () => {
+  const world = startedWorld()
+  const [profile] = after(world, changeProfile(world, { color: 'gold', sound: false })).rows.profiles.values()
+  expect(profile).toMatchObject({ color: 'gold', sound: false, less_motion: false })
+  expect(changeProfile(world, { color: 'phthalo' })).toEqual([])
+})
+
+test('an error is noted, and cut to what the database takes', () => {
+  const world = startedWorld()
+  const note = { message: 'x'.repeat(3000), stack: 'y'.repeat(9000), place: 'z'.repeat(400), version: '1' }
+  const [error] = after(world, noteError(world, note)).rows.client_errors.values()
+  expect(error).toMatchObject({ at: '2027-03-10T09:00:00.000Z', version: '1' })
+  expect([error?.message.length, error?.stack.length, error?.place.length]).toEqual([2000, 8000, 300])
+  expect([...after(world, noteError(world, { ...note, message: '' })).rows.client_errors.values()][0]?.message).toBe('Unknown')
+})

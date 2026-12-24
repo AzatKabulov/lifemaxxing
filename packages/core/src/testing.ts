@@ -1,4 +1,5 @@
-import { NO_ROWS, type Tables, type World } from './changes.ts'
+import { apply, NO_ROWS, type Tables, type World } from './changes.ts'
+import { firstStart } from './start.ts'
 
 interface Setup {
   now?: string
@@ -19,4 +20,11 @@ export function makeWorld({ now = '2027-03-10T09:00:00.000Z', timezone = 'UTC', 
       return `00000000-0000-4000-9000-${String(count).padStart(12, '0')}`
     },
   }
+}
+
+/** The same after the first start: with a profile, areas, metrics and goals, but without anything to do. */
+export function startedWorld(setup: Setup = {}): World {
+  const world = makeWorld(setup)
+  const laptop = { timezone: world.timezone, color: 'phthalo', sound: true, less_motion: false } as const
+  return { ...world, rows: apply(world.rows, firstStart(world, laptop)) }
 }
