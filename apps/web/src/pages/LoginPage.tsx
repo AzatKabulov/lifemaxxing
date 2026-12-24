@@ -50,7 +50,7 @@ export function LoginPage({ auth }: { auth: Auth }) {
 
   return (
     <main className="grid min-h-dvh place-items-center p-7">
-      <form className="glass w-full max-w-[34rem] p-10" onSubmit={(event) => void send(event)}>
+      <form className="card w-full max-w-[34rem] p-10" onSubmit={(event) => void send(event)}>
         <Logo />
         <h1 className="mt-8 text-4xl font-light">
           Welcome <b className="font-medium">back</b>
@@ -69,7 +69,7 @@ export function LoginPage({ auth }: { auth: Auth }) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <button type="submit" className="button-strong mt-5 w-full" disabled={busy || wait > 0}>
+        <button type="submit" className="button button-strong mt-5 w-full py-3.5 text-xl" disabled={busy || wait > 0}>
           {busy ? 'Sending' : wait > 0 ? `Send again in ${wait} s` : sentTo ? 'Send again' : 'Send me the link'}
         </button>
 

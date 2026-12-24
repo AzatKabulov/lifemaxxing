@@ -1,0 +1,21 @@
+import type { ReactNode } from 'react'
+
+interface PageHeadProps {
+  /** The small line above the title. */
+  small?: ReactNode
+  title: ReactNode
+  /** Stands at the right end. */
+  children?: ReactNode
+}
+
+export function PageHead({ small, title, children }: PageHeadProps) {
+  return (
+    <header className="page-head flex min-h-24 flex-wrap items-center gap-x-9 gap-y-3">
+      <div>
+        {small && <p className="text-xl text-soft">{small}</p>}
+        <h1 className="text-[2.875rem] leading-[1.15] font-light tracking-[-0.0375rem]">{title}</h1>
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-x-9 gap-y-3 sm:ml-auto">{children}</div>}
+    </header>
+  )
+}

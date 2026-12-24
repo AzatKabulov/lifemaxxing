@@ -1,0 +1,38 @@
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, type RouteComponent } from '@tanstack/react-router'
+import { MePage } from './pages/MePage.tsx'
+import { SoonPage } from './pages/SoonPage.tsx'
+import { TodayPage } from './pages/TodayPage.tsx'
+import { Shell } from './shell/Shell.tsx'
+
+const root = createRootRoute({ component: Shell })
+
+const page = <const Path extends string>(path: Path, component: RouteComponent) =>
+  createRoute({ getParentRoute: () => root, path, component })
+
+const soon = (title: string, phase: string, words: string): RouteComponent =>
+  function Soon() {
+    return <SoonPage title={title} phase={phase} words={words} />
+  }
+
+const pages = [
+  page('/', TodayPage),
+  page('/week', soon('My week', 'Phase 2', 'Your week as a calendar. You drag things from day to day and see where there is room.')),
+  page('/tasks', soon('Tasks', 'Phase 2', 'All your lists and projects, with due days, small steps and things that repeat.')),
+  page('/goals', soon('Goals', 'Phase 3', 'Your top 10 for the year, the life wheel, your habits and 365 dots, one for each day.')),
+  page('/notes', soon('Notes', 'Phase 2', 'Write something down, find it again, or tie it to a day.')),
+  page('/coaches', soon('Coaches', 'Phase 4', 'Four coaches for sleep, food, movement and planning. They look at your real numbers.')),
+  page('/edit', soon('Edit', 'Later in phase 1', 'Pick which cards you see on Today, and where they stand.')),
+  page('/me', MePage),
+]
+
+// The page with every part in every color is only for us. The real site doesn't have it.
+const PARTS = import.meta.env.MODE !== 'production'
+const partsPage = page('/parts', PARTS ? lazyRouteComponent(() => import('./pages/PartsPage.tsx'), 'PartsPage') : TodayPage)
+
+export const router = createRouter({ routeTree: root.addChildren(PARTS ? [...pages, partsPage] : pages) })
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
