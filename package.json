@@ -16,7 +16,8 @@
     "check:privacy": "node scripts/privacy-scan.mjs",
     "merge": "node scripts/merge.mjs",
     "size": "pnpm build && pnpm check:size",
-    "e2e": "pnpm --filter @lifemaxxing/web e2e"
+    "e2e": "pnpm --filter @lifemaxxing/web e2e",
+    "frames": "pnpm --filter @lifemaxxing/web frames"
   },
   "devDependencies": {
     "@types/node": "catalog:",

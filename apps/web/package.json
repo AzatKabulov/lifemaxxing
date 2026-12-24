@@ -11,7 +11,8 @@
     "build:vercel": "node build-vercel.mjs",
     "e2e:copy:demo": "vite build --mode demo --outDir dist-demo --logLevel warn",
     "e2e:copy:login": "vite build --mode login --outDir dist-login --logLevel warn",
-    "e2e": "pnpm run \"/^e2e:copy:/\" && playwright test"
+    "e2e": "pnpm run \"/^e2e:copy:/\" && playwright test",
+    "frames": "pnpm run e2e:copy:demo && node e2e/frames.mjs"
   },
   "dependencies": {
     "@fontsource-variable/outfit": "catalog:",
@@ -19,6 +20,7 @@
     "@lifemaxxing/data": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "lucide-react": "catalog:",
     "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

@@ -1,0 +1,20 @@
+import type { ComponentProps, ReactNode } from 'react'
+
+interface ButtonProps extends ComponentProps<'button'> {
+  /** strong: the one thing to do next. white: a clear second choice. quiet: only words. */
+  kind?: 'plain' | 'strong' | 'white' | 'quiet'
+}
+
+export function Button({ kind = 'plain', className = '', type = 'button', ...rest }: ButtonProps) {
+  return <button type={type} className={`button ${kind === 'plain' ? '' : `button-${kind}`} ${className}`} {...rest} />
+}
+
+interface RoundButtonProps extends Omit<ButtonProps, 'children'> {
+  /** What a screen reader says, and what shows when the mouse rests on it. */
+  label: string
+  children: ReactNode
+}
+
+export function RoundButton({ label, className = '', ...rest }: RoundButtonProps) {
+  return <Button aria-label={label} title={label} className={`button-round ${className}`} {...rest} />
+}
