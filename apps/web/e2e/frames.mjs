@@ -33,21 +33,6 @@ async function pullDial(page, steps) {
 }
 
 const MOVES = {
-  'open a small page': async (page) => {
-    await click(page, link(page, 'Edit'))
-    await page.waitForTimeout(700)
-  },
-  'open the biggest page': async (page) => {
-    await page.evaluate(() => history.back())
-    await page.waitForTimeout(900)
-  },
-  'menu pill, back and forth': async (page) => {
-    for (const name of ['Me', 'My week', 'Coaches', 'Tasks']) {
-      await click(page, link(page, name))
-      await page.waitForTimeout(170)
-    }
-    await page.waitForTimeout(500)
-  },
   'tick a line and fold it away': async (page) => {
     await click(page, page.getByRole('checkbox', { name: 'Deep work' }))
     await page.waitForTimeout(1000)
@@ -91,13 +76,29 @@ const MOVES = {
     await click(page, button(page, 'Celebrate'))
     await page.waitForTimeout(900)
   },
+  // From here on the parts page is left.
+  'open a small page': async (page) => {
+    await click(page, link(page, 'Edit'))
+    await page.waitForTimeout(700)
+  },
+  'go back to the biggest page': async (page) => {
+    await page.evaluate(() => history.back())
+    await page.waitForTimeout(900)
+  },
+  'menu pill, back and forth': async (page) => {
+    for (const name of ['Me', 'My week', 'Coaches', 'Tasks']) {
+      await click(page, link(page, name))
+      await page.waitForTimeout(170)
+    }
+    await page.waitForTimeout(500)
+  },
 }
 
 /** A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty. */
 async function warmUp(page) {
   await page.goto('http://localhost:4173/parts')
-  await page.waitForTimeout(800)
-  await pullDial(page, 25)
+  await page.waitForTimeout(1900)
+  await pullDial(page, 90)
   await click(page, page.getByRole('checkbox', { name: 'Gym' }))
   for (const name of ['Gold', 'Phthalo green']) {
     await click(page, page.getByRole('radio', { name }))
@@ -108,6 +109,7 @@ async function warmUp(page) {
     await page.waitForTimeout(300)
   }
   await page.keyboard.press('Escape')
+  await page.waitForTimeout(500)
 }
 
 /** Runs in the page: notes the time of every frame until `stop` is called. */
@@ -133,9 +135,7 @@ try {
   await warmUp(page)
   for (const [name, move] of Object.entries(MOVES)) {
     if (only && !name.includes(only)) continue
-    await page.goto('http://localhost:4173/parts')
-    if (name === 'open the biggest page') await click(page, link(page, 'Me'))
-    await page.waitForTimeout(1900)
+    await page.waitForTimeout(150)
     await page.evaluate(startClock)
     await move(page)
     const frames = (await page.evaluate(() => window.stopClock())).toSorted((a, b) => a - b)

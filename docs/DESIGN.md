@@ -327,10 +327,10 @@ The owner can change any of these: Tasks is its own page. Modes waits, because i
 
 ## 13. Still to confirm while building
 
-| Question | When |
-|---|---|
-| Do pull requests get their own Vercel preview on the free plan? If not, checks run on GitHub and locally | 1.1 |
-| Does everything work with TypeScript 7? If not, use the newest version that does | 1.1 |
-| Can PGlite run our access rules? | 1.1 |
-| Does the login email arrive with Supabase's own sender? It is limited, so the owner tests it. If not, use a password that the owner sets | 1.1 |
-| The real free Gemini limits, shown in the owner's AI Studio | 4.1 |
+| Question | When | Answer |
+|---|---|---|
+| Do pull requests get their own Vercel preview on the free plan? If not, checks run on GitHub and locally | 1.1 | Yes, says Vercel's documentation. To be seen once the site is connected |
+| Does everything work with TypeScript 7? If not, use the newest version that does | 1.1 | Yes, with oxlint as the linter |
+| Can PGlite run our access rules? | 1.1 | Yes. The tests run the real migration as a stranger, as the owner and as a second account |
+| Does the login email arrive with Supabase's own sender? It is limited, so the owner tests it. If not, use a password that the owner sets | 1.1 | Open, the owner tests it with the first login. The sender only writes to members of the project's team, twice an hour |
+| The real free Gemini limits, shown in the owner's AI Studio | 4.1 | |
