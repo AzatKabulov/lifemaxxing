@@ -1,5 +1,5 @@
 import { rowId, TABLES, type Change, type Row, type Table } from '@lifemaxxing/core'
-import { NOT_THERE, Refused, type Found, type Server } from './server.ts'
+import { NoAnswer, NOT_THERE, Refused, type Found, type Server } from './server.ts'
 import { LINKS, ONCE, SHAPES } from './twin-rules.ts'
 
 type AnyRow = Row & Record<string, unknown>
@@ -45,7 +45,7 @@ export function makeTwin({ userId, now = () => new Date(), isOnline = () => true
 
   const connect = async () => {
     await Promise.resolve()
-    if (!isOnline()) throw new TypeError('Failed to fetch')
+    if (!isOnline()) throw new NoAnswer('Failed to fetch')
   }
 
   const check = ({ rows }: TwinRows, table: Table, row: AnyRow) => {

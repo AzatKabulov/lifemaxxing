@@ -50,7 +50,7 @@ export interface StoreOptions {
   begin?: (world: World) => Change[]
   /** The server said no, and the screen went back to what it has. */
   onRefused?: (step: Step, error: Refused) => void
-  /** Saving or loading failed, and it will be tried again. */
+  /** Something failed that nobody has to do anything about: it will be tried again, or it goes on without it. */
   onTrouble?: (error: unknown) => void
   /** How long to wait before the next try. */
   pause?: (failed: number) => number
@@ -185,13 +185,18 @@ export function openStore({
 
   /** When the browser's database fails, because it is full or was cleared, this tab goes on without it. */
   async function onDisk<T>(job: (from: Disk) => Promise<T>): Promise<T> {
+    const tried = disk
     try {
-      return await job(disk)
-    } catch {
-      const rows = TABLES.flatMap((table) => [...onServer[table].values()].map((row): Found => ({ table, row })))
-      broken ??= disk
-      disk = memoryDisk({ rows, queue: [...queue], marks })
-      publish({ kept: false })
+      return await job(tried)
+    } catch (error) {
+      // When several fail at the same time, the first one takes care of it.
+      if (tried === disk) {
+        if (!isClosed) onTrouble?.(error)
+        const rows = TABLES.flatMap((table) => [...onServer[table].values()].map((row): Found => ({ table, row })))
+        broken ??= tried
+        disk = memoryDisk({ rows, queue: [...queue], marks })
+        publish({ kept: false })
+      }
       return await job(disk)
     }
   }
@@ -381,10 +386,13 @@ export function openStore({
 
   async function start() {
     const opening = openDisk(userId)
-    const late = new Promise<null>((resolve) => setTimeout(resolve, LONGEST_OPENING, null))
-    const opened = await Promise.race([opening, late]).catch(() => null)
-    if (opened) disk = opened
-    else {
+    const late = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error("The browser's database never opened")), LONGEST_OPENING)
+    })
+    try {
+      disk = await Promise.race([opening, late])
+    } catch (error) {
+      onTrouble?.(error)
       publish({ kept: false })
       // Should it still open one day, nobody needs it any more.
       opening.then((tooLate) => tooLate.close()).catch(() => undefined)

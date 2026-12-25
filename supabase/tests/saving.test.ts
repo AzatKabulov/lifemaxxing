@@ -199,22 +199,21 @@ describe('what is worth another try, and what is not', () => {
   })
 
   test.each([
-    ['no connection', serverWith(() => Promise.reject(new TypeError('Failed to fetch')))],
-    ['a login that has to be renewed', always(401, '{"code":"PGRST303","message":"JWT expired"}')],
-    ['a request without a login', always(401, '{"code":"42501","message":"permission denied for table items"}')],
-    ['a server in trouble', always(503, '{"code":"PGRST001","message":"Could not connect with the database"}')],
-    ['too many requests', always(429, 'slow down')],
-    ['a site that is newer than its database', always(400, `{"code":"PGRST204","message":"Could not find the 'new' column"}`)],
-    ['the page of a hotel wifi', always(200, '<html>Please sign in</html>')],
-    ['an empty answer', always(404, '')],
-    ['an answer without rows', always(204, '')],
-  ])('%s is', async (_, broken) => {
-    const saving = await problemOf(broken.save(gym()))
-    expect(saving).toBeInstanceOf(Error)
-    expect(saving).not.toBeInstanceOf(Refused)
-    const loading = await problemOf(broken.load({}))
-    expect(loading).toBeInstanceOf(Error)
-    expect(loading).not.toBeInstanceOf(Refused)
+    ['no connection', 'NoAnswer', serverWith(() => Promise.reject(new TypeError('Failed to fetch')))],
+    ['a login that has to be renewed', 'NoAnswer', always(401, '{"code":"PGRST303","message":"JWT expired"}')],
+    ['a request without a login', 'NoAnswer', always(401, '{"code":"42501","message":"permission denied for table items"}')],
+    ['a server that was too slow', 'NoAnswer', always(408, '')],
+    ['a server in trouble', 'NoAnswer', always(503, '{"code":"PGRST001","message":"Could not connect with the database"}')],
+    ['too many requests', 'NoAnswer', always(429, 'slow down')],
+    ['the page of a hotel wifi', 'NoAnswer', always(200, '<html>Please sign in</html>')],
+    ['an answer without rows', 'NoAnswer', always(204, '')],
+    ['an empty answer', 'NoAnswer', always(404, '')],
+    ['a site that is newer than its database', 'Error', always(400, `{"code":"PGRST204","message":"Could not find the 'new' column"}`)],
+    ['a table that is not there yet', 'Error', always(404, `{"code":"PGRST205","message":"Could not find the table"}`)],
+  ])('%s is: %s', async (_, name, broken) => {
+    // Only an error of its own kind is worth a note. The others are normal on the road.
+    expect(await problemOf(broken.save(gym()))).toMatchObject({ name })
+    expect(await problemOf(broken.load({}))).toMatchObject({ name })
   })
 
   test('an answer that stops halfway is given up after a while', async () => {
@@ -228,7 +227,7 @@ describe('what is worth another try, and what is not', () => {
     })
     const problem = problemOf(stuck.save(gym()))
     await vi.advanceTimersByTimeAsync(10_000)
-    expect(await problem).toBeInstanceOf(Error)
+    expect(await problem).toMatchObject({ name: 'NoAnswer' })
     expect(signals).toHaveLength(1)
     vi.useRealTimers()
   })

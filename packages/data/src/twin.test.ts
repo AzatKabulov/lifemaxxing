@@ -1,7 +1,7 @@
 import { addItem, changeItem, findMetric, finishItem, firstStart, logMetric, type Change, type Item, type World } from '@lifemaxxing/core'
 import { after, makeWorld, startedWorld } from '@lifemaxxing/core/testing'
 import { describe, expect, test } from 'vitest'
-import { NOT_THERE, Refused } from './server.ts'
+import { NoAnswer, NOT_THERE, Refused } from './server.ts'
 import { makeTwin } from './twin.ts'
 
 const LAPTOP = { timezone: 'UTC', color: 'phthalo', sound: true, less_motion: false } as const
@@ -96,8 +96,8 @@ describe('the twin of the server', () => {
     let online = true
     const { twin, world } = await started({ isOnline: () => online })
     online = false
-    await expect(twin.save(gym(world))).rejects.toThrow('Failed to fetch')
-    await expect(twin.load({})).rejects.toThrow('Failed to fetch')
+    await expect(twin.save(gym(world))).rejects.toThrow(new NoAnswer('Failed to fetch'))
+    await expect(twin.load({})).rejects.toThrow(new NoAnswer('Failed to fetch'))
     online = true
     expect((await twin.load({})).some(({ table }) => table === 'items')).toBe(false)
   })

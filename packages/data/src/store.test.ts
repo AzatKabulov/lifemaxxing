@@ -14,7 +14,7 @@ import {
 import { openDB } from 'idb'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Step } from './disk.ts'
-import { Refused, type Server } from './server.ts'
+import { NoAnswer, Refused, type Server } from './server.ts'
 import { waitAfter, type Store, type StoreOptions } from './store.ts'
 import { add, find, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, titles, until, type Laptop } from './testing.ts'
 
@@ -124,7 +124,7 @@ describe('a visit', () => {
     store.act(add('Gym'))
     await until(() => store.read().failed > 3)
     expect(store.read().waiting).toBe(1)
-    expect(new Set(laptop.troubles.map(String))).toEqual(new Set(['TypeError: Failed to fetch']))
+    expect(new Set(laptop.troubles.map(String))).toEqual(new Set(['NoAnswer: Failed to fetch']))
     laptop.online = true
     await settled(store)
     expect(await serverTitles()).toEqual(['Gym'])
@@ -212,7 +212,7 @@ describe('sending', () => {
   test('many clicks lead to one try after the other, not to many at the same time', async () => {
     const save = vi.fn<Server['save']>(async () => {
       await moment(10)
-      throw new TypeError('Failed to fetch')
+      throw new NoAnswer('Failed to fetch')
     })
     laptop.close(await opened())
     const store = await ready(laptop.open({ server: withSave(save), pause: () => 60_000 }))
@@ -227,7 +227,7 @@ describe('sending', () => {
     const pause = vi.fn<(failed: number) => number>(() => 1)
     const store = await opened({
       pause,
-      server: withSave((changes) => (calls++ % 2 === 0 ? Promise.reject(new TypeError('Failed to fetch')) : laptop.twin.save(changes))),
+      server: withSave((changes) => (calls++ % 2 === 0 ? Promise.reject(new NoAnswer('Failed to fetch')) : laptop.twin.save(changes))),
     })
     for (let i = 0; i < 5; i++) store.act(add(`Task ${i}`))
     await settled(store)
@@ -240,7 +240,7 @@ describe('sending', () => {
     const store = await opened({
       server: withSave(async (changes) => {
         const { title } = (changes[0] as unknown as { row: Item }).row
-        if (title === 'Two' && broken++ < 3) throw new TypeError('Failed to fetch')
+        if (title === 'Two' && broken++ < 3) throw new NoAnswer('Failed to fetch')
         await moment(2)
         sent.push(title)
         return laptop.twin.save(changes)
@@ -257,7 +257,7 @@ describe('sending', () => {
     const store = await opened({
       server: withSave(async (changes) => {
         const rows = await laptop.twin.save(changes)
-        if (lost++ < 2) throw new TypeError('Failed to fetch')
+        if (lost++ < 2) throw new NoAnswer('Failed to fetch')
         return rows
       }),
     })
@@ -453,7 +453,7 @@ describe('two tabs', () => {
   })
 
   test('one goes on with what the other could not send any more', async () => {
-    const stuck = withSave(() => Promise.reject(new TypeError('Failed to fetch')))
+    const stuck = withSave(() => Promise.reject(new NoAnswer('Failed to fetch')))
     const [one, two] = [await opened(), await opened()]
     laptop.close(one)
     const closing = await opened({ server: stuck, pause: () => 60_000 })
@@ -627,6 +627,7 @@ describe('when the copy in the browser is broken', () => {
     vi.useRealTimers()
     await settled(store)
     expect(store.read().kept).toBe(false)
+    expect(laptop.troubles.map(String)).toEqual(["Error: The browser's database never opened"])
   })
 
   test('everything works without it, as long as the page is open', async () => {
@@ -638,6 +639,7 @@ describe('when the copy in the browser is broken', () => {
     await settled(store)
     expect(await serverTitles()).toEqual(['Gym'])
     expect(store.read().kept).toBe(false)
+    expect(laptop.troubles.map(String)).toEqual(['SecurityError: Not allowed here'])
   })
 
   test('nothing is lost when it is suddenly full', async () => {
@@ -658,6 +660,8 @@ describe('when the copy in the browser is broken', () => {
     store.act(add('Two'))
     store.act(add('Three'))
     await until(() => !store.read().kept)
+    // It says why, but not for every step after that.
+    expect(laptop.troubles.map(String).filter((text) => text.startsWith('Quota'))).toEqual(['QuotaExceededError: The disk is full'])
     laptop.online = true
     laptop.time += 30_000
     store.wake()

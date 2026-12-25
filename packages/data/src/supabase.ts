@@ -1,6 +1,6 @@
 import { BLANK, TABLES, type Row, type Table } from '@lifemaxxing/core'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { NOT_THERE, Refused, type Found, type Server } from './server.ts'
+import { NoAnswer, NOT_THERE, Refused, type Found, type Server } from './server.ts'
 
 const PAGE = 1000
 /** For reading rows by their ids. More of them would make the address too long. */
@@ -19,6 +19,9 @@ interface Answer {
 /** The database itself says no: a wrong value, a missing link, or a row of someone else. */
 const SAYS_NO = /^(?:22|23|42501$|P0001$)/
 
+/** The question itself was wrong. Too slow, too many and not signed in (any more) are not about the question. */
+const isMistake = (status: number) => status >= 400 && status < 500 && ![401, 408, 429].includes(status)
+
 /**
  * The rows of an answer. Only a clear "no" from the database is final. Everything else can get better by itself:
  * the connection, a login that is renewed, a hotel wifi that answers instead of the server, a database that is
@@ -27,7 +30,9 @@ const SAYS_NO = /^(?:22|23|42501$|P0001$)/
 function rowsOf(table: Table, { data, error, status }: Answer): Found[] {
   // Without a login everything is forbidden. That says nothing about this change.
   if (error?.code && SAYS_NO.test(error.code) && status !== 401) throw new Refused(error.code, `${table}: ${error.message}`)
-  if (error || !Array.isArray(data)) throw new Error(`${table}: ${error?.message ?? 'no rows'} (${status})`)
+  if (error || !Array.isArray(data)) {
+    throw new (isMistake(status) ? Error : NoAnswer)(`${table}: ${error?.message ?? 'no rows'} (${status})`)
+  }
   return data.map((row: object) => ({ table, row: received(table, row) }))
 }
 
@@ -50,7 +55,7 @@ async function inTime<T>(ask: (signal: AbortSignal) => PromiseLike<T>): Promise<
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), LONGEST_WAIT)
   const late = new Promise<never>((_, reject) => {
-    stop.signal.addEventListener('abort', () => reject(new Error('No answer in time')))
+    stop.signal.addEventListener('abort', () => reject(new NoAnswer('It took too long')))
   })
   try {
     return await Promise.race([ask(stop.signal), late])

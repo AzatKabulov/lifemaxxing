@@ -12,7 +12,7 @@ import {
 } from '@lifemaxxing/core'
 import { afterEach, expect, test } from 'vitest'
 import type { Step } from './disk.ts'
-import type { Server } from './server.ts'
+import { NoAnswer, type Server } from './server.ts'
 import type { Store } from './store.ts'
 import { add, dice, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, until, type Laptop } from './testing.ts'
 
@@ -63,7 +63,7 @@ test.each(Array.from({ length: 8 }, (_, i) => i + 1))('whatever happens, nothing
     save: async (changes) => {
       await moment(roll(3))
       const rows = await twin.save(changes)
-      if (roll(6) === 0) throw new TypeError('Failed to fetch')
+      if (roll(6) === 0) throw new NoAnswer('Failed to fetch')
       return rows
     },
   }
@@ -92,5 +92,5 @@ test.each(Array.from({ length: 8 }, (_, i) => i + 1))('whatever happens, nothing
   const wanted = JSON.stringify(sorted(plain(model)))
   for (const store of open) await until(() => JSON.stringify(sorted(plain(store.read().rows))) === wanted)
   // Nothing else than the lost connection ever stopped it.
-  expect(new Set(laptop.troubles.map(String))).toEqual(new Set(['TypeError: Failed to fetch']))
+  expect(new Set(laptop.troubles.map(String))).toEqual(new Set(['NoAnswer: Failed to fetch']))
 })

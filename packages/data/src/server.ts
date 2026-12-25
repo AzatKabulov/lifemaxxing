@@ -18,7 +18,15 @@ export interface Server {
   save: (changes: readonly Change[]) => Promise<Found[]>
 }
 
-/** The server got it and says no, so trying again is no use. Every other error means: try again later. */
+/**
+ * No connection, a login that is renewed, or a server that is busy. That is normal on the road, and gets better by itself.
+ * Any other error is tried again too, but there is a mistake somewhere, and that is worth a note.
+ */
+export class NoAnswer extends Error {
+  override name = 'NoAnswer'
+}
+
+/** The server got it and says no, so trying again is no use. */
 export class Refused extends Error {
   override name = 'Refused'
   /** The code of the database, like 23514 for a value that is not allowed. */
