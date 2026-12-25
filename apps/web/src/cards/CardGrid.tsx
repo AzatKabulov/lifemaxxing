@@ -1,13 +1,33 @@
-import { cardsOf, gridOf, type CardKey, type Day, type World } from '@lifemaxxing/core'
+import { allCardsOf, cardsOf, gridOf, type CardKey, type CardRow, type Day, type GridPlace, type Tables, type World } from '@lifemaxxing/core'
+import { Link } from '@tanstack/react-router'
 import { useMemo, type CSSProperties } from 'react'
 import { CARD_VIEWS } from './card.ts'
 
-const placed = ({ wide, half }: { wide: number; half: number }): CSSProperties => ({ '--wide': wide, '--half': half })
+/** This version can draw it. A newer one on another laptop may have more cards. */
+const isDrawn = ({ key }: CardRow) => key in CARD_VIEWS
+
+/** Every card that this version has, also the hidden ones, in the order of the owner. */
+export const drawnCards = (rows: Tables): CardRow[] => allCardsOf(rows).filter(isDrawn)
+
+/** Where each card of Today stands. The small Today on Edit uses it too, so both always have the same rows. */
+export const gridNow = (rows: Tables): GridPlace<CardKey>[] => gridOf(cardsOf(rows).filter(isDrawn))
+
+export const placed = ({ wide, half }: { wide: number; half: number }): CSSProperties => ({ '--wide': wide, '--half': half })
 
 /** All cards below the day list, in the order of the owner. Their rows never have a hole. */
 export function CardGrid({ world, day, today }: { world: World; day: Day; today: Day }) {
   const { rows } = world
-  const grid = useMemo(() => gridOf(cardsOf(rows).filter(({ key }) => key in CARD_VIEWS)), [rows])
+  const grid = useMemo(() => gridNow(rows), [rows])
+  if (grid.length === 0) {
+    return (
+      <p className="mt-6 text-center text-lg text-soft">
+        Your other cards are hidden
+        <Link to="/edit" className="button button-quiet ml-2 text-white">
+          Edit
+        </Link>
+      </p>
+    )
+  }
   return (
     <div className="cards card-grid">
       {grid.map(({ key, ...place }) => {
