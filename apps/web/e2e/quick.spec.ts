@@ -35,27 +35,22 @@ async function pull(page: Page, by: number) {
 /** Where the top card should be soon, or where it should come to rest. */
 const isAt = (page: Page, x: number) => expect.poll(async () => Math.abs((await spot(top(page)))[0] - x)).toBeLessThan(4)
 
-/** Where the middle of a card is in every frame from now on, also while it flies, and when the hand lets it go. */
+/** Where the middle of a card is in every frame from now on, also while it flies. */
 const watch = (page: Page, title: string) =>
   page.evaluate((words) => {
-    const seen: { at: number; time: number }[] = []
-    const look = (time: number) => {
+    const seen: number[] = []
+    const look = () => {
       const card = [...document.querySelectorAll('.quick-card')].find(({ textContent }) => textContent === words)
       if (card) {
         const { left, width } = card.getBoundingClientRect()
-        seen.push({ at: left + width / 2, time })
+        seen.push(left + width / 2)
       }
       requestAnimationFrame(look)
     }
     requestAnimationFrame(look)
     Object.assign(window, { seen })
-    window.addEventListener('pointerup', ({ timeStamp }) => Object.assign(window, { letGo: timeStamp }), true)
   }, title)
-const watched = (page: Page) =>
-  page.evaluate(() => {
-    const { seen, letGo } = window as unknown as { seen: { at: number; time: number }[]; letGo: number }
-    return { path: seen.map(({ at }) => at), after: seen.filter(({ time }) => time > letGo).map(({ at, time }) => ({ at, time: time - letGo })) }
-  })
+const watched = (page: Page) => page.evaluate(() => (window as unknown as { seen: number[] }).seen)
 
 test('done goes into the day, later comes back tomorrow, and Undo brings both back', async ({ page }) => {
   await openStill(page)
@@ -182,20 +177,21 @@ test('on its way back it can be caught again, and a click does not stop it there
 test('a quick flick is enough, and the card flies on with that speed', async ({ page }) => {
   await openStill(page)
   const [x, y] = await spot(top(page))
-  await watch(page, 'Buy milk')
-  // 90 px in 50 ms
-  await clickFast(page, [{ from: [x, y], to: [x + 90, y] }], 20)
+  // 150 px in 25 ms.
+  await flick(page, [[x, y, 0], [x + 75, y, 10], [x + 150, y, 20], [x + 150, y, 25]])
+  const flying = quick(page).locator('[data-gone]')
+  const path: number[] = []
+  for (let i = 0; i < 6; i += 1) {
+    await page.clock.runFor(16)
+    path.push((await spot(flying))[0] - x)
+  }
+  // It never turns back, and without the speed of the hand it would be at 380 by now.
+  expect(path).toEqual(path.toSorted((a, b) => a - b))
+  expect(path[0]).toBeGreaterThanOrEqual(150)
+  expect(path.at(-1)).toBeGreaterThan(440)
+  await page.clock.resume()
   await expect(message(page)).toContainText('Buy milk done')
-  await expect(quick(page).locator('[data-gone]')).toHaveCount(0)
-  const { path, after } = await watched(page)
-  const farthest = Math.max(...path)
-  expect(farthest).toBeGreaterThan(x + 300)
-  // It never turns back on the way there.
-  const flight = path.slice(0, path.indexOf(farthest))
-  expect(flight.toSorted((a, b) => a - b)).toEqual(flight)
-  // Already in the first picture after the hand has let it go, it is as far as it would be with this speed.
-  const [first] = after
-  expect(first!.at - (x + 90)).toBeGreaterThan(Math.min(200, first!.time * 1.4))
+  await expect(flying).toHaveCount(0)
 })
 
 test('a swipe counts also when a busy browser draws nothing in the meantime', async ({ page }) => {
@@ -234,7 +230,7 @@ for (const [way, button, side] of [
     await undo(page)
     await expect(cards(page)).toHaveText(ALL)
     await isAt(page, x)
-    expect(((await watched(page)).path[0]! - x) * side).toBeGreaterThan(150)
+    expect(((await watched(page))[0]! - x) * side).toBeGreaterThan(150)
   })
 }
 
@@ -256,7 +252,7 @@ test('what came back and is then removed fades away where it lies', async ({ pag
     await watch(page, 'Buy milk')
     await remove()
     await expect(quick(page).locator('.quick-card')).toHaveCount(2)
-    for (const middle of (await watched(page)).path) expect(Math.abs(middle - x)).toBeLessThan(5)
+    for (const middle of await watched(page)) expect(Math.abs(middle - x)).toBeLessThan(5)
     await undo(page)
     await expect(cards(page)).toHaveText(ALL)
   }
@@ -548,7 +544,7 @@ test('with less motion the card still follows the hand, but it never tilts and o
   await page.mouse.up()
   await expect(message(page)).toContainText('Buy milk done')
   await expect(quick(page).locator('[data-gone]')).toHaveCount(0)
-  for (const middle of (await watched(page)).path) expect(middle).toBeCloseTo(x + 160, -1)
+  for (const middle of await watched(page)) expect(middle).toBeCloseTo(x + 160, -1)
 })
 
 test.describe('with a finger on a phone', () => {
