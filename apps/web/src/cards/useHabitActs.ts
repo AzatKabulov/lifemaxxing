@@ -16,7 +16,7 @@ export function useHabitActs(day: Day, today: Day) {
   return useMemo(
     () => ({
       /** Gives back whether something was changed. If not, it says why. */
-      tick(seen: HabitDay, done: boolean): boolean {
+      tick: (seen: HabitDay, done: boolean): boolean => {
         const { id, name, card } = seen.habit
         const rows = planner.read().rows
         if (day > today) {
