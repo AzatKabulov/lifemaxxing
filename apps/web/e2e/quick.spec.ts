@@ -36,6 +36,15 @@ async function pull(page: Page, by: number) {
 /** Where the top card should be soon, or where it should come to rest. */
 const isAt = (page: Page, x: number) => expect.poll(async () => Math.abs((await spot(top(page)))[0] - x)).toBeLessThan(4)
 
+/** Pulls the top card to the right, but not far enough. The clock stands still while the card is on its way back. */
+async function letGoTooSoon(page: Page) {
+  await freeze(page)
+  await pull(page, 100)
+  await page.clock.runFor(200)
+  await page.mouse.up()
+  await page.clock.runFor(50)
+}
+
 /** Where the middle of a card is in every frame from now on, also while it flies. */
 const watch = (page: Page, title: string) =>
   page.evaluate((words) => {
@@ -155,23 +164,23 @@ test('thrown back at the last moment, it stays, and it comes back with that spee
   await expect(message(page)).toBeEmpty()
 })
 
-test('on its way back it can be caught again, and a click does not stop it there', async ({ page }) => {
+test('on its way back it can be caught again, and goes on from right there', async ({ page }) => {
   await openStill(page)
   const [x, y] = await spot(top(page))
-  for (const press of ['click', 'pull'] as const) {
-    await pull(page, 100)
-    await page.waitForTimeout(120)
-    await page.mouse.up()
-    await page.mouse.down()
-    if (press === 'click') {
-      await page.mouse.up()
-      await isAt(page, x)
-      await expect(cards(page)).toHaveText(ALL)
-    }
-  }
+  await letGoTooSoon(page)
+  await page.mouse.down()
+  await page.clock.runFor(20)
+  const [caught] = await spot(top(page))
+  expect(caught - x).toBeGreaterThan(30)
+  expect(caught - x).toBeLessThan(90)
+  await page.clock.runFor(300)
+  await isAt(page, caught)
+  await page.mouse.move(x + 130, y)
+  await page.clock.runFor(20)
+  await isAt(page, caught + 30)
   await page.mouse.move(x + 240, y, { steps: 6 })
   await expect(done(page)).toHaveAttribute('data-lit')
-  await page.waitForTimeout(120)
+  await page.clock.runFor(200)
   await page.mouse.up()
   await expect(message(page)).toContainText('Buy milk done')
 
