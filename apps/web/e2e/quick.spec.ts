@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dayList, message, openDay, undo } from './day.ts'
-import { spot } from './hand.ts'
+import { carry, spot } from './hand.ts'
 import { still } from './still.ts'
 
 test.use({ timezoneId: 'UTC' })
@@ -10,6 +10,7 @@ const done = (page: Page) => quick(page).getByRole('button', { name: /^Done/ })
 const later = (page: Page) => quick(page).getByRole('button', { name: /^Later/ })
 /** The cards, the top one first. What flies away doesn't belong to them any more. */
 const cards = (page: Page) => quick(page).locator('.quick-card:not([data-gone])')
+const top = (page: Page) => cards(page).first()
 const rings = (page: Page) => page.getByRole('region', { name: 'Rings' })
 
 const ALL = ['Buy milk', 'Water the plants', 'Call the dentist']
@@ -19,6 +20,15 @@ async function openStill(page: Page) {
   await openDay(page)
   await still(page)
 }
+
+/** Pulls the top card to the side and holds it there. */
+async function pull(page: Page, by: number) {
+  const [x, y] = await spot(top(page))
+  await carry(page, [x, y], [x + by, y + 4])
+}
+
+/** Where the top card should be soon, or where it should come to rest. */
+const isAt = (page: Page, x: number) => expect.poll(async () => Math.abs((await spot(top(page)))[0] - x)).toBeLessThan(4)
 
 test('done goes into the day, later comes back tomorrow, and Undo brings both back', async ({ page }) => {
   await openStill(page)
@@ -65,4 +75,29 @@ test('a finished one goes straight into Done, and nothing on the page moves', as
   await expect(page.getByRole('button', { name: 'Done (6)' })).toBeVisible()
   expect((await dayList(page)).Anytime).toEqual(['any Read 20 pages'])
   expect(await places).toEqual([Math.round(y)])
+})
+
+test('a card follows the hand, and the button on that side lights up when letting go counts', async ({ page }) => {
+  await openStill(page)
+  const [x] = await spot(top(page))
+  await pull(page, 80)
+  await isAt(page, x + 80)
+  await expect(quick(page).locator('[data-lit]')).toHaveCount(0)
+  await page.mouse.move(x + 160, (await spot(top(page)))[1], { steps: 4 })
+  await isAt(page, x + 160)
+  await expect(done(page)).toHaveAttribute('data-lit')
+  // The card itself lights up too, because it can lie over the button.
+  await expect(quick(page).locator('.quick-deck')).toHaveAttribute('data-lit', 'done')
+  await page.waitForTimeout(120)
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Buy milk done')
+  await expect(cards(page)).toHaveText(REST)
+  await expect(quick(page).locator('[data-lit]')).toHaveCount(0)
+
+  await pull(page, -160)
+  await expect(later(page)).toHaveAttribute('data-lit')
+  await page.waitForTimeout(120)
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Water the plants comes back tomorrow')
+  await expect(cards(page)).toHaveText(['Call the dentist'])
 })
