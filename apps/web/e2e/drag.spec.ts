@@ -36,3 +36,20 @@ test('a line can be dragged to another place, and the others make room for it be
   await undo(page)
   await expect.poll(() => dayList(page)).toEqual(FRIDAY)
 })
+
+test('it goes to another part of the day, loses its time there and gets a new one', async ({ page }) => {
+  await openStill(page)
+  await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Read 20 pages'), 0.4, 0.2))
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Call Mum moved to Anytime')
+  expect(await dayList(page)).toEqual({
+    Anytime: ['any Call Mum, 20 min', 'any Read 20 pages'],
+    Afternoon: ['14:00 Gym, flexible, 12:00 to 18:00'],
+    Evening: ['22:30 Evening close, fixed, 5 min'],
+  })
+  await still(page)
+  await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Evening close'), 0.4, 1.3))
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Call Mum moved to 22:45')
+  expect((await dayList(page)).Evening).toEqual(['22:30 Evening close, fixed, 5 min', '22:45 Call Mum, fixed, 20 min'])
+})
