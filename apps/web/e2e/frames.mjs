@@ -19,6 +19,7 @@ const click = async (page, target) => page.mouse.click(...(await middle(target))
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first()
 const link = (page, name) => page.getByRole('link', { name, exact: true })
 const check = (page, name) => page.getByRole('checkbox', { name, exact: true })
+const supplement = (page, name) => page.getByRole('region', { name: 'Supplements' }).getByRole('checkbox', { name, exact: true })
 const day = (page, name) => page.getByRole('radio', { name })
 
 /** From one place to another, as fast as a hand. */
@@ -186,6 +187,14 @@ const ON_TODAY = {
     await click(page, button(page, '+ 10 pages'))
     await page.waitForTimeout(900)
   },
+  // Rays fly out, the pill dims, the time turns into "Done", and the habits ring and the score change with it.
+  'take a supplement': async (page) => {
+    for (const name of ['Omega-3', 'Magnesium']) {
+      await supplement(page, name).scrollIntoViewIfNeeded()
+      await click(page, supplement(page, name))
+      await page.waitForTimeout(900)
+    }
+  },
 }
 
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
@@ -226,6 +235,17 @@ async function warmToday(page) {
   await pullDial(page, 90)
   await page.mouse.wheel(0, -2000)
   await page.waitForTimeout(700)
+  // The made-up day may have none yet.
+  for (const name of ['Vitamin D', 'Omega-3', 'Magnesium']) {
+    if ((await supplement(page, name).count()) > 0) continue
+    await button(page, `Add ${name}`).scrollIntoViewIfNeeded()
+    await click(page, button(page, `Add ${name}`))
+  }
+  await page.mouse.move(2, 2)
+  await page.waitForTimeout(1500)
+  await click(page, supplement(page, 'Vitamin D'))
+  await page.waitForTimeout(900)
+  await page.locator('.page').evaluate((element) => element.scrollTo(0, 0))
 }
 
 /** Runs in the page: it is always ten past one on the day of the approved preview, so the same lines are open. */
