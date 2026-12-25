@@ -1,6 +1,7 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, test, type Page } from '@playwright/test'
 import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
+import { freeze } from './hand.ts'
 import { still } from './still.ts'
 import { onTwin } from './twin.ts'
 
@@ -104,6 +105,17 @@ test('everything that is done makes a soft sound, and nothing does with sounds o
   await expect(rings(page)).toContainText('8 of 9 done')
   expect(await sounds()).toBe(3)
 })
+
+test('a ticked line waits before it folds away, also when another one is ticked right after it', async ({ page }) => {
+  await openDay(page)
+  await freeze(page)
+  await check(page, 'Read 20 pages').click()
+  await page.clock.runFor(200)
+  await check(page, 'Gym').click()
+  const [gym, call] = FRIDAY.Afternoon
+  await expect.poll(() => dayList(page)).toEqual({ ...FRIDAY, Anytime: ['any Read 20 pages *'], Afternoon: [`${gym} *`, call] })
+  await page.clock.runFor(400)
+  await expect.poll(() => dayList(page)).toEqual({ Afternoon: [call], Evening: FRIDAY.Evening })
 })
 
 test('nothing around the list moves while lines are ticked, one by one', async ({ page }) => {

@@ -33,12 +33,18 @@ export async function clickFast(page: Page, spots: (Place | { from: Place; to: P
 }
 
 /**
- * A throw, for a page from `openDay`. It presses at the first place and lets go at the last one. (px, px, ms)
+ * The clock of a page from `openDay` stands still, and with it everything that moves.
+ * `page.clock.runFor` goes to any moment after that, and `page.clock.resume` lets it run again.
+ */
+export const freeze = async (page: Page) => page.clock.pauseAt(await page.evaluate(() => Date.now()))
+
+/**
+ * A throw. It presses at the first place and lets go at the last one. (px, px, ms)
  * The clock of the page only goes on from place to place, so the hand has exactly this speed, however slow the computer is.
- * After it the clock stands still: `page.clock.runFor` goes to any moment of the flight, and `page.clock.resume` lets it run.
+ * After it the clock stands still.
  */
 export async function flick(page: Page, path: readonly (readonly [x: number, y: number, time: number])[]) {
-  await page.clock.pauseAt(await page.evaluate(() => Date.now()))
+  await freeze(page)
   let now = 0
   for (const [x, y, time] of path) {
     await page.clock.runFor(time - now)
