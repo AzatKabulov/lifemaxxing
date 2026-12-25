@@ -8,6 +8,7 @@ import { SPRING } from '../look/timing.ts'
 const FAR = 6
 const SLIP = 24
 const QUICK = 150
+export const isDrag = (way: number, time: number) => way > SLIP || (way > FAR && time > QUICK)
 /** A finger usually wants to scroll. Only after resting this long it picks something up. (ms) */
 const REST = 350
 /** This close to the upper or lower edge the page scrolls along, the closer the faster. (px, px per ms) */
@@ -185,8 +186,8 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
       if (isHolding.current) return follow()
       // When a finger moves, the browser scrolls the page and cancels the pointer.
       if (pointerType === 'touch') return
-      const way = Math.hypot(at.x - from.x, at.y - from.y)
-      if (way > SLIP || (way > FAR && event.timeStamp - timeStamp > QUICK && !isKnob)) lift()
+      // The check never counts as pressed for long: holding it a little is still a click.
+      if (isDrag(Math.hypot(at.x - from.x, at.y - from.y), isKnob ? 0 : event.timeStamp - timeStamp)) lift()
     })
     hear('pointerup', (event) => {
       if (event.pointerId !== pointerId) return
