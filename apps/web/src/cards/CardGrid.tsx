@@ -13,7 +13,7 @@ export function CardGrid({ world, day, today }: { world: World; day: Day; today:
       {grid.map(({ key, ...place }) => {
         const View = CARD_VIEWS[key]!
         return (
-          <div key={key} className="card-place" style={placed(place)}>
+          <div key={key} className="card-place" data-card={key} style={placed(place)}>
             <View world={world} day={day} today={today} />
           </div>
         )
