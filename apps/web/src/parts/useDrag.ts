@@ -101,9 +101,8 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
   }, [holder])
 
   const start = (press: PointerEvent, id: string, thing: HTMLElement) => {
-    end.current()
     if (press.button !== 0 || !press.isPrimary) return
-
+    end.current()
     const { pointerId, pointerType, timeStamp } = press
     const pressed = press.target as Element
     const isKnob = pressed.closest('[role="checkbox"]') !== null
