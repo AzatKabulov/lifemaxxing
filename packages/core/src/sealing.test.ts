@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, changeProfile, finishItem, logMetric, removeItem, removeLog, reopenItem, type ItemFields, type NewLog } from './actions.ts'
 import { add, set, undo, type Change, type World } from './changes.ts'
 import { changeDay, dayRowOf } from './days.ts'
+import { saveFeeling } from './feelings.ts'
 import { ringsOf, scoreOf } from './rings.ts'
 import type { Item } from './rows.ts'
-import { dayRingsOf, dayScoreOf, daysToSeal, factsOf, sealDay, sealDays } from './sealing.ts'
+import { dayRingsOf, dayScoreOf, daysToSeal, factsOf, movedOnFrom, sealDay, sealDays } from './sealing.ts'
 import { findMetric } from './start.ts'
 import { after, startedWorld } from './testing.ts'
 import { addDays, type Day } from './time.ts'
@@ -50,10 +51,21 @@ describe('the facts of a day', () => {
       { metric: 'water_ml', value: 250, day: YESTERDAY },
       { metric: 'water_ml', value: 500, day: YESTERDAY },
       { metric: 'steps', value: 0, day: YESTERDAY },
-      { metric: 'mood', value: 4 },
+      { metric: 'pages', value: 4 },
     )
     expect(factsOf(rows, YESTERDAY)?.logged).toEqual({ water_ml: 750, steps: 0 })
-    expect(factsOf(rows, TODAY)?.logged).toEqual({ mood: 4 })
+    expect(factsOf(rows, TODAY)?.logged).toEqual({ pages: 4 })
+  })
+
+  test('keep the mood of the morning and of the evening apart', () => {
+    const start = usual()
+    expect(factsOf(start.rows, YESTERDAY)?.felt).toEqual({})
+    const morning = after(start, saveFeeling(start, { metric: 'mood', which: 'morning', day: YESTERDAY, value: 2 }))
+    const tired = after(morning, saveFeeling(morning, { metric: 'energy', which: 'morning', day: YESTERDAY, value: 1 }))
+    expect(factsOf(tired.rows, YESTERDAY)?.felt).toEqual({ morning_mood: 2, morning_energy: 1 })
+    const { rows } = after(tired, saveFeeling(tired, { metric: 'mood', which: 'evening', day: YESTERDAY, value: 5 }))
+    expect(factsOf(rows, YESTERDAY)?.felt).toEqual({ morning_mood: 2, morning_energy: 1, evening_mood: 5 })
+    expect(factsOf(rows, YESTERDAY)?.logged).toEqual({ water_ml: 750 })
   })
 
   test('know when the night began and ended, and midnight is no jump', () => {
@@ -79,13 +91,13 @@ describe('the facts of a day', () => {
     expect(factsOf(read.rows, YESTERDAY)?.tasks).toEqual({ done: 1, all: 1 })
   })
 
-  test('leave out small steps, and what was removed or dropped', () => {
+  test('leave out small steps and what was removed, but not what was dropped', () => {
     let world = usual()
     world = plan(plan(world, 'Step', { parent_id: find(world, 'Read').id }), 'Removed')
     world = after(world, removeItem(world, { id: find(world, 'Removed').id }))
     world = plan(world, 'Dropped')
     world = after(world, set('items', find(world, 'Dropped'), { status: 'dropped' }))
-    expect(factsOf(world.rows, YESTERDAY)?.tasks).toMatchObject({ done: 1, all: 2 })
+    expect(factsOf(world.rows, YESTERDAY)?.tasks).toMatchObject({ done: 1, all: 3 })
   })
 
   test('hold the rings as they were, and nothing the database could not keep', () => {
@@ -99,11 +111,12 @@ describe('what a check-in has moved on', () => {
   test('still counts for the day it comes from, so moving it is not the same as doing it', () => {
     const before = usual()
     for (const day of [TODAY, null]) {
-      const { rows } = leave(before, 'Read', day)
+      const left = leave(before, 'Read', day)
+      const { rows } = left
       expect(ringsOf(rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 1 })
       expect(dayRingsOf(rows, YESTERDAY)).toEqual(dayRingsOf(before.rows, YESTERDAY))
       expect(dayRingsOf(rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 2 })
-      expect(dayScoreOf(rows, YESTERDAY)).toBe(50)
+      expect(dayScoreOf(left, YESTERDAY)).toBe(50)
       expect(factsOf(rows, YESTERDAY)).toEqual(factsOf(before.rows, YESTERDAY))
     }
   })
@@ -114,11 +127,32 @@ describe('what a check-in has moved on', () => {
     expect(dayRingsOf(rows, TODAY)[0]).toMatchObject({ have: 1, of: 1 })
   })
 
-  test('counts once when it came back, and not at all when it was removed', () => {
+  test('counts there also when it is removed on the new day, or removing it would raise an old score', () => {
+    const left = leave(usual(), 'Read', TODAY)
+    const { rows } = after(left, removeItem(left, { id: find(left, 'Read').id }))
+    expect(dayRingsOf(rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 2 })
+    expect(dayRingsOf(rows, TODAY).map(({ key }) => key)).not.toContain('plan')
+  })
+
+  test('what was dropped counts too', () => {
+    const start = usual()
+    const { rows } = after(start, set('items', find(start, 'Read'), { status: 'dropped' }))
+    expect(ringsOf(rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 1 })
+    expect(dayRingsOf(rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 2 })
+  })
+
+  test('can be told in words', () => {
+    const start = leave(plan(usual(), 'Call'), 'Read', TODAY)
+    const { rows } = after(start, set('items', find(start, 'Call'), { status: 'dropped' }))
+    expect(movedOnFrom(rows, YESTERDAY)).toEqual({ moved: 1, dropped: 1 })
+    expect(movedOnFrom(rows, TODAY)).toEqual({ moved: 0, dropped: 0 })
+  })
+
+  test('counts once when it came back, and not at all when it was removed then', () => {
     const left = leave(usual(), 'Read', TODAY)
     const back = after(left, changeItem(left, { id: find(left, 'Read').id, day: YESTERDAY }))
     expect(dayRingsOf(finish(back, 'Read').rows, YESTERDAY)[0]).toMatchObject({ have: 2, of: 2 })
-    const removed = after(left, removeItem(left, { id: find(left, 'Read').id }))
+    const removed = after(back, removeItem(back, { id: find(back, 'Read').id }))
     expect(dayRingsOf(removed.rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 1 })
   })
 
@@ -129,9 +163,9 @@ describe('what a check-in has moved on', () => {
   })
 
   test('is the plain rings when nothing was moved', () => {
-    const { rows } = usual()
-    expect(dayRingsOf(rows, YESTERDAY)).toEqual(ringsOf(rows, YESTERDAY))
-    expect(dayScoreOf(rows, YESTERDAY)).toBe(scoreOf(rows, YESTERDAY))
+    const world = usual()
+    expect(dayRingsOf(world.rows, YESTERDAY)).toEqual(ringsOf(world.rows, YESTERDAY))
+    expect(dayScoreOf(world, YESTERDAY)).toBe(scoreOf(world.rows, YESTERDAY))
   })
 })
 
@@ -189,8 +223,8 @@ describe('sealing a day', () => {
   test('a day without anything to fill has facts and no score', () => {
     const start = startedWorld()
     const goals = [...start.rows.metric_targets.values()].flatMap((goal) => set('metric_targets', goal, { value: 0 }))
-    const world = seal(log(after(start, goals), { metric: 'mood', value: 4, day: YESTERDAY }))
-    expect(rowOf(world)).toMatchObject({ score: null, facts: { logged: { mood: 4 }, rings: {} } })
+    const world = seal(log(after(start, goals), { metric: 'pages', value: 4, day: YESTERDAY }))
+    expect(rowOf(world)).toMatchObject({ score: null, facts: { logged: { pages: 4 }, rings: {} } })
     expect(rowOf(world)?.sealed_at).not.toBeNull()
     expect(daysToSeal(world)).toEqual([])
   })
@@ -218,10 +252,14 @@ describe('which days have to be sealed', () => {
     expect(daysToSeal({ ...world, now: new Date('2027-03-11T04:00:00Z') })).toEqual([TODAY])
   })
 
-  test('today only when it was sealed in the evening and something came after that', () => {
-    const world = seal(log(startedWorld(), { metric: 'mood', value: 4 }), TODAY)
-    expect(daysToSeal(world)).toEqual([])
-    expect(daysToSeal(log(world, { metric: 'water_ml', value: 250 }))).toEqual([TODAY])
+  test('never today, because it is not over. What was sealed in the evening is sealed once more in the morning', () => {
+    const evening = { ...log(startedWorld(), { metric: 'pages', value: 4 }), now: new Date('2027-03-10T21:30:00Z') }
+    const sealed = seal(evening, TODAY)
+    expect(rowOf(sealed, TODAY)?.sealed_at).toBe('2027-03-10T21:30:00.000Z')
+    expect(daysToSeal(log(sealed, { metric: 'water_ml', value: 250 }))).toEqual([])
+    const morning = { ...sealed, now: new Date('2027-03-11T08:00:00Z') }
+    expect(daysToSeal(morning)).toEqual([TODAY])
+    expect(daysToSeal(seal(morning, TODAY))).toEqual([])
   })
 
   test.each<[string, (world: World) => Change[]]>([
@@ -271,7 +309,7 @@ describe('which days have to be sealed', () => {
     const newer = after(world, set('days', rowOf(world)!, { score: 77, facts: { v: 2 } }))
     expect(daysToSeal(newer)).toEqual([])
     expect(sealDay(newer, { day: YESTERDAY })).toEqual([])
-    expect(dayScoreOf(newer.rows, YESTERDAY)).toBe(77)
+    expect(dayScoreOf(newer, YESTERDAY)).toBe(77)
   })
 
   test('all of them are sealed in a few steps, the oldest first', () => {
@@ -291,13 +329,19 @@ describe('the score to show', () => {
   test('is the sealed one, also when the rules or a later version would say something else', () => {
     const world = seal(usual())
     const other = after(world, set('days', rowOf(world)!, { score: 77 }))
-    expect(dayScoreOf(other.rows, YESTERDAY)).toBe(77)
+    expect(dayScoreOf(other, YESTERDAY)).toBe(77)
   })
 
   test('is worked out as soon as something of the day was changed, before it is sealed again', () => {
     const world = seal(usual())
-    expect(dayScoreOf(finish(world, 'Read').rows, YESTERDAY)).toBe(75)
-    expect(dayScoreOf(startedWorld().rows, TODAY)).toBeNull()
+    expect(dayScoreOf(finish(world, 'Read'), YESTERDAY)).toBe(75)
+    expect(dayScoreOf(startedWorld(), TODAY)).toBeNull()
+  })
+
+  test('is worked out as long as the day is not over, also when it was sealed in the evening', () => {
+    const evening = seal(log(startedWorld(), { metric: 'water_ml', value: 750 }), TODAY)
+    const other = after(evening, set('days', rowOf(evening, TODAY)!, { score: 77 }))
+    expect(dayScoreOf(other, TODAY)).toBe(50)
   })
 })
 
