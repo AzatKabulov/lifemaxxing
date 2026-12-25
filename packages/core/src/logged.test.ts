@@ -1,0 +1,87 @@
+import { describe, expect, test } from 'vitest'
+import { logMetric, removeLog, type NewLog } from './actions.ts'
+import { add, type World } from './changes.ts'
+import { amountOn, hasLogs, lastLogOn, logsOn, targetOn } from './logged.ts'
+import { findMetric } from './start.ts'
+import { after, startedWorld } from './testing.ts'
+
+const TODAY = '2027-03-10'
+const YESTERDAY = '2027-03-09'
+
+const at = (world: World, clock: string): World => ({ ...world, now: new Date(`2027-03-10T${clock}:00.000Z`) })
+const count = (world: World, ...logs: NewLog[]) => logs.reduce((now, log) => after(now, logMetric(now, log)), world)
+const water = (ml: number, day = TODAY): NewLog => ({ metric: 'water_ml', value: ml, day })
+
+describe('how much there was on a day', () => {
+  test('is added up for water', () => {
+    expect(amountOn(count(startedWorld(), water(250), water(500)).rows, 'water_ml', TODAY)).toBe(750)
+  })
+
+  test('is added up without crumbs, in whatever order the logs came', () => {
+    expect(amountOn(count(startedWorld(), water(0.1), water(0.2), water(19.7)).rows, 'water_ml', TODAY)).toBe(20)
+    expect(amountOn(count(startedWorld(), water(0.1), water(0.2)).rows, 'water_ml', TODAY)).toBe(0.3)
+  })
+
+  test('is the last one that was entered for steps, whatever time it was for', () => {
+    const early = count(at(startedWorld(), '10:00'), { metric: 'steps', value: 4000, day: YESTERDAY })
+    const late = count(at(early, '20:00'), { metric: 'steps', value: 3500, day: YESTERDAY })
+    expect(amountOn(late.rows, 'steps', YESTERDAY)).toBe(3500)
+    expect(lastLogOn(late.rows, 'steps', YESTERDAY)?.value).toBe(3500)
+  })
+
+  test('is one for a yes or no, also when there are two logs', () => {
+    const world = startedWorld()
+    const metric = add(world, 'metrics', { key: 'habit:one', name: 'Stretch', adds: 'check' })
+    const own = metric.op === 'add' && metric.table === 'metrics' ? metric.row : undefined
+    const ticked = (times: number) =>
+      after(world, [metric, ...Array.from({ length: times }, () => add(world, 'logs', { metric_id: own!.id, day: TODAY, value: 1 }))])
+    expect([0, 1, 2].map((times) => amountOn(ticked(times).rows, own!, TODAY))).toEqual([null, 1, 1])
+  })
+
+  test('leaves out other days and what was taken away', () => {
+    const world = count(startedWorld(), water(250), water(1000, YESTERDAY))
+    const [first] = world.rows.logs.keys()
+    expect(amountOn(world.rows, 'water_ml', TODAY)).toBe(250)
+    expect(amountOn(after(world, removeLog(world, { id: first! })).rows, 'water_ml', TODAY)).toBeNull()
+  })
+
+  test('is unknown without any log, which is not the same as zero', () => {
+    expect(amountOn(startedWorld().rows, 'steps', TODAY)).toBeNull()
+    expect(amountOn(count(startedWorld(), { metric: 'steps', value: 0 }).rows, 'steps', TODAY)).toBe(0)
+  })
+})
+
+test('the logs of a day come in the order in which they were entered', () => {
+  const late = count(at(startedWorld(), '20:00'), water(1), water(2))
+  const { rows } = count(at(late, '10:00'), water(3), water(4, YESTERDAY), { metric: 'mood', value: 5 })
+  expect(logsOn(rows, 'water_ml', TODAY).map(({ value }) => value)).toEqual([3, 1, 2])
+  expect(logsOn(rows, 'pages', TODAY)).toEqual([])
+})
+
+test('a day has logs as soon as anything was logged', () => {
+  const world = count(startedWorld(), water(250, YESTERDAY))
+  expect([YESTERDAY, TODAY].map((day) => hasLogs(world.rows, day))).toEqual([true, false])
+  const [id] = world.rows.logs.keys()
+  expect(hasLogs(after(world, removeLog(world, { id: id! })).rows, YESTERDAY)).toBe(false)
+})
+
+describe('a goal', () => {
+  test('counts from its day on, so a new one never changes the past', () => {
+    const world = startedWorld()
+    const metric_id = findMetric(world.rows, 'water_ml')!.id
+    const { rows } = after(world, [
+      add(world, 'metric_targets', { metric_id, from_day: '2027-03-12', value: 3000 }),
+      add(world, 'metric_targets', { metric_id, from_day: TODAY, value: 2000 }),
+    ])
+    expect([YESTERDAY, TODAY, '2027-03-11', '2027-03-12'].map((day) => targetOn(rows, 'water_ml', day)?.value)).toEqual([1500, 2000, 2000, 3000])
+    expect(targetOn(rows, 'sleep_min', TODAY)).toMatchObject({ value: 420, value_to: 540 })
+    expect(targetOn(rows, 'mood', TODAY)).toBeUndefined()
+  })
+
+  test('of zero is none, because that is how Undo takes one away', () => {
+    const world = startedWorld()
+    const metric_id = findMetric(world.rows, 'water_ml')!.id
+    const { rows } = after(world, [add(world, 'metric_targets', { metric_id, from_day: TODAY, value: 0 })])
+    expect(targetOn(rows, 'water_ml', TODAY)?.value).toBe(1500)
+  })
+})

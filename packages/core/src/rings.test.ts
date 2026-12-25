@@ -1,14 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { addItem, finishItem, logMetric, removeLog, type NewLog } from './actions.ts'
-import { add, type World } from './changes.ts'
-import { amountOn, ringsOf, scoreOf, targetOn } from './rings.ts'
-import { findMetric } from './start.ts'
+import { addItem, finishItem, logMetric, type NewLog } from './actions.ts'
+import type { World } from './changes.ts'
+import { ringsOf, scoreOf } from './rings.ts'
 import { after, startedWorld } from './testing.ts'
 
 const TODAY = '2027-03-10'
 const YESTERDAY = '2027-03-09'
 
-const at = (world: World, clock: string): World => ({ ...world, now: new Date(`2027-03-10T${clock}:00.000Z`) })
 const count = (world: World, ...logs: NewLog[]) => logs.reduce((now, log) => after(now, logMetric(now, log)), world)
 const water = (glasses: number): NewLog => ({ metric: 'water_ml', value: glasses * 250 })
 
@@ -19,41 +17,6 @@ const planned = (lines: number, done: number): World => {
   for (const id of [...world.rows.items.keys()].slice(0, done)) world = after(world, finishItem(world, { id }))
   return world
 }
-
-describe('how much there was on a day', () => {
-  test('is added up for water', () => {
-    expect(amountOn(count(startedWorld(), water(1), water(2)).rows, 'water_ml', TODAY)).toBe(750)
-  })
-
-  test('is the last one that was entered for steps, whatever time it was for', () => {
-    const early = count(at(startedWorld(), '10:00'), { metric: 'steps', value: 4000, day: YESTERDAY })
-    const late = count(at(early, '20:00'), { metric: 'steps', value: 3500, day: YESTERDAY })
-    expect(amountOn(late.rows, 'steps', YESTERDAY)).toBe(3500)
-  })
-
-  test('leaves out other days and what was taken away', () => {
-    const world = count(startedWorld(), water(1), { ...water(4), day: YESTERDAY })
-    const [first] = world.rows.logs.keys()
-    expect(amountOn(world.rows, 'water_ml', TODAY)).toBe(250)
-    expect(amountOn(after(world, removeLog(world, { id: first! })).rows, 'water_ml', TODAY)).toBeNull()
-  })
-
-  test('is unknown without any log, which is not the same as zero', () => {
-    expect(amountOn(startedWorld().rows, 'steps', TODAY)).toBeNull()
-  })
-})
-
-test('a goal counts from its day on, so a new one never changes the past', () => {
-  const world = startedWorld()
-  const metric_id = findMetric(world.rows, 'water_ml')!.id
-  const { rows } = after(world, [
-    add(world, 'metric_targets', { metric_id, from_day: '2027-03-12', value: 3000 }),
-    add(world, 'metric_targets', { metric_id, from_day: TODAY, value: 2000 }),
-  ])
-  expect([YESTERDAY, TODAY, '2027-03-11', '2027-03-12'].map((day) => targetOn(rows, 'water_ml', day)?.value)).toEqual([1500, 2000, 2000, 3000])
-  expect(targetOn(rows, 'sleep_min', TODAY)).toMatchObject({ value: 420, value_to: 540 })
-  expect(targetOn(rows, 'mood', TODAY)).toBeUndefined()
-})
 
 describe('the rings', () => {
   test('show how much of the plan and of the water is done', () => {

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { logMetric } from './actions.ts'
 import { undo, type Change, type World } from './changes.ts'
 import { setGoal, setMetric } from './goals.ts'
-import { amountOn, targetOn } from './rings.ts'
+import { amountOn, targetOn } from './logged.ts'
 import type { MetricKey } from './start.ts'
 import { after, startedWorld } from './testing.ts'
 
