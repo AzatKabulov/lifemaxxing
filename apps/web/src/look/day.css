@@ -61,6 +61,11 @@
 .day[data-today] {
   box-shadow: inset 0 0 0 1.4px var(--line-strong);
 }
+/* A line is held over it. */
+.day[data-drop] {
+  background: rgb(255 255 255 / 0.26);
+  box-shadow: inset 0 0 0 2px var(--a);
+}
 .days-picked {
   --pick-round: 1.8125rem;
   background: #fff;
@@ -151,8 +156,83 @@
   line-height: 1.5rem;
   color: rgb(255 255 255 / 0.8);
 }
-.day-box[data-clock='12'] .line[data-timed] {
+[data-clock='12'] .line[data-timed] {
   grid-template-columns: 5.1rem 1fr auto;
+}
+/* Lines can be dragged. The open hand shows between the words and the circle. */
+.day-list {
+  user-select: none;
+}
+.day-list .line-box:not([data-done]) {
+  cursor: grab;
+}
+[data-holding] {
+  cursor: grabbing;
+}
+/* Where it will land: the others have made room, and it already shows its new time. */
+[data-held] {
+  position: relative;
+}
+[data-held] > * {
+  opacity: 0.35;
+}
+[data-held]::before,
+.in-hand > div::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.75rem;
+  border-radius: 1rem;
+}
+[data-held]::before {
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1.2px var(--line);
+  transition: opacity var(--quick) var(--ease-out);
+}
+[data-held]:not([data-held='no'])::before,
+[data-held]:not([data-held='no']) > *,
+[data-held][inert] {
+  opacity: 0;
+}
+/* The copy in the hand lies above the whole page. The outer box follows the hand, the inner one gets smaller. */
+.in-hand {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+}
+.in-hand > div {
+  position: relative;
+  scale: 1.015;
+  transition:
+    scale var(--quick) var(--ease-out),
+    translate var(--quick) var(--ease-out),
+    opacity var(--quick) var(--ease-out);
+}
+.in-hand > div::before {
+  border: 1.4px solid var(--line-strong);
+  background: color-mix(in srgb, var(--g) 18%, var(--p));
+  box-shadow: 0 1rem 2.25rem rgb(0 0 0 / 0.42);
+  transition: opacity var(--quick) var(--ease-out);
+}
+/* Over the week it gets small and goes below the pointer, so the day can be seen. */
+.in-hand[data-small] > div {
+  scale: 0.6;
+  translate: 0 2.75rem;
+}
+.in-hand[data-leaves='to its place'] > div {
+  scale: 1;
+}
+.in-hand[data-leaves='to its place'] > div::before {
+  opacity: 0;
+}
+.in-hand[data-leaves='into something'] > div {
+  scale: 0.12;
+  translate: 0 0;
+  opacity: 0;
+}
+@starting-style {
+  .in-hand > div {
+    scale: 1;
+  }
 }
 /* Its place is always there, so nothing moves when the first line is ticked. */
 .day-foot {

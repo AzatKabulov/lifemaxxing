@@ -16,12 +16,14 @@ import {
 import { ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useId, useMemo, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useLessMotion } from '../look/look.ts'
 import { SPRING } from '../look/timing.ts'
 import { Button } from '../parts/Button.tsx'
 import { CheckLine, useLinger } from '../parts/CheckLine.tsx'
 import { SlidingLine } from '../parts/CheckList.tsx'
 import { useLineActs } from './useLineActs.ts'
+import { useLineDrag } from './useLineDrag.ts'
 import { useSteady } from './useSteady.ts'
 import { lineOf, useWalk } from './useWalk.ts'
 
@@ -41,18 +43,24 @@ const BESIDE: Record<string, (world: World, id: string) => Place | null> = {
 }
 
 interface GroupPartProps {
-  name: string
+  group: Group
   lines: readonly ReactNode[]
   /** Stands there when it has no lines. */
   free: string
 }
 
-function GroupPart({ name, lines, free }: GroupPartProps) {
+function GroupPart({ group, lines, free }: GroupPartProps) {
   const less = useLessMotion()
   const title = useId()
   return (
-    <motion.section layout={less ? false : 'position'} transition={{ layout: SPRING.snap }} className="group" aria-labelledby={title}>
-      <h3 id={title}>{name}</h3>
+    <motion.section
+      layout={less ? false : 'position'}
+      transition={{ layout: SPRING.snap }}
+      className="group"
+      data-group={group}
+      aria-labelledby={title}
+    >
+      <h3 id={title}>{NAMES[group]}</h3>
       <ul className="relative">
         <AnimatePresence initial={false} mode="popLayout">
           {lines}
@@ -75,6 +83,7 @@ interface DayListProps {
 
 /**
  * The lines of a day in four parts. A ticked line folds away into "Done", and the others slide up.
+ * Lines can be dragged to another place or onto another day.
  * Keys: up and down go from line to line, Space ticks, Enter opens, Delete removes, Ctrl with an arrow moves the line.
  */
 export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onPlan }: DayListProps) {
@@ -83,7 +92,14 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
   const less = useLessMotion()
   const doneList = useId()
 
-  const lines = useMemo(() => linesOf(rows, day), [rows, day])
+  const move = (item: Item, find: (now: World) => Place | null) =>
+    change(item, (now) => {
+      const to = find(now)
+      return to ? moveItem(now, { id: item.id, to }) : []
+    })
+  const { held, isDay, seen, inHand, x, y, lists, onPointerDown } = useLineDrag(world, (item, to) => move(item, () => to))
+
+  const lines = useMemo(() => linesOf(seen, day), [seen, day])
   const waiting = useLinger(useMemo(() => lines.filter(({ status }) => status === 'done').map(({ id }) => id), [lines]))
   const isFolded = ({ id, status }: Item) => status === 'done' && !waiting.has(id)
   const open = lines.filter((item) => !isFolded(item))
@@ -98,10 +114,7 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
     if (event.ctrlKey || event.metaKey) {
       const beside = BESIDE[event.key]
       if (!beside || item.status !== 'open') return
-      change(item, (now) => {
-        const to = beside(now, item.id)
-        return to ? moveItem(now, { id: item.id, to }) : []
-      })
+      move(item, (now) => beside(now, item.id))
     } else if (event.key === 'Enter' || event.key === 'Delete') {
       // Holding the key would go on with the next line.
       if (event.repeat) return event.preventDefault()
@@ -111,19 +124,31 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
     event.preventDefault()
   }
 
-  const row = (item: Item) => (
-    <SlidingLine key={item.id} data-line={item.id}>
-      <CheckLine
-        title={item.title}
-        done={item.status === 'done'}
-        time={item.start_min === null ? 'any' : clockWords(rows, item.start_min)}
-        note={isFolded(item) ? undefined : lineWords(rows, item)}
-        tabIndex={item.id === walk.stop ? 0 : -1}
-        onToggle={(next) => tick(item, next)}
-        onOpen={() => onOpen(item.id)}
-      />
-    </SlidingLine>
+  const words = (item: Item) => (
+    <CheckLine
+      title={item.title}
+      done={item.status === 'done'}
+      time={item.start_min === null ? 'any' : clockWords(rows, item.start_min)}
+      note={isFolded(item) ? undefined : lineWords(rows, item)}
+      tabIndex={item.id === walk.stop ? 0 : -1}
+      onToggle={(next) => tick(item, next)}
+      onOpen={() => onOpen(item.id)}
+    />
   )
+  const row = (item: Item) => {
+    const isHeld = held?.id === item.id
+    return (
+      <SlidingLine
+        key={item.id}
+        data-line={item.id}
+        data-held={isHeld ? held.leaves : undefined}
+        transition={{ layout: isHeld ? { duration: 0 } : SPRING.snap }}
+      >
+        {words(item)}
+      </SlidingLine>
+    )
+  }
+  const clock = profileOf(rows)?.clock_24h === false ? '12' : undefined
   const isIn = (group: Group) => (item: Item) => groupOf(rows, item) === group
 
   return (
@@ -131,12 +156,12 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
     <div
       ref={box}
       className="day-box"
-      data-clock={profileOf(rows)?.clock_24h === false ? '12' : undefined}
+      data-clock={clock}
       onKeyDown={onKeyDown}
       onFocus={walk.onFocus}
       onBlur={walk.onBlur}
     >
-      <div>
+      <div ref={lists} data-holding={held?.leaves === 'no' || undefined} onPointerDown={onPointerDown}>
         {lines.length === 0 ? (
           <div className="day-empty">
             <p>{isOver ? 'Nothing was planned.' : 'Nothing planned yet.'}</p>
@@ -153,7 +178,7 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
                 {groups.map((group) => (
                   <GroupPart
                     key={group}
-                    name={NAMES[group]}
+                    group={group}
                     lines={open.filter(isIn(group)).map(row)}
                     free={done.some(isIn(group)) ? 'All done' : 'Free'}
                   />
@@ -176,6 +201,22 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
           </>
         )}
       </motion.div>
+      {held &&
+        inHand &&
+        createPortal(
+          <motion.div
+            className="in-hand"
+            data-leaves={held.leaves}
+            data-small={isDay || undefined}
+            data-clock={clock}
+            style={{ x, y, left: held.left, top: held.top, width: held.width }}
+            aria-hidden="true"
+            inert
+          >
+            <div style={{ transformOrigin: held.grip }}>{words(inHand)}</div>
+          </motion.div>,
+          document.body,
+        )}
     </div>
   )
 }
