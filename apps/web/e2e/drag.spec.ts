@@ -13,6 +13,7 @@ const FRIDAY = {
 
 const line = (page: Page, title: string) => page.locator('.day-list [data-line]:not([inert])').filter({ hasText: title })
 const next = (page: Page) => page.locator('.next')
+const day = (page: Page, name: RegExp) => page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name })
 
 async function openStill(page: Page) {
   await openDay(page)
@@ -52,4 +53,22 @@ test('it goes to another part of the day, loses its time there and gets a new on
   await page.mouse.up()
   await expect(message(page)).toContainText('Call Mum moved to 22:45')
   expect((await dayList(page)).Evening).toEqual(['22:30 Evening close, fixed, 5 min', '22:45 Call Mum, fixed, 20 min'])
+})
+
+test('it goes onto another day, which lights up', async ({ page }) => {
+  await openStill(page)
+  const saturday = day(page, /^Saturday, 11/)
+  await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(saturday))
+  await expect(saturday).toHaveAttribute('data-drop')
+  // On this day it still has its old place.
+  expect(await dayList(page)).toEqual(FRIDAY)
+
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Call Mum moved to tomorrow')
+  await expect(saturday).not.toHaveAttribute('data-drop')
+  await expect(line(page, 'Call Mum')).toHaveCount(0)
+  // It is not a click on that day.
+  await expect(day(page, /^Friday, 10/)).toBeChecked()
+  await saturday.click()
+  await expect.poll(() => dayList(page)).toEqual({ Afternoon: ['16:30 Call Mum, fixed, 20 min'] })
 })
