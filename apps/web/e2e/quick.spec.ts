@@ -287,3 +287,20 @@ test('"+" adds one after the other, and Esc closes it', async ({ page }) => {
   for (let i = 0; i < 3; i += 1) await done(page).click()
   await expect(cards(page)).toHaveText(['Buy stamps'])
 })
+
+test('7 fast clicks and swipes all count', async ({ page }) => {
+  await openStill(page)
+  await plus(page).click()
+  for (const title of ['Four', 'Five', 'Six', 'Seven', 'Eight']) {
+    await page.keyboard.type(title)
+    await page.keyboard.press('Enter')
+  }
+  await page.keyboard.press('Escape')
+  const [left, right] = [await spot(later(page)), await spot(done(page))]
+  const [x, y] = await spot(top(page))
+  const swipe = { from: [x, y] as const, to: [x + 180, y] as const }
+  await clickFast(page, [right, left, right, swipe, right, { from: [x, y] as const, to: [x - 180, y] as const }, right], 100)
+  await expect(cards(page)).toHaveText(['Eight'])
+  // Five were done, and two wait until tomorrow.
+  await expect(rings(page)).toContainText('8 of 12 done')
+})
