@@ -161,6 +161,18 @@ test('when a line is removed, the focus goes to the one that takes its place', a
   await expect(check(page, 'Morning start')).toBeFocused()
 })
 
+test('the list never takes the focus by itself', async ({ page }) => {
+  await openDay(page)
+  await check(page, 'Gym').click()
+  const nobody = () => page.evaluate(() => document.activeElement === document.body)
+  // The empty part of the menu
+  await page.mouse.click(150, 700)
+  expect(await nobody()).toBe(true)
+  await page.keyboard.press('Control+z')
+  await expect(message(page)).toContainText('Undone: Gym done')
+  expect(await nobody()).toBe(true)
+})
+
 test('typing shows what it means, and Enter does all of it as one step', async ({ page }) => {
   await openDay(page)
   await field(page).pressSequentially('gym to 6pm, call the bank 20 min, 2 glasses')
