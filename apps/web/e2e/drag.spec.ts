@@ -77,6 +77,41 @@ test('it goes onto another day, which lights up', async ({ page }) => {
   await expect.poll(() => dayList(page)).toEqual({ Afternoon: ['16:30 Call Mum, fixed, 20 min'] })
 })
 
+/** Where the copy is in every frame from now on, until it has landed. */
+const watch = (page: Page) =>
+  page.evaluate(() => {
+    const seen: { x: number; y: number }[] = []
+    const look = () => {
+      const copy = document.querySelector('.in-hand')
+      if (!copy) return
+      const { x, y } = copy.getBoundingClientRect()
+      seen.push({ x, y })
+      requestAnimationFrame(look)
+    }
+    look()
+    Object.assign(window, { seen })
+  })
+const watched = (page: Page) => page.evaluate(() => (window as unknown as { seen: { x: number; y: number }[] }).seen)
+
+test('it keeps the speed of the hand at first, and then lands exactly on its place', async ({ page }) => {
+  await openStill(page)
+  const start = (await line(page, 'Gym').boundingBox())!
+  const from = await spot(line(page, 'Gym'), 0.4)
+  const [x, y] = await spot(line(page, 'Evening close'), 0.4, 1.5)
+  await carry(page, from, [x, y])
+  await watch(page)
+  // Thrown to the right. Without Gym the evening moves up, so its place moves while it flies there.
+  await page.mouse.move(x + 150, y + 30, { steps: 4 })
+  await page.mouse.up()
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  await still(page)
+  const seen = await watched(page)
+  expect(Math.max(...seen.map((copy) => copy.x))).toBeGreaterThan(start.x + x + 150 - from[0] + 3)
+  const [place, last] = [(await line(page, 'Gym').boundingBox())!, seen.at(-1)!]
+  expect(Math.hypot(last.x - place.x, last.y - place.y)).toBeLessThan(2)
+})
+})
+
 test('Esc takes it back, and letting go is then no click', async ({ page }) => {
   await openStill(page)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Read 20 pages'), 0.4, 0.2))
