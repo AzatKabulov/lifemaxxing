@@ -107,7 +107,6 @@ function ProjectPart({ world, day, today, project, steps, done, onOpen, onOpenSt
   const { act } = useAct()
   const planner = usePlanner()
   const lines = useLineActs()
-  const Icon = projectIcon(project)
 
   const waiting = useLinger(useMemo(() => steps.map(({ id, status }) => ({ id, done: status === 'done' })), [steps]))
   const shown = steps.filter(({ id, status }) => status === 'open' || waiting.has(id)).slice(0, MOST_STEPS)
@@ -135,7 +134,7 @@ function ProjectPart({ world, day, today, project, steps, done, onOpen, onOpenSt
   return (
     <section className="project" aria-label={project.name}>
       <button type="button" className="project-head" onClick={onOpen}>
-        <Icon className="size-6" />
+        {projectIcon(project)}
         <b>{project.name}</b>
         {steps.length > 0 && (
           <small>
@@ -236,18 +235,15 @@ function Resting({ projects, onOpen }: { projects: readonly Project[]; onOpen: (
         Paused or done ({projects.length})
       </button>
       <ul id={list} hidden={!shows} className="projects">
-        {projects.map((project) => {
-          const Icon = projectIcon(project)
-          return (
-            <li key={project.id}>
-              <button type="button" className="project-head" onClick={() => onOpen(project.id)}>
-                <Icon className="size-6" />
-                <b>{project.name}</b>
-                <small>{project.status}</small>
-              </button>
-            </li>
-          )
-        })}
+        {projects.map((project) => (
+          <li key={project.id}>
+            <button type="button" className="project-head" onClick={() => onOpen(project.id)}>
+              {projectIcon(project)}
+              <b>{project.name}</b>
+              <small>{project.status}</small>
+            </button>
+          </li>
+        ))}
       </ul>
     </div>
   )

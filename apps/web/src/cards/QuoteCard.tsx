@@ -54,6 +54,7 @@ function QuoteSheet({ world, open, onClose }: { world: World; open: boolean; onC
     save: ({ text }, says) =>
       (says ? tell : act)('Your quotes are changed', (now) => changeSettings(now, { key: 'quote', settings: { list: quotesFrom(text) } })),
   })
+  const { text = list.join('\n') }: Partial<{ text: string }> = fields
   return (
     <Sheet
       open={open}
@@ -70,7 +71,7 @@ function QuoteSheet({ world, open, onClose }: { world: World; open: boolean; onC
           label="One quote in each line"
           className="quote-list"
           rows={12}
-          value={fields.text ?? list.join('\n')}
+          value={text}
           onChange={(event) => setFields({ text: event.target.value })}
         />
         <p className="mt-3 text-lg text-soft">Leave it empty, and the first ten come back.</p>

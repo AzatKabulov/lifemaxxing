@@ -1,5 +1,4 @@
 import { addProject, changeProject, removeProject, rowId, type Project, type ProjectFields, type World } from '@lifemaxxing/core'
-import type { LucideIcon } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Caption, Field } from '../parts/Field.tsx'
@@ -28,7 +27,11 @@ const ICONS = [
   ['sprout', 'Plant'],
 ] as const
 
-export const projectIcon = ({ icon }: Pick<Project, 'icon'>): LucideIcon => iconNamed(icon || ICONS[0][0])
+/** Its picture. As long as none was picked, it is a folder. */
+export function projectIcon({ icon }: Pick<Project, 'icon'>) {
+  const Icon = iconNamed(icon || ICONS[0][0])
+  return <Icon className="size-6" />
+}
 
 const STATUSES = [
   { key: 'active', name: 'Active' },
@@ -78,18 +81,15 @@ export function ProjectSheet({ world, id, onClose }: ProjectSheetProps) {
   })
 
   const shown = { name: '', icon: '', area_id: null, status: 'active' as const, ...project, ...fields }
-  const icons = ICONS.map(([key, name]) => {
-    const Icon = iconNamed(key)
-    return {
-      key,
-      name: (
-        <>
-          <Icon className="size-6" />
-          <span className="sr-only">{name}</span>
-        </>
-      ),
-    }
-  })
+  const icons = ICONS.map(([key, name]) => ({
+    key,
+    name: (
+      <>
+        {projectIcon({ icon: key })}
+        <span className="sr-only">{name}</span>
+      </>
+    ),
+  }))
   const areas = [...world.rows.areas.values()]
     .toSorted((a, b) => a.sort - b.sort)
     .map(({ id: key, name, icon }) => {

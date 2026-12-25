@@ -5,6 +5,9 @@ import { FoodCard } from './FoodCard.tsx'
 import { MoveCard } from './MoveCard.tsx'
 import { ReadingCard } from './ReadingCard.tsx'
 import { SleepCard } from './SleepCard.tsx'
+import { CalmCard } from './CalmCard.tsx'
+import { ProjectsCard } from './ProjectsCard.tsx'
+import { QuoteCard } from './QuoteCard.tsx'
 
 export interface CardProps {
   world: World
@@ -20,4 +23,7 @@ export const CARD_VIEWS: Partial<Record<CardKey, FC<CardProps>>> = {
   sleep: SleepCard,
   move: MoveCard,
   reading: ReadingCard,
+  calm: CalmCard,
+  projects: ProjectsCard,
+  quote: QuoteCard,
 }
