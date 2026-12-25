@@ -15,6 +15,8 @@ const cards = (page: Page) => quick(page).locator('.quick-card:not([data-gone])'
 const top = (page: Page) => cards(page).first()
 const rings = (page: Page) => page.getByRole('region', { name: 'Rings' })
 /** What is picked in the sheet, and the days to pick there. */
+const pill = (page: Page, name: string) => sheet(page).getByRole('radio', { name, exact: true })
+const pickedDay = (page: Page) => sheet(page).getByRole('radiogroup', { name: 'Day' }).locator('[role="radio"][aria-checked="true"]')
 
 const ALL = ['Buy milk', 'Water the plants', 'Call the dentist']
 const REST = ['Water the plants', 'Call the dentist']
@@ -325,6 +327,22 @@ test.describe('the sheet of a quick task', () => {
     await expect(message(page)).toContainText('Buy oat milk changed')
     await expect(cards(page)).toHaveText(['Buy oat milk', ...REST])
     await expect(top(page)).toBeFocused()
+    await undo(page)
+    await expect(cards(page)).toHaveText(ALL)
+  })
+
+  test('gives it a day, and then it is a line of that day', async ({ page }) => {
+    await openStill(page)
+    await top(page).click()
+    await expect(pill(page, 'No day')).toBeChecked()
+    await expect(pickedDay(page)).toHaveCount(0)
+    await sheet(page).getByRole('radio', { name: /^Saturday, 11/ }).click()
+    await expect(pill(page, 'Anytime')).toBeChecked()
+    await sheet(page).getByRole('button', { name: 'OK' }).click()
+    await expect(message(page)).toContainText('Buy milk moved to tomorrow')
+    await expect(cards(page)).toHaveText(REST)
+    await page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Saturday, 11/ }).click()
+    await expect.poll(() => dayList(page)).toEqual({ Anytime: ['any Buy milk'] })
     await undo(page)
     await expect(cards(page)).toHaveText(ALL)
   })
