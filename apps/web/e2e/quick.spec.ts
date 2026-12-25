@@ -236,6 +236,30 @@ for (const [way, button, side] of [
   })
 }
 
+test('what came back and is then removed fades away where it lies', async ({ page }) => {
+  await openStill(page)
+  const [x] = await spot(top(page))
+  const ways = [
+    () => top(page).press('Delete'),
+    async () => {
+      await top(page).click()
+      await sheet(page).getByRole('button', { name: 'Remove' }).click()
+    },
+  ]
+  for (const remove of ways) {
+    await later(page).click()
+    await undo(page)
+    await expect(cards(page)).toHaveText(ALL)
+    await isAt(page, x)
+    await watch(page, 'Buy milk')
+    await remove()
+    await expect(quick(page).locator('.quick-card')).toHaveCount(2)
+    for (const middle of (await watched(page)).path) expect(Math.abs(middle - x)).toBeLessThan(5)
+    await undo(page)
+    await expect(cards(page)).toHaveText(ALL)
+  }
+})
+
 test('the arrow keys do it too, and the keys go on with the next card', async ({ page }) => {
   await openStill(page)
   await top(page).focus()
