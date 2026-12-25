@@ -346,6 +346,8 @@ describe('changing something', () => {
     ['move mum to 5pm', 'Call mum moves to today 17:00'],
     ['move buy milk to friday', 'Buy milk moves to Fri 12 Mar'],
     ['gym to 6pm', 'Gym moves to today 18:00'],
+    ['Gym To 6PM', 'Gym moves to today 18:00'],
+    ['gym to 5 to 7pm', 'Gym moves to today 17:00'],
     ['mum to friday', 'Call mum moves to Fri 12 Mar'],
     ['gym done', 'Gym, done'],
     ['done gym', 'Gym, done'],
@@ -358,6 +360,8 @@ describe('changing something', () => {
 
   test('really changes it', () => {
     expect(items(typed('move gym to 6 pm', world))[0]).toMatchObject({ day: TODAY, start_min: h(18), length_min: 60 })
+    expect(items(typed('gym to 5 to 7pm', world))[0]).toMatchObject({ start_min: h(17), length_min: 120 })
+    expect(items(typed('gym to friday 45 min', world))[0]).toMatchObject({ day: FRIDAY, start_min: h(14), length_min: 45 })
     expect(items(typed('gym done', world))[0]).toMatchObject({ status: 'done' })
   })
 
@@ -370,6 +374,7 @@ describe('changing something', () => {
     expect(read('yoga to 6pm', world)).toEqual(['Yoga, today 18:00, 30 min workout'])
     expect(read('yoga to friday', world)).toEqual(['Yoga, Fri 12 Mar, 30 min workout'])
     expect(read('gym to', world)).toEqual(['Gym to, today, 60 min workout'])
+    expect(read('mum to the doctor', world)).toEqual(['Mum to the doctor, today'])
     expect(read('gym 14:00 to 15:30', world)).toEqual(['Gym, today 14:00, 90 min'])
   })
 
