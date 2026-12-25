@@ -14,3 +14,46 @@
 .reading > .button {
   justify-self: start;
 }
+
+.moving {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+/* The number, and beside it the field to change it. In a narrow card the field goes below. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+.steps p:not(.text-warm) {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.steps > :last-child {
+  flex: 0 1 12rem;
+}
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.moves small {
+  font-size: 0.9375rem;
+  opacity: 0.85;
+}
+.moves .pill[data-done] {
+  border-color: transparent;
+  background: var(--a);
+  color: var(--p);
+}
+.workout {
+  width: fit-content;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  color: rgb(255 255 255 / 0.8);
+}
