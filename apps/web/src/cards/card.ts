@@ -8,6 +8,10 @@ import { SleepCard } from './SleepCard.tsx'
 import { CalmCard } from './CalmCard.tsx'
 import { ProjectsCard } from './ProjectsCard.tsx'
 import { QuoteCard } from './QuoteCard.tsx'
+import { HabitsCard } from './HabitsCard.tsx'
+import { PeopleCard } from './PeopleCard.tsx'
+import { QuitCard } from './QuitCard.tsx'
+import { SupplementsCard } from './SupplementsCard.tsx'
 
 export interface CardProps {
   world: World
@@ -26,4 +30,8 @@ export const CARD_VIEWS: Partial<Record<CardKey, FC<CardProps>>> = {
   calm: CalmCard,
   projects: ProjectsCard,
   quote: QuoteCard,
+  quit: QuitCard,
+  supplements: SupplementsCard,
+  habits: HabitsCard,
+  people: PeopleCard,
 }
