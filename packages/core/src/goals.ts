@@ -37,8 +37,8 @@ export const setGoal: Action<NewGoal> = (world, { metric, value, value_to = null
 }
 
 export interface DayNumber {
-  /** Of these, only the last one of a day counts. */
-  metric: 'sleep_min' | 'steps' | 'mood' | 'energy'
+  /** Of these, only the last one of a day counts. Not for mood and energy: the morning and the evening each have their own. */
+  metric: 'sleep_min' | 'steps'
   value: number
   meta?: Log['meta']
   day?: Day
