@@ -145,3 +145,15 @@ test('a line that is done stays where it is', async ({ page }) => {
   expect(await dayList(page)).toMatchObject(FRIDAY)
   await expect(message(page)).toBeEmpty()
 })
+
+test('a line that is removed while it is held is gone when it is let go', async ({ page }) => {
+  await openStill(page)
+  await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
+  await page.keyboard.press('Delete')
+  await expect(message(page)).toContainText('Call Mum removed')
+  await page.mouse.up()
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  await expect(line(page, 'Call Mum')).toHaveCount(0)
+  await undo(page)
+  await expect.poll(() => dayList(page)).toEqual(FRIDAY)
+})
