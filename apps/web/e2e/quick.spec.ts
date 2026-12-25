@@ -124,3 +124,24 @@ test('thrown back at the last moment, it stays', async ({ page }) => {
   await expect(cards(page)).toHaveText(ALL)
   await expect(message(page)).toBeEmpty()
 })
+
+test('on its way back it can be caught again, and a click does not stop it there', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(top(page))
+  for (const press of ['click', 'pull'] as const) {
+    await pull(page, 100)
+    await page.waitForTimeout(120)
+    await page.mouse.up()
+    await page.mouse.down()
+    if (press === 'click') {
+      await page.mouse.up()
+      await isAt(page, x)
+      await expect(cards(page)).toHaveText(ALL)
+    }
+  }
+  await page.mouse.move(x + 240, y, { steps: 6 })
+  await expect(done(page)).toHaveAttribute('data-lit')
+  await page.waitForTimeout(120)
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Buy milk done')
+})
