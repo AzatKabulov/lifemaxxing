@@ -121,3 +121,15 @@ test('a quick click that slips a little is still a click', async ({ page }) => {
   await expect(sheet(page)).toBeVisible()
   await expect(message(page)).not.toContainText('moved')
 })
+
+test('a slow press on the check does not pick the line up', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(check(page, 'Gym'))
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.waitForTimeout(250)
+  await page.mouse.move(x + 9, y + 6, { steps: 3 })
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(check(page, 'Gym')).toBeChecked()
+})
