@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { addItem, finishItem, reopenItem } from './actions.ts'
 import { rowId, undo, type World } from './changes.ts'
-import { countMore } from './counting.ts'
+import { countMore, numberFrom } from './counting.ts'
 import { usualOf } from './known.ts'
 import { amountOn } from './logged.ts'
 import { after, startedWorld } from './testing.ts'
@@ -44,3 +44,19 @@ test('it belongs to the day it was given for, and never to one that has not come
   expect(countMore(world, { metric: 'pages', by: 4, day: '2027-03-11' })).toEqual([])
   expect(countMore(world, { metric: 'pages', by: Number.NaN, day: TODAY })).toEqual([])
 })
+
+test.each([
+  ['8000', 8000],
+  [' 8,000 ', 8000],
+  ['8.000', 8000],
+  ['12 500', 12_500],
+  ['8k', 8000],
+  ['7.5k', 7500],
+  ['20 pages', 20],
+  ['0', 0],
+  ['', null],
+  ['many', null],
+  ['-5', null],
+  ['3.5', null],
+  ['1000001', null],
+])('a whole number in a field: "%s"', (text, number) => expect(numberFrom(text)).toBe(number))

@@ -1,4 +1,4 @@
-import { logMetric } from './actions.ts'
+import { BIGGEST_VALUE, logMetric } from './actions.ts'
 import type { Action } from './changes.ts'
 import { todayOf } from './day.ts'
 import { amountOn } from './logged.ts'
@@ -20,4 +20,12 @@ export const countMore: Action<More> = (world, { metric, by, day }) => {
   const now = amountOn(world.rows, metric, day) ?? 0
   const value = Math.max(0, Math.max(0, now) + by) - now
   return value === 0 ? [] : logMetric(world, { metric, value, day })
+}
+
+/** "8000", "8,000", "8k" or "20 pages". Null when it isn't a whole number. */
+export function numberFrom(text: string): number | null {
+  const [, number = '', thousand] = /^(\d{1,3}(?:[., ]\d{3})+|\d+(?:[.,]\d+)?(?= ?k)|\d+) ?(k)?(?: ?[a-z]+)?$/i.exec(text.trim()) ?? []
+  if (!number) return null
+  const value = Math.round(thousand ? Number(number.replace(',', '.')) * 1000 : Number(number.replaceAll(/[., ]/g, '')))
+  return value <= BIGGEST_VALUE ? value : null
 }
