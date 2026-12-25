@@ -42,7 +42,8 @@ export function SupplementsCard(props: CardProps) {
         <>
           {due.length > 0 && (
             <Chip>
-              {taken} of {due.length} taken
+              {taken} of {due.length}
+              <span className="supplements-taken">taken</span>
             </Chip>
           )}
           <RoundButton label="New supplement" className="card-button" onClick={() => setOpen({ place: 'supplements' })}>
