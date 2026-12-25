@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, changeProfile, finishItem, type ItemFields } from './actions.ts'
+import { changeSettings } from './cards.ts'
 import { undo, type World } from './changes.ts'
 import type { Item } from './rows.ts'
 import { findArea, findMetric } from './start.ts'
@@ -435,4 +436,11 @@ describe('when it is not clear', () => {
   test('nothing typed is no problem', () => {
     expect(understand(startedWorld(), { text: ' ,\n ', day: TODAY })).toEqual({ lines: [], changes: [], problem: null })
   })
+})
+
+test('a glass and a bottle are as big as the owner says', () => {
+  const world = startedWorld()
+  const own = after(world, changeSettings(world, { key: 'food', settings: { glass: 300, bottle: 750 } }))
+  expect(read('2 glasses, a bottle of water', own)).toEqual(['Water, 2 glasses', 'Water, 750 ml'])
+  expect(logs(typed('2 glasses, a bottle of water', own)).map(({ value }) => value)).toEqual([600, 750])
 })

@@ -1,8 +1,8 @@
 import { addItem, changeItem, finishItem, logMetric, type ItemFields } from './actions.ts'
-import { apply, rowId, type Change, type World } from './changes.ts'
+import { settingsOf } from './cards.ts'
+import { apply, rowId, type Change, type Tables, type World } from './changes.ts'
 import { linesOf, profileOf, quickTasksOf, todayOf } from './day.ts'
 import { usualOf } from './known.ts'
-import { GLASS_ML } from './rings.ts'
 import type { Item } from './rows.ts'
 import type { MetricKey } from './start.ts'
 import { formatLength, type Day } from './time.ts'
@@ -59,7 +59,7 @@ function readRest(world: World, part: string, open: Day): Thing {
   const when = { ...time, length: length ?? time.length }
   const day = days[0] ?? open
 
-  const log = readLog(typed.text)
+  const log = readLog(world.rows, typed.text)
   if (log) return logged(world, day, log)
 
   const done = /^(?:done|finished) (.+)$|^(.+) (?:done|finished)$/i.exec(typed.text)
@@ -189,18 +189,20 @@ function logged(world: World, day: Day, { words, ...log }: Counted): Thing {
 }
 
 const COUNTS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, 'half a': 0.5 }
-const ML: Record<string, number> = { glass: GLASS_ML, cup: GLASS_ML, bottle: 500, ml: 1, cl: 10, l: 1000, liter: 1000, litre: 1000 }
+const ML: Record<string, number> = { ml: 1, cl: 10, l: 1000, liter: 1000, litre: 1000 }
 const WATER =
   /^(?:(?:i )?(?:drank|had) |\+ ?)?(water:? )?(\d+(?:[.,]\d+)?|half a|an?|one|two|three|four|five|six) ?(glass|cup|bottle|ml|cl|liter|litre|l)(?:e?s)?( of water| water)?$/i
 const STEPS = /^(?:steps:? |(?:i )?walked )?(\d{1,3}(?:[., ]\d{3})+|\d+(?:[.,]\d+)?(?= ?k)|\d+) ?(k)?( steps?)?$/i
 const PAGES = /^(\d+) pages?$/i
 
-function readLog(text: string): Counted | null {
+function readLog(rows: Tables, text: string): Counted | null {
   const [, before, count = '', unit = '', behind] = WATER.exec(text) ?? []
   // "2 cups" can be coffee, so it has to say water.
   if (unit && (before || behind || unit.toLowerCase() !== 'cup')) {
-    const value = Math.round((COUNTS[count.toLowerCase()] ?? toNumber(count)) * ML[unit.toLowerCase()]!)
-    const glasses = value / GLASS_ML
+    const { glass, bottle } = settingsOf(rows, 'food')
+    const one = { ...ML, glass, cup: glass, bottle }[unit.toLowerCase()]!
+    const value = Math.round((COUNTS[count.toLowerCase()] ?? toNumber(count)) * one)
+    const glasses = value / glass
     const words = Number.isInteger(glasses) ? `${glasses} ${glasses === 1 ? 'glass' : 'glasses'}` : `${value} ml`
     return value > 0 ? { metric: 'water_ml', value, words: `Water, ${words}` } : null
   }

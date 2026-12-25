@@ -1,3 +1,4 @@
+import { CARDS } from './cards.ts'
 import { add, type Action, type Change, type Tables } from './changes.ts'
 import { fixedId } from './ids.ts'
 import type { Metric, Profile, Rows, Table } from './rows.ts'
@@ -41,9 +42,6 @@ const GOALS: { metric: MetricKey; value: number; value_to?: number }[] = [
 /** The start goals count for every day, also for days before the first visit. */
 const ALWAYS: Day = '2000-01-01'
 
-/** Cards that can be hidden and moved. A new card only needs a line here: it is added at the next visit. */
-const CARDS: Pick<Rows['cards'], 'key' | 'size'>[] = [{ key: 'quick_tasks', size: 'wide' }]
-
 /** What the laptop already knows before the first row exists. */
 export type Laptop = Pick<Profile, 'timezone' | 'color' | 'sound' | 'less_motion'>
 
@@ -66,7 +64,8 @@ export const firstStart: Action<Laptop> = (world, laptop) => {
     const metric_id = fixedId(world.userId, `metric:${metric}`)
     once('metric_targets', `target:${metric}:${ALWAYS}`, { metric_id, from_day: ALWAYS, value, value_to })
   }
-  for (const [i, card] of CARDS.entries()) once('cards', `card:${card.key}`, { ...card, sort: i + 1 })
+  // In steps of ten, so that a later card fits in between.
+  for (const [i, { key, size }] of CARDS.entries()) once('cards', `card:${key}`, { key, size, sort: (i + 1) * 10 })
   return changes
 }
 
