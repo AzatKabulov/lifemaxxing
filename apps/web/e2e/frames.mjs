@@ -18,6 +18,22 @@ const click = async (page, target) => page.mouse.click(...(await middle(target))
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first()
 const link = (page, name) => page.getByRole('link', { name, exact: true })
 const check = (page, name) => page.getByRole('checkbox', { name, exact: true })
+const day = (page, name) => page.getByRole('radio', { name })
+
+/** Takes a line of the day and pulls it from place to place, as fast as a hand. */
+async function dragLine(page, title, ...places) {
+  let from = await middle(page.locator('.day-list [data-line]').filter({ hasText: title }))
+  await page.mouse.move(...from)
+  await page.mouse.down()
+  for (const to of places) {
+    for (let step = 1; step <= 30; step += 1) {
+      await page.mouse.move(from[0] + ((to[0] - from[0]) * step) / 30, from[1] + ((to[1] - from[1]) * step) / 30)
+      await page.waitForTimeout(8)
+    }
+    from = to
+    await page.waitForTimeout(120)
+  }
+}
 
 /** Pulls the handle of the sleep dial to and fro. */
 async function pullDial(page, steps) {
@@ -105,9 +121,17 @@ const ON_TODAY = {
   },
   'go to another day and back': async (page) => {
     for (const name of [/^Saturday, 11/, /^Thursday, 9/, /^Friday, 10/]) {
-      await click(page, page.getByRole('radio', { name }))
+      await click(page, day(page, name))
       await page.waitForTimeout(400)
     }
+  },
+  // The others make room, over the week it gets small, and let go it flies to its place.
+  'drag a line': async (page) => {
+    const [left, high] = await middle(page.getByRole('heading', { name: 'Anytime' }))
+    const evening = await middle(page.getByRole('heading', { name: 'Evening' }))
+    await dragLine(page, 'Evening close', [left + 200, high + 30], await middle(day(page, /^Tuesday, 7/)), [evening[0] + 200, evening[1] - 40])
+    await page.mouse.up()
+    await page.waitForTimeout(600)
   },
 }
 
@@ -135,6 +159,10 @@ async function warmToday(page) {
   await page.waitForTimeout(1900)
   await click(page, check(page, 'Read 20 pages'))
   await page.waitForTimeout(1200)
+  await dragLine(page, 'Gym', await middle(day(page, /^Tuesday, 7/)))
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await page.waitForTimeout(500)
 }
 
 /** Runs in the page: it is always ten past one on the day of the approved preview, so the same lines are open. */
