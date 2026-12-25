@@ -43,22 +43,30 @@ export async function carry(page: Page, from: Place, to: Place) {
 /** A finger. The browser itself hears it, so the page scrolls below it like on a real phone. */
 export async function finger(page: Page) {
   const hand = await page.context().newCDPSession(page)
-  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
-    hand.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', place?: Place, id = 0) =>
+    hand.send('Input.dispatchTouchEvent', { type, touchPoints: place ? [{ x: place[0], y: place[1], id }] : [] })
   let at: Place = [0, 0]
   return {
     down: async (place: Place) => {
       at = place
-      await send('touchStart', [{ x: at[0], y: at[1] }])
+      await send('touchStart', at)
     },
     move: async (place: Place) => {
       const from = at
       for (let step = 1; step <= 10; step += 1) {
         at = [from[0] + ((place[0] - from[0]) * step) / 10, from[1] + ((place[1] - from[1]) * step) / 10]
-        await send('touchMove', [{ x: at[0], y: at[1] }])
+        await send('touchMove', at)
         await page.waitForTimeout(16)
       }
     },
-    up: () => send('touchEnd', []),
+    up: () => send('touchEnd'),
+    /** Another finger touches something for a moment, while the first one stays. */
+    second: async (place: Place) => {
+      await send('touchStart', place, 1)
+      await page.waitForTimeout(400)
+      await send('touchEnd', place, 1)
+    },
+    /** The phone itself needs the finger, for example when a call comes in. */
+    away: () => send('touchCancel'),
   }
 }
