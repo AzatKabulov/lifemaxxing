@@ -19,13 +19,14 @@ import {
   type Timing,
   type World,
 } from '@lifemaxxing/core'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Caption, Field, LongField } from '../parts/Field.tsx'
 import { iconNamed } from '../parts/icons.ts'
 import { Sheet } from '../parts/Layer.tsx'
 import { Pills } from '../parts/Pills.tsx'
 import { StepField } from '../parts/StepField.tsx'
+import { useDraft } from '../parts/useDraft.ts'
 import { useAct } from '../planner/useAct.ts'
 import { useLineActs } from './useLineActs.ts'
 import { WeekStrip } from './WeekStrip.tsx'
@@ -48,51 +49,17 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
   const item = id === null ? undefined : world.rows.items.get(id)
   const isThere = item !== undefined && !item.deleted_at
 
-  // Only what the owner touched, so everything else can change in the meantime.
-  const [draft, setDraft] = useState<{ id: string | null; fields: ItemFields }>({ id: null, fields: {} })
-  const fields = draft.id === id ? draft.fields : {}
-  const forget = () => setDraft({ id: null, fields: {} })
-
-  const save = (says: boolean) => {
-    if (!isThere || Object.keys(fields).length === 0) return
-    const make = (now: World) => changeItem(now, { id: item.id, ...fields })
-    if (says) change(item, make)
-    else act(`${item.title} changed`, make)
-  }
-  const close = () => {
-    save(true)
-    forget()
-    onClose()
-  }
-
-  // Leaving the page or closing the laptop keeps it too.
-  const latest = useRef(save)
-  useEffect(() => {
-    latest.current = save
+  const { fields, setFields, close, drop, onSubmit } = useDraft<ItemFields>({
+    id,
+    isThere,
+    onClose,
+    save(next, says) {
+      if (!item) return
+      const make = (now: World) => changeItem(now, { id: item.id, ...next })
+      if (says) change(item, make)
+      else act(`${item.title} changed`, make)
+    },
   })
-  useEffect(() => {
-    const onHide = () => {
-      if (document.hidden) latest.current(false)
-    }
-    document.addEventListener('visibilitychange', onHide)
-    return () => {
-      document.removeEventListener('visibilitychange', onHide)
-      latest.current(true)
-    }
-  }, [])
-
-  // Another tab can take the line away. Then it doesn't come back by itself when that is undone.
-  const isGone = id !== null && !isThere
-  useEffect(() => {
-    if (isGone) onClose()
-  }, [isGone, onClose])
-
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const unclear = event.currentTarget.querySelector<HTMLElement>('[aria-invalid="true"]')
-    if (unclear) unclear.focus()
-    else close()
-  }
 
   return (
     <Sheet
@@ -104,8 +71,7 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
           <Button
             onClick={() => {
               if (item) remove(item)
-              forget()
-              onClose()
+              drop()
             }}
           >
             Remove
@@ -122,7 +88,7 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
             world={world}
             item={item}
             fields={fields}
-            onChange={(next) => setDraft({ id: item.id, fields: next })}
+            onChange={setFields}
           />
         </form>
       )}
