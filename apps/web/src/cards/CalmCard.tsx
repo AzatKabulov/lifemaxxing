@@ -45,7 +45,7 @@ function OtherDay({ minutes, isAhead }: { minutes: number; isAhead: boolean }) {
 function Breathing() {
   const [length, setLength] = useState<Length>('3')
   const { calm, spent, isDone, start, stop } = useBreathing()
-  const words = calm ? { in: 'Breathe in', out: 'Breathe out' }[breathAt(spent).is] : isDone ? 'Well done' : 'In for 4, out for 6'
+  const words = calm ? { in: 'Breathe in', out: 'Breathe out' }[breathAt(spent).is] : isDone ? 'Well done' : 'In for 4,\nout for 6'
   return (
     <div className="calm">
       <BreathCircle calm={calm} words={words} />
