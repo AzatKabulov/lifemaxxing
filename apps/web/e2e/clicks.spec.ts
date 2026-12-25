@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { check, dayList, openDay } from './day.ts'
+import { check, dayList, openDay, words } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
 import { forgetCopy, plugIn, unplug } from './twin.ts'
@@ -52,6 +52,32 @@ test.describe('on the Today page', () => {
     expect(await dayList(page)).toEqual({ Anytime: ['any Meditate, 10 min'], Evening: ['21:00 Plan tomorrow, fixed, 10 min'] })
     await expect(page.getByRole('region', { name: 'Rings' })).toContainText('7 of 9 done')
     await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
+  })
+
+  test('7 clicks and a drag in between all count, also a click on the line that still flies', async ({ page }) => {
+    await openDay(page)
+    await still(page)
+    const read = check(page, 'Read 20 pages')
+    const [across] = await spot(read)
+    const [morning, height] = await spot(page.getByText('All done'))
+    const spots = [
+      await spot(check(page, 'Gym')),
+      await spot(check(page, 'Call Mum')),
+      await spot(check(page, 'Evening close')),
+      { from: await spot(words(page, 'Read 20 pages'), 0.3), to: [morning + 200, height] as const },
+      [across, height + 6] as const,
+      await spot(page.getByRole('button', { name: 'Add Meditate' })),
+      await spot(page.getByRole('button', { name: 'Add Plan tomorrow' })),
+      await spot(page.getByRole('radio', { name: 'Dark red' })),
+    ]
+    await clickFast(page, spots, 100)
+    await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
+    await expect(page.getByRole('region', { name: 'Rings' })).toContainText('7 of 9 done')
+    await page.getByRole('button', { name: 'Done (7)' }).click()
+    const { Done, ...open } = await dayList(page)
+    expect(open).toEqual({ Anytime: ['any Meditate, 10 min'], Evening: ['21:00 Plan tomorrow, fixed, 10 min'] })
+    // It was dragged into the morning and ticked there.
+    expect(Done).toContain('09:00 Read 20 pages *')
   })
 
   test('from day to day as fast as you can click, the last one counts', async ({ page }) => {
