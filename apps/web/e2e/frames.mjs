@@ -154,6 +154,20 @@ const ON_TODAY = {
     await swipe(page, 220)
     await swipe(page, -220)
   },
+  // The surface makes waves, bubbles go up, and the card, the rings and the score change with it. Then the mouse stirs it.
+  'pour water': async (page) => {
+    const glass = page.getByRole('button', { name: 'Pour a glass' })
+    await glass.scrollIntoViewIfNeeded()
+    const [x, y] = await middle(glass)
+    await page.mouse.move(x, y)
+    for (let i = 0; i < 4; i += 1) {
+      await page.mouse.click(x - 30 + i * 20, y)
+      await page.waitForTimeout(250)
+    }
+    await glide(page, [x - 50, y], [x + 50, y])
+    await glide(page, [x + 50, y], [x - 50, y])
+    await page.waitForTimeout(800)
+  },
 }
 
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
@@ -185,6 +199,10 @@ async function warmToday(page) {
   await page.mouse.up()
   await page.waitForTimeout(500)
   await swipe(page, 220)
+  // Playwright scrolls down to the glass by itself.
+  await page.getByRole('button', { name: 'Pour a glass' }).click()
+  await page.waitForTimeout(1500)
+  await page.locator('.page').evaluate((element) => element.scrollTo(0, 0))
 }
 
 /** Runs in the page: it is always ten past one on the day of the approved preview, so the same lines are open. */
