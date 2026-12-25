@@ -175,7 +175,8 @@ test('the page can be clicked while a side sheet still fades away', async ({ pag
   await page.goto('/parts')
   await still(page)
   const [x, y] = await spot(button(page, 'Start'))
-  await button(page, 'Side sheet').click()
+  // Not with Playwright's own click: that may scroll the page, and then "Start" is somewhere else.
+  await page.mouse.click(...(await spot(button(page, 'Side sheet'))))
   await expect(page.getByRole('dialog', { name: 'Gym' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.mouse.click(x, y)
