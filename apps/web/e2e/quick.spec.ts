@@ -395,6 +395,35 @@ test.describe('the sheet of a quick task', () => {
     await expect(pill(page, 'Anytime')).toBeVisible()
     await expect(pill(page, 'No day')).toHaveCount(0)
   })
+
+  test('works with the keys, and they go on with the next card when it is gone', async ({ page }) => {
+    await openStill(page)
+    await top(page).focus()
+    await page.keyboard.press('Enter')
+    // Nothing is picked, so the way in is today, and the arrow keys go on from there.
+    await sheet(page).getByRole('button', { name: 'Week before' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(sheet(page).getByRole('radio', { name: /, today$/ })).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(sheet(page).getByRole('radio', { name: /^Saturday, 11/ })).toBeFocused()
+    await expect(sheet(page).getByRole('radio', { name: /^Saturday, 11/ })).toBeChecked()
+    await page.keyboard.press('Escape')
+    await expect(message(page)).toContainText('Buy milk moved to tomorrow')
+    await expect(top(page)).toHaveText('Water the plants')
+    await expect(top(page)).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await sheet(page).getByRole('button', { name: 'Remove' }).press('Enter')
+    await expect(message(page)).toContainText('Water the plants removed')
+    await expect(top(page)).toHaveText('Call the dentist')
+    await expect(top(page)).toBeFocused()
+
+    await page.keyboard.press('Delete')
+    await expect(message(page)).toContainText('Call the dentist removed')
+    await expect(plus(page)).toBeFocused()
+    await undo(page)
+    await expect(cards(page)).toHaveText(['Call the dentist'])
+  })
 })
 
 test('7 fast clicks and swipes all count', async ({ page }) => {
