@@ -58,7 +58,7 @@ function tidy({ name, icon, ...fields }: ProjectFields): ProjectFields {
 
 export const addProject: Action<ProjectFields & { name: string }> = (world, fields) => {
   const project = tidy(fields)
-  const last = Math.max(0, ...[...world.rows.projects.values()].filter(({ deleted_at }) => !deleted_at).map(({ sort }) => sort))
+  const last = Math.max(0, ...[...world.rows.projects.values()].map(({ sort }) => sort))
   return project.name ? [add(world, 'projects', { ...project, sort: last + 1 })] : []
 }
 

@@ -106,6 +106,7 @@ describe('a project', () => {
 describe('the steps of a project', () => {
   test('say how many are done, and the next three open ones', () => {
     let world = withSteps('One', 'Two', 'Three', 'Four', 'Five')
+    expect(kitchen(world)).toMatchObject({ done: 0, next: [{ title: 'One' }, { title: 'Two' }, { title: 'Three' }] })
     world = finish(finish(world, 'Two'), 'Five')
     const { steps, done, next } = kitchen(world)
     expect([done, steps.length]).toEqual([2, 5])
@@ -113,7 +114,10 @@ describe('the steps of a project', () => {
   })
 
   test('stay in their order when one of them gets a day', () => {
-    const world = change(withSteps('One', 'Two', 'Three'), 'One', { day: TOMORROW, start_min: h(9) })
+    let world = withSteps('One', 'Two', 'Three')
+    for (const title of ['A', 'B', 'C', 'D']) world = after(world, addItem(world, { title, day: TOMORROW }))
+    world = change(world, 'One', { day: TOMORROW })
+    expect(item(world, 'One').sort).toBeGreaterThan(item(world, 'Three').sort)
     expect(kitchen(world).next.map(({ title }) => title)).toEqual(['One', 'Two', 'Three'])
   })
 
@@ -241,9 +245,11 @@ describe('a step with a day', () => {
   })
 })
 
-/** One step is done, one is planned for today and one waits. Next to them there is a quick task. */
+/** One step is done, one is planned for today and one waits. Next to them there is a quick task and another project. */
 const full = () => {
   let world = withSteps('Done today', 'With a day', 'Without a day')
+  world = after(world, addProject(world, { name: 'Other' }))
+  world = after(world, addStep(world, { project_id: project(world, 'Other').id, title: 'Not mine' }))
   world = after(world, addItem(world, { title: 'Buy milk' }))
   world = change(world, 'With a day', { day: TODAY, start_min: h(15) })
   return finish(world, 'Done today')
@@ -253,7 +259,7 @@ describe('removing a project', () => {
   test('takes its open steps along, and finished ones stay in their days', () => {
     const world = full()
     const next = after(world, removeProject(world, { id: project(world, 'New kitchen').id }))
-    expect(projectsOf(next.rows)).toEqual([])
+    expect(projectsOf(next.rows)).toMatchObject([{ project: { name: 'Other' }, next: [{ title: 'Not mine' }] }])
     expect(lines(next)).toEqual(['Done today *'])
     expect(quick(next)).toEqual(['Buy milk'])
   })
