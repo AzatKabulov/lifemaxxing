@@ -13,15 +13,14 @@ import {
   type ItemFields,
   type NewLog,
 } from './actions.ts'
-import { apply, undo, type Change, type World } from './changes.ts'
+import { undo, type World } from './changes.ts'
 import type { Item, Log } from './rows.ts'
 import { findMetric } from './start.ts'
-import { makeWorld, startedWorld } from './testing.ts'
+import { after, makeWorld, startedWorld } from './testing.ts'
 
 const TODAY = '2027-03-10'
 const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
-const after = (world: World, changes: readonly Change[]): World => ({ ...world, rows: apply(world.rows, changes) })
 const items = (world: World) => [...world.rows.items.values()]
 const only = (world: World): Item => items(world)[0]!
 const logs = (world: World) => [...world.rows.logs.values()].filter((log) => !log.deleted_at)
@@ -85,6 +84,80 @@ describe('adding an item', () => {
   })
 })
 
+const AFTERNOON = { timing: 'flexible', window_from: h(12), window_to: h(18) } as const
+
+/** Where something for the afternoon lands at this time of the day, with these on the list already. */
+const lands = (clock: string, taken: [from: number, length?: number][], fields: ItemFields = {}): number | null => {
+  let world = startedWorld({ now: `2027-03-10T${clock}:00.000Z` })
+  const day = fields.day ?? TODAY
+  for (const [start_min, length_min = null] of taken) {
+    world = after(world, addItem(world, { title: 'Taken', day, start_min, length_min }))
+  }
+  world = after(world, addItem(world, { title: 'Gym', day, length_min: 60, ...AFTERNOON, ...fields }))
+  return items(world).at(-1)!.start_min
+}
+
+describe('a flexible item', () => {
+  test('takes the first free gap in its window', () => {
+    expect(lands('09:00', [])).toBe(h(12))
+    expect(lands('09:00', [[h(8), 60]])).toBe(h(12))
+    expect(lands('09:00', [[h(11), 90]])).toBe(h(12, 30))
+    expect(lands('09:00', [[h(12), 60], [h(13, 30), 60]])).toBe(h(14, 30))
+    expect(lands('09:00', [[h(12), 60], [h(14), 60]])).toBe(h(13))
+    expect(lands('09:00', [[h(14), 60], [h(12)]])).toBe(h(12, 30))
+  })
+
+  test('starts at a time that is easy to read', () => {
+    expect(lands('09:00', [[h(12), 52]])).toBe(h(12, 55))
+  })
+
+  test('is never planned into the past', () => {
+    expect(lands('13:05', [])).toBe(h(13, 15))
+    expect(lands('13:15', [])).toBe(h(13, 15))
+    expect(lands('13:05', [[h(13), 60]])).toBe(h(14))
+  })
+
+  test('takes the last place that still fits when it gets late', () => {
+    expect(lands('17:20', [])).toBe(h(17))
+    expect(lands('17:20', [], { length_min: 7 * 60 })).toBe(h(17, 30))
+    expect(lands('19:00', [])).toBe(h(12))
+  })
+
+  test('lies over something else when there is no gap at all', () => {
+    expect(lands('09:00', [[h(12), 6 * 60]])).toBe(h(12))
+  })
+
+  test('does not look at the clock on another day', () => {
+    expect(lands('13:05', [[h(12), 30]], { day: '2027-03-11' })).toBe(h(12, 30))
+  })
+
+  test('may use the time of something that is done already', () => {
+    const world = finish(withItem({ start_min: h(12), length_min: 60 }))
+    expect(items(after(world, addItem(world, { title: 'Walk', day: TODAY, ...AFTERNOON }))).at(-1)!.start_min).toBe(h(12))
+  })
+
+  test('looks for a new time when its window or its length changes', () => {
+    const world = withItem({ length_min: 60, ...AFTERNOON })
+    expect(only(change(world, { window_from: h(18), window_to: h(22) }))).toMatchObject({ start_min: h(18), window_to: h(22) })
+    expect(only(change(change(world, { start_min: h(17) }), { length_min: 120 }))).toMatchObject({ timing: 'flexible', start_min: h(12) })
+    expect(only(change(change(world, { start_min: h(15) }), { length_min: 120 })).start_min).toBe(h(15))
+  })
+
+  test('looks for a time when it is made flexible with one that lies outside', () => {
+    expect(only(withItem({ ...AFTERNOON, start_min: h(9) }))).toMatchObject({ timing: 'flexible', start_min: h(12) })
+  })
+
+  test('is never in its own way', () => {
+    const world = withItem({ start_min: h(11, 30), length_min: 60 })
+    expect(only(change(world, AFTERNOON)).start_min).toBe(h(12))
+  })
+
+  test('understands a window that was given the wrong way round', () => {
+    const world = withItem({ timing: 'flexible', window_from: h(18), window_to: h(12) })
+    expect(only(world)).toMatchObject({ window_from: h(12), window_to: h(18), start_min: h(12) })
+  })
+})
+
 describe('changing an item', () => {
   test('saves only what is different', () => {
     const world = withItem({ start_min: h(14), length_min: 60 })
@@ -94,7 +167,7 @@ describe('changing an item', () => {
   })
 
   test('to no time takes the window away too', () => {
-    const world = withItem({ timing: 'flexible', start_min: h(14), window_from: h(12), window_to: h(18) })
+    const world = withItem({ start_min: h(14), ...AFTERNOON })
     expect(only(change(world, { start_min: null }))).toMatchObject({
       timing: 'anytime',
       start_min: null,
@@ -104,7 +177,7 @@ describe('changing an item', () => {
   })
 
   test('stays flexible inside its window and becomes fixed outside of it', () => {
-    const world = withItem({ timing: 'flexible', start_min: h(14), length_min: 60, window_from: h(12), window_to: h(18) })
+    const world = withItem({ start_min: h(14), length_min: 60, ...AFTERNOON })
     expect(only(change(world, { start_min: h(17) }))).toMatchObject({ timing: 'flexible', start_min: h(17), window_to: h(18) })
     expect(only(change(world, { start_min: h(17, 30) }))).toMatchObject({ timing: 'fixed', start_min: h(17, 30), window_to: null })
     expect(only(change(world, { start_min: h(9) }))).toMatchObject({ timing: 'fixed', start_min: h(9), window_from: null })

@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { add, apply, NO_ROWS, set, undo, type Change, type World } from './changes.ts'
 import { BLANK, type Item } from './rows.ts'
-import { makeWorld } from './testing.ts'
+import { after, makeWorld } from './testing.ts'
 
-const after = (world: World, changes: readonly Change[]): World => ({ ...world, rows: apply(world.rows, changes) })
 const itemOf = (world: World, id: string): Item => world.rows.items.get(id)!
 
 /** A world with one item, "Gym" at 14:00. */

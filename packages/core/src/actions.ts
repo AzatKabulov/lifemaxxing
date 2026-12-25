@@ -1,8 +1,9 @@
 import { add, set, type Action, type Change, type Tables, type World } from './changes.ts'
+import { dayStartOf, freeStart, isInside, profileOf, todayOf, windowOf } from './day.ts'
 import { fixedId } from './ids.ts'
-import type { Item, Log, Profile, Rows } from './rows.ts'
+import { BLANK, type Item, type Log, type Profile, type Rows } from './rows.ts'
 import { findMetric, type MetricKey } from './start.ts'
-import { addDays, clockOrder, DAY_START, lifeDay, MINUTES_PER_DAY, momentOf, type Day } from './time.ts'
+import { addDays, MINUTES_PER_DAY, momentOf, type Day } from './time.ts'
 
 // Actions are the only way to change anything. They return changes and never touch the rows themselves.
 // An action for something that is gone gives no changes.
@@ -11,16 +12,9 @@ const NOON = 12 * 60
 const LONGEST = { title: 300, message: 2000, stack: 8000, place: 300, version: 60 }
 const BIGGEST_VALUE = 1_000_000
 
-export const profileOf = (rows: Tables): Profile | undefined => rows.profiles.values().next().value
-
-const dayStartOf = (world: World) => profileOf(world.rows)?.day_start ?? DAY_START
-
-/** The life day it is right now. */
-export const todayOf = (world: World): Day => lifeDay(world.now, world.timezone, dayStartOf(world))
-
 /** When something happens that is written down now: right now for today, else at its planned time, or at noon. */
 const momentOn = (world: World, day: Day, minutes: number | null): string =>
-  (day === todayOf(world) ? world.now : momentOf(day, minutes ?? NOON, world.timezone, dayStartOf(world))).toISOString()
+  (day === todayOf(world) ? world.now : momentOf(day, minutes ?? NOON, world.timezone, dayStartOf(world.rows))).toISOString()
 
 const cut = (text: string, most: number) => text.slice(0, most).toWellFormed()
 const oneLine = (text: string) => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), LONGEST.title)
@@ -40,29 +34,23 @@ function lastPlace(rows: Tables, day: Day | null): number {
   return last + 1
 }
 
-/** Is it all inside the window? Something longer than the window only has to start in it. */
-function inWindow(start: number, length: number, from: number, to: number): boolean {
-  const [a, b, at] = [clockOrder(from), clockOrder(to), clockOrder(start)]
-  return at >= a && (length > b - a ? at < b : at + length <= b)
-}
-
 const NO_TIME = { timing: 'anytime', start_min: null, window_from: null, window_to: null } as const
 
 /** The fields that say when an item is. They always fit together, whatever was given. */
-function timeOf(old: Item | null, fields: Partial<Item>): Pick<Item, keyof typeof NO_TIME> {
-  const { day = null, start_min = null, length_min = null, window_from = null, window_to = null } = { ...old, ...fields }
+function timeOf(world: World, old: Item | null, fields: Partial<Item>): Pick<Item, keyof typeof NO_TIME> {
+  const item = { ...BLANK.items, ...old, ...fields }
+  const { day, start_min } = item
   if (day === null) return NO_TIME
 
   let { timing } = fields
   if (!timing && fields.start_min === undefined) timing = old?.timing
   if (!timing && start_min !== null) timing = old?.timing === 'flexible' ? 'flexible' : 'fixed'
-  if (timing === 'flexible' && window_from !== null && window_to !== null) {
-    if (start_min !== null && inWindow(start_min, length_min ?? 0, window_from, window_to)) {
-      return { timing, start_min, window_from, window_to }
-    }
+  const window = windowOf(world.rows, item)
+  if (timing === 'flexible' && window) {
+    if (start_min !== null && isInside(world.rows, item, window)) return { timing, start_min, ...window }
     // A new window or length looks for a new time. A new time outside of the window leaves the window behind.
     const moved = fields.start_min !== undefined && fields.timing === undefined
-    if (!moved) return { timing, start_min: window_from, window_from, window_to }
+    if (!moved) return { timing, start_min: freeStart(world, day, item, window), ...window }
   }
   return timing === 'anytime' || start_min === null ? NO_TIME : { ...NO_TIME, timing: 'fixed', start_min }
 }
@@ -75,7 +63,7 @@ function tidy(world: World, old: Item | null, fields: Partial<Item>): Partial<It
   if (typeof next.start_min === 'number') next.start_min = Math.round(next.start_min + MINUTES_PER_DAY) % MINUTES_PER_DAY
   const day = next.day === undefined ? (old?.day ?? null) : next.day
   if (next.sort === undefined && (!old || day !== old.day)) next.sort = lastPlace(world.rows, day)
-  return { ...next, ...timeOf(old, next) }
+  return { ...next, ...timeOf(world, old, next) }
 }
 
 /** How much ticking this item logs. For minutes that is its length, unless it says something else. */

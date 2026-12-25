@@ -1,5 +1,6 @@
 export * from './actions.ts'
 export * from './changes.ts'
+export * from './day.ts'
 export * from './dots.ts'
 export * from './ids.ts'
 export * from './look.ts'
