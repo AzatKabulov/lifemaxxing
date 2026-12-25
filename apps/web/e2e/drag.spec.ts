@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
-import { carry, finger, spot } from './hand.ts'
+import { carry, finger, flick, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 
@@ -95,26 +95,19 @@ const watch = (page: Page) =>
   })
 const watched = (page: Page) => page.evaluate(() => (window as unknown as { seen: { x: number; y: number }[] }).seen)
 
-/** Moves what is held as fast as a hand that throws it. */
-async function sweep(page: Page, from: readonly [number, number], to: readonly [number, number]) {
-  for (let step = 1; step <= 10; step += 1) {
-    await page.mouse.move(from[0] + ((to[0] - from[0]) * step) / 10, from[1] + ((to[1] - from[1]) * step) / 10)
-    await page.waitForTimeout(8)
-  }
-}
-
 test('let go, it flies on with the speed of the hand before it turns back to its place', async ({ page }) => {
   await openStill(page)
   const start = (await line(page, 'Gym').boundingBox())!
   const [x, y] = await spot(line(page, 'Gym'), 0.4)
-  await carry(page, [x, y], [x + 260, y])
+  // Slowly to the side, and back to its place with 2600 pixels per second.
+  await flick(page, [[x, y, 0], [x + 130, y, 200], [x + 260, y, 400], [x + 130, y, 450], [x + 65, y, 475], [x, y, 500]])
+  const copy = page.locator('.in-hand')
+  await page.clock.runFor(50)
+  expect((await copy.boundingBox())!.x).toBeLessThan(start.x - 20)
   await watch(page)
-  await sweep(page, [x + 260, y], [x, y])
-  await page.mouse.up()
-  await expect(page.locator('.in-hand')).toHaveCount(0)
-  const seen = await watched(page)
-  expect(Math.min(...seen.map((copy) => copy.x))).toBeLessThan(start.x - 8)
-  expect(seen.at(-1)!.x - start.x).toBeCloseTo(0, 0)
+  await page.clock.resume()
+  await expect(copy).toHaveCount(0)
+  expect((await watched(page)).at(-1)!.x - start.x).toBeCloseTo(0, 0)
   await expect(message(page)).toBeEmpty()
 })
 
