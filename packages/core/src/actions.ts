@@ -19,7 +19,7 @@ export const momentOn = (world: World, day: Day, minutes: number | null): string
   (day === todayOf(world) ? world.now : momentOf(day, minutes ?? NOON, world.timezone, dayStartOf(world.rows))).toISOString()
 
 /** A text the way the database takes it: not too long, and without the one character that it can't keep. */
-const cut = (text: string, most: number) => text.replaceAll('\u0000', '').slice(0, most).toWellFormed()
+export const cut = (text: string, most: number): string => text.replaceAll('\u0000', '').slice(0, most).toWellFormed()
 export const oneLine = (text: string, most = LONGEST.title): string => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), most)
 
 // ---------------------------------------------------------------------------
