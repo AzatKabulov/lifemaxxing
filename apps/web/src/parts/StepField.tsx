@@ -14,17 +14,22 @@ interface StepFieldProps {
   read: (text: string) => number | null
   /** The value one step further. */
   step: (value: number | null, by: 1 | -1) => number
-  onChange: (value: number | null) => void
+  /** What is being typed can still be half a number: "8" on the way to "8000". */
+  onChange: (value: number | null, isTyping: boolean) => void
+  /** Called when a button is let go, after Enter, and when the field is left. */
+  onRest?: () => void
   /** Shown when it isn't clear. */
   problem: string
   /** Then an empty field is fine too, and gives null. This stands in it. */
   empty?: string
   className?: string
+  /** Only for screen readers, where the words beside it say it already. */
+  isLabelHidden?: boolean
 }
 
 /** A field for a time, a length or a number: type it, or use minus and plus or the arrow keys. */
 export function StepField(props: StepFieldProps) {
-  const { label, steps, value, write, read, step, onChange, problem, empty, className = '' } = props
+  const { label, steps, value, write, read, step, onChange, onRest, problem, empty, className = '', isLabelHidden = false } = props
   // Only while something is being typed. Everything that is understood counts at once.
   const [typed, setTyped] = useState<string | null>(null)
   const [isAsked, setAsked] = useState(false)
@@ -37,15 +42,16 @@ export function StepField(props: StepFieldProps) {
     setTyped(text)
     setAsked(false)
     const next = read(text)
-    if (next !== null || (empty !== undefined && text.trim() === '')) onChange(next)
+    if (next !== null || (empty !== undefined && text.trim() === '')) onChange(next, true)
   }
   const go = (by: 1 | -1) => {
     setTyped(null)
-    onChange(step(value, by))
+    onChange(step(value, by), false)
   }
   const tidy = () => {
     if (isWrong) setAsked(true)
     else setTyped(null)
+    onRest?.()
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -58,11 +64,11 @@ export function StepField(props: StepFieldProps) {
     }
   }
 
-  const less = useHold(() => go(-1))
-  const more = useHold(() => go(1))
+  const less = useHold(() => go(-1), onRest)
+  const more = useHold(() => go(1), onRest)
   return (
     <div className={className}>
-      <label htmlFor={field} className="mb-1.5 block text-lg text-soft">
+      <label htmlFor={field} className={isLabelHidden ? 'sr-only' : 'mb-1.5 block text-lg text-soft'}>
         {label}
       </label>
       <div className="step-field">
