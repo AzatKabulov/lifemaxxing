@@ -1,7 +1,7 @@
 import { addDays, dayStartOf, formatDay, greeting, minutesOfDay, scoreOf, todayOf, weekdayName, weekdayOf, type Day, type World } from '@lifemaxxing/core'
 import { useRef } from 'react'
+import { CardGrid, QuietGrid } from '../cards/CardGrid.tsx'
 import { DayCard } from '../day/DayCard.tsx'
-import { QuickTasks } from '../day/QuickTasks.tsx'
 import { RingsCard } from '../day/RingsCard.tsx'
 import { TellDay } from '../day/TellDay.tsx'
 import { useOpenDay } from '../day/useOpenDay.ts'
@@ -53,14 +53,16 @@ export function TodayPage() {
         </div>
       </PageHead>
       {isThere ? (
-        <div className="cards cards-today">
-          <DayCard world={world} day={day} today={today} onPick={open} onPlan={() => field.current?.focus()} />
-          <div className="stack">
-            <TellDay world={world} day={day} field={field} />
-            <RingsCard world={world} day={day} />
+        <>
+          <div className="cards cards-today">
+            <DayCard world={world} day={day} today={today} onPick={open} onPlan={() => field.current?.focus()} />
+            <div className="stack">
+              <TellDay world={world} day={day} field={field} />
+              <RingsCard world={world} day={day} />
+            </div>
           </div>
-          <QuickTasks world={world} />
-        </div>
+          <CardGrid world={world} day={day} today={today} />
+        </>
       ) : (
         <Waiting>
           <div className="cards cards-today">
@@ -69,8 +71,8 @@ export function TodayPage() {
               <div className="card quiet" />
               <div className="card quiet" />
             </div>
-            <div className="card quiet quick" />
           </div>
+          <QuietGrid />
         </Waiting>
       )}
     </>

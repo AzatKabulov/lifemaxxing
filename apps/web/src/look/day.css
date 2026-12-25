@@ -427,10 +427,28 @@
   }
 }
 
-/* Quick tasks --------------------------------------------------------------- */
-.cards-today > .quick {
-  grid-column: 1 / -1;
+/* All other cards ----------------------------------------------------------- */
+.card-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
+/* How many of the 6 parts a card takes is worked out in packages/core/src/cards.ts, so no row has a hole. */
+.card-place {
+  display: grid;
+  grid-column: span var(--wide);
+  min-width: 0;
+}
+@media (width < 1100px) {
+  .card-place {
+    grid-column: span var(--half);
+  }
+}
+@media (width < 700px) {
+  .card-place {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Quick tasks --------------------------------------------------------------- */
 .quick {
   container-type: inline-size;
 }

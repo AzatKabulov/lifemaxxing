@@ -1,0 +1,15 @@
+import type { CardKey, Day, World } from '@lifemaxxing/core'
+import type { FC } from 'react'
+import { QuickTasks } from '../day/QuickTasks.tsx'
+
+export interface CardProps {
+  world: World
+  /** The day that is open. A past day can be changed like today, on a future one nothing can be logged. */
+  day: Day
+  today: Day
+}
+
+/** What draws each card. One without a drawing stays off the page. */
+export const CARD_VIEWS: Partial<Record<CardKey, FC<CardProps>>> = {
+  quick_tasks: QuickTasks,
+}

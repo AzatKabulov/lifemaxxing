@@ -11,10 +11,10 @@
 .page[data-building] .page-head {
   --place: 0;
 }
-.page[data-building] .cards > :nth-child(1) {
+.page[data-building] .cards:not(.card-grid) > :nth-child(1) {
   --place: 1;
 }
-.page[data-building] .cards > :nth-child(2) {
+.page[data-building] .cards:not(.card-grid) > :nth-child(2) {
   --place: 2;
 }
 @keyframes build {
