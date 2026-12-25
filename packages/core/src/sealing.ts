@@ -1,7 +1,8 @@
 import { set, type Action, type Change, type Tables, type World } from './changes.ts'
-import { lifeMinutes, todayOf } from './day.ts'
+import { byText, lifeMinutes, todayOf } from './day.ts'
 import { byDay, changeDay, dayRowOf } from './days.ts'
-import { amountOn, lastLogOn, logsByDay, ringsOf, scoreOf, targetOn, type Ring } from './rings.ts'
+import { amountOn, daysWith, hasLogs, lastLogOn, logsOn, targetOn } from './logged.ts'
+import { ringsOf, scoreOf, type Ring } from './rings.ts'
 import type { Item, Rows } from './rows.ts'
 import { METRICS, type MetricKey } from './start.ts'
 import { MINUTES_PER_DAY, type Day } from './time.ts'
@@ -68,8 +69,6 @@ export function dayScoreOf(rows: Tables, day: Day): number | null {
 // ---------------------------------------------------------------------------
 // The facts
 // ---------------------------------------------------------------------------
-const byText = (a: string, b: string) => Number(a > b) - Number(a < b)
-
 /** The same text always gives the same few letters, and one letter less or more gives others. */
 function short(text: string): string {
   let sum = 0x811c9dc5
@@ -79,7 +78,9 @@ function short(text: string): string {
 
 /** Only what belongs to the day itself. Habits, sizes and rules can change later without changing the day. */
 function stampOf(rows: Tables, day: Day): string {
-  const logs = (logsByDay(rows).get(day) ?? []).map(({ id, metric_id, value, meta }) => [id, metric_id, value, meta.from, meta.to].join())
+  const logs = [...rows.metrics.values()]
+    .flatMap((metric) => logsOn(rows, metric, day))
+    .map(({ id, metric_id, value, meta }) => [id, metric_id, value, meta.from, meta.to].join())
   const tasks = tasksOf(rows, day).map(({ id, status, start_min }) => (status === 'done' ? `${id},done,${start_min}` : id))
   return short([...logs, ...tasks].toSorted(byText).concat(`${targetOn(rows, 'water_ml', day)?.value}`).join(' '))
 }
@@ -94,7 +95,7 @@ function nightOf(rows: Tables, day: Day): Facts['night'] {
 }
 
 /** Something was logged or done. A plan alone says nothing about a day. */
-const isKnown = (rows: Tables, day: Day) => logsByDay(rows).has(day) || tasksOf(rows, day).some(({ status }) => status === 'done')
+const isKnown = (rows: Tables, day: Day) => hasLogs(rows, day) || tasksOf(rows, day).some(({ status }) => status === 'done')
 
 /** The numbers of a day, or null when nothing is known about it. */
 export function factsOf(rows: Tables, day: Day): Facts | null {
@@ -134,7 +135,8 @@ export function daysToSeal(world: World): Day[] {
   const { rows } = world
   const today = todayOf(world)
   const seals = new Map([...rows.days.values()].filter(({ facts }) => facts).map((row) => [row.day, row]))
-  const days = new Set([...logsByDay(rows).keys(), ...byDay(rows.items).keys(), ...seals.keys()])
+  const logged = [...rows.metrics.values()].flatMap((metric) => daysWith(rows, metric))
+  const days = new Set([...logged, ...byDay(rows.items).keys(), ...seals.keys()])
   return [...days]
     .filter((day) => {
       const seal = seals.get(day)
