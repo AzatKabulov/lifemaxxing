@@ -93,6 +93,8 @@ describe('the surface', () => {
 
   it('comes to rest', () => {
     const water = poured()
+    // Still flat, but on its way.
+    expect(isStill(water)).toBe(false)
     advance(water, FRAME)
     expect(isStill(water)).toBe(false)
     peakIn(water, 4)
