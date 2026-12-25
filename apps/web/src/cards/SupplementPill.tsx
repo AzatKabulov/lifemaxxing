@@ -1,35 +1,19 @@
-import type { JsonObject } from '@lifemaxxing/core'
-import type { CSSProperties, ReactNode } from 'react'
+import type { Pill } from '@lifemaxxing/core'
+import type { ReactNode } from 'react'
 
-export const PILL_SHAPES = [
-  { key: 'tablet', name: 'Tablet' },
-  { key: 'capsule', name: 'Capsule' },
-  { key: 'softgel', name: 'Softgel' },
-  { key: 'powder', name: 'Powder' },
-] as const
-export const PILL_COLORS = [
-  { key: 'white', name: 'White', value: '#eef1f4' },
-  { key: 'yellow', name: 'Yellow', value: '#f4c430' },
-  { key: 'orange', name: 'Orange', value: '#ee7f2d' },
-  { key: 'pink', name: 'Pink', value: '#ee7ba6' },
-  { key: 'green', name: 'Green', value: '#4fae62' },
-  { key: 'blue', name: 'Blue', value: '#4487e6' },
-] as const
-
-export type PillShape = (typeof PILL_SHAPES)[number]['key']
-export type PillColor = (typeof PILL_COLORS)[number]['key']
-export type PillLook = { shape: PillShape; color: PillColor }
-
-/** What was saved, and a white capsule for everything that isn't known. */
-export const pillLookOf = (look: JsonObject): PillLook => ({
-  shape: PILL_SHAPES.find(({ key }) => key === look.shape)?.key ?? 'capsule',
-  color: PILL_COLORS.find(({ key }) => key === look.color)?.key ?? 'white',
-})
+const COLORS: Record<Pill['color'], string> = {
+  white: '#eef1f4',
+  yellow: '#f4c430',
+  orange: '#ee7f2d',
+  pink: '#ee7ba6',
+  green: '#4fae62',
+  blue: '#4487e6',
+}
 
 /** A capsule and a softgel lie a bit tilted, as if somebody had just put them down. */
 const TILTED = 'rotate(-38 16 16)'
 
-const DRAWN: Record<PillShape, ReactNode> = {
+const DRAWN: Record<Pill['shape'], ReactNode> = {
   tablet: (
     <>
       <circle className="pill-side" cx="16" cy="17.4" r="11.2" />
@@ -70,10 +54,9 @@ const DRAWN: Record<PillShape, ReactNode> = {
 }
 
 /** The drawn pill of a supplement. Its light edge lets every color be seen on every card. */
-export function SupplementPill({ shape, color }: PillLook) {
-  const style: CSSProperties = { '--pill': PILL_COLORS.find(({ key }) => key === color)!.value }
+export function SupplementPill({ shape, color }: Pill) {
   return (
-    <svg className="supplement-pill" viewBox="0 0 32 32" style={style} aria-hidden="true">
+    <svg className="supplement-pill" viewBox="0 0 32 32" style={{ '--pill': COLORS[color] }} aria-hidden="true">
       {DRAWN[shape]}
     </svg>
   )
