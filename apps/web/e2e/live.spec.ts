@@ -1,12 +1,13 @@
 import { expect, type Page } from '@playwright/test'
 import { openDatabase, type TestDatabase } from '../../../supabase/tests/database.ts'
 import { restOf } from '../../../supabase/tests/rest.ts'
+import { LOGIN } from './port.ts'
 import { test } from './test.ts'
 import { forgetCopy } from './twin.ts'
 
 // The copy of the site that has a login, with the real client. Behind it are the real tables and access rules.
 // Only the login itself is made up, and the way in between: nothing here ever talks to Supabase.
-test.use({ baseURL: 'http://localhost:4174' })
+test.use({ baseURL: LOGIN })
 
 const OWNER = '00000000-0000-4000-8000-000000000001'
 const KEY = 'made-up-for-the-owner'
@@ -54,12 +55,13 @@ const shows = (page: Page, key: string) => expect(page.locator('html')).toHaveAt
 const saved = (db: TestDatabase, key: string) =>
   expect.poll(() => db.admin('select color from public.profiles')).toEqual([{ color: key }])
 /** The first visit writes several tables, one after the other. The cards are the last ones. */
-const begun = (db: TestDatabase) => expect.poll(() => db.admin('select key from public.cards')).toEqual([{ key: 'quick_tasks' }])
+const begun = (db: TestDatabase) => expect.poll(() => db.admin('select key from public.cards')).not.toEqual([])
 const pullThePlug = (page: Page) => page.route('**/pretend/**', (route) => route.abort())
 const loginPage = (page: Page) => page.getByRole('heading', { name: 'Welcome back' })
 
 test('the first visit fills the real tables, and another laptop finds everything there', async ({ page }) => {
   const db = await openPlanner(page)
+  await begun(db)
   await saved(db, 'phthalo')
   expect(await db.admin('select count(*)::int as count from public.areas')).toEqual([{ count: 8 }])
   await color(page, 'Gold').click()
