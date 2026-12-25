@@ -5,6 +5,7 @@ import { lessMotion } from '../look/look.ts'
 import { play } from '../look/sounds.ts'
 import { SPRING } from '../look/timing.ts'
 import { DotSigns, dotsWidth } from './Digits.tsx'
+import { useRest } from './useRest.ts'
 
 // The drawing of design/preview.html
 const X = 284
@@ -91,16 +92,24 @@ interface DialProps {
   /** Minutes of sleep, or null when nothing is known yet. */
   minutes: number | null
   goal: SleepGoal
-  /** Every step while it is dragged, for words that change along. */
-  onMove?: (minutes: number) => void
-  /** The value to save, once it was let go. */
+  /** Which night it is. When another one opens, what was moved with the keys is saved for the one before. */
+  id?: string
+  /** Every step while it moves, for words that change along, and null when it rests. */
+  onMove?: (minutes: number | null) => void
+  /** The value to save: once it was let go, or a moment after the last key. */
   onChange: (minutes: number) => void
 }
 
 /** Drag the handle in steps of 15 minutes. One spring moves the handle, the wedge and the lines together. */
-export function Dial({ label, minutes, goal, onMove, onChange }: DialProps) {
+export function Dial({ label, minutes, goal, id, onMove, onChange }: DialProps) {
   const dial = useRef<HTMLDivElement>(null)
-  const [moving, setMoving] = useState<number | null>(null)
+  const { moved: moving, move, rest, drop } = useRest<number>({
+    id,
+    save(value) {
+      onMove?.(null)
+      if (value !== minutes) onChange(value)
+    },
+  })
   const [place] = useState(() => motionValue(0))
   const known = moving ?? minutes
   const shown = known ?? goal.from
@@ -130,12 +139,16 @@ export function Dial({ label, minutes, goal, onMove, onChange }: DialProps) {
     return () => move.stop()
   }, [place, goalPlace, moving])
 
-  const moveTo = (next: number) => {
+  const moveTo = (next: number, isHeld: boolean) => {
     const value = Math.min(DIAL_MAX, Math.max(0, next))
     if (value === moving) return
     if (value !== known) play('click')
-    setMoving(value)
+    move(value, isHeld)
     onMove?.(value)
+  }
+  const cancel = () => {
+    drop()
+    onMove?.(null)
   }
 
   const fromPointer = (event: PointerEvent<HTMLDivElement>, starting = false) => {
@@ -148,21 +161,19 @@ export function Dial({ label, minutes, goal, onMove, onChange }: DialProps) {
     event.currentTarget.setPointerCapture(event.pointerId)
     // Under the middle it holds on to the nearer end.
     const degrees = up <= 0 ? (across < 0 ? 180 : 0) : (Math.atan2(up, across) * 180) / Math.PI
-    moveTo(dialMinutes(1 - degrees / 180, goal))
-  }
-
-  const save = () => {
-    if (moving === null) return
-    setMoving(null)
-    if (moving !== minutes) onChange(moving)
+    moveTo(dialMinutes(1 - degrees / 180, goal), true)
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter') return save()
+    // Alt with an arrow is the way back to the page before.
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key === 'Enter') return rest()
+    const isAway = event.key === 'Escape' && moving !== null
     const change = KEYS[event.key]
-    if (!change) return
+    if (!change && !isAway) return
     event.preventDefault()
-    moveTo(shown + (known === null ? 0 : change))
+    if (isAway) cancel()
+    else moveTo(shown + (known === null ? 0 : change!), false)
   }
 
   const text = known === null ? '' : clock(shown)
@@ -182,10 +193,10 @@ export function Dial({ label, minutes, goal, onMove, onChange }: DialProps) {
       aria-valuetext={known === null ? 'Not logged yet' : `${formatLength(shown)}, ${long ? 'long night' : word.toLowerCase()}`}
       onPointerDown={(event) => event.button === 0 && fromPointer(event, true)}
       onPointerMove={(event) => event.currentTarget.hasPointerCapture(event.pointerId) && fromPointer(event)}
-      onPointerUp={save}
-      onPointerCancel={() => setMoving(null)}
+      onPointerUp={rest}
+      onPointerCancel={cancel}
       onKeyDown={onKeyDown}
-      onBlur={save}
+      onBlur={rest}
     >
       <svg viewBox="-6 -10 580 284" aria-hidden="true">
         <Scale />
