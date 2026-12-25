@@ -108,8 +108,8 @@ export function FoodCard({ world, day, today }: CardProps) {
       aside={
         <>
           <Chip>{chip}</Chip>
-          <RoundButton label="Goal and sizes" className="card-button" onClick={() => setOpen(true)}>
-            <SlidersHorizontal className="size-4.5" />
+          <RoundButton label="Goal and sizes" onClick={() => setOpen(true)}>
+            <SlidersHorizontal className="size-4" />
           </RoundButton>
         </>
       }

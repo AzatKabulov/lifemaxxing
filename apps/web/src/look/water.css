@@ -47,13 +47,19 @@
   margin-top: 1.125rem;
 }
 
+/* As high as the chip beside it, so the head stays as low as in the preview. */
+.food-card .card-head .button-round {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+
 /* On a narrow card there is no room for it beside the title. */
 .water-words .water-litres {
   display: none;
   margin-top: 0.125rem;
   font-size: 1.0625rem;
 }
-@container (width < 23.5rem) {
+@container (width < 24.6rem) {
   .food-card .card-head .chip {
     display: none;
   }
