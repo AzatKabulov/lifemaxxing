@@ -447,6 +447,11 @@ test.describe('the sheet of a quick task', () => {
     await expect(plus(page)).toBeFocused()
     await undo(page)
     await expect(cards(page)).toHaveText(['Call the dentist'])
+    // On a button next to it, Delete means nothing.
+    await done(page).focus()
+    await page.keyboard.press('Delete')
+    await page.waitForTimeout(100)
+    await expect(cards(page)).toHaveText(['Call the dentist'])
   })
 
   test('stays closed when the card is only pulled', async ({ page }) => {
