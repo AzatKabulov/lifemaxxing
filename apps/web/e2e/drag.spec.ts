@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dayList, message, openDay, sheet, undo } from './day.ts'
+import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
 import { carry, spot } from './hand.ts'
 import { still } from './still.ts'
 
@@ -106,3 +106,18 @@ for (const [where, find] of Object.entries({
     await expect(sheet(page)).toHaveCount(0)
   })
 }
+
+test('a quick click that slips a little is still a click', async ({ page }) => {
+  await openStill(page)
+  const slip = async ([x, y]: readonly [number, number], [across, down]: readonly [number, number]) => {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + across, y + down, { steps: 2 })
+    await page.mouse.up()
+  }
+  await slip(await spot(check(page, 'Read 20 pages')), [9, 6])
+  await expect(check(page, 'Read 20 pages')).toBeChecked()
+  await slip(await spot(words(page, 'Gym'), 0.3), [14, 5])
+  await expect(sheet(page)).toBeVisible()
+  await expect(message(page)).not.toContainText('moved')
+})
