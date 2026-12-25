@@ -77,6 +77,35 @@ test('"Done" of what comes next: a second click takes it back, and never ticks t
   await expect(rings(page)).toContainText('7 of 7 done')
 })
 
+test('everything that is done makes a soft sound, and nothing does with sounds off', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = { sounds: 0 }
+    // oxlint-disable-next-line typescript/unbound-method -- it is called with its owner below
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      seen.sounds += 1
+      start.apply(this, when)
+    }
+    Object.assign(window, { seen })
+  })
+  const sounds = () => page.evaluate(() => (window as unknown as { seen: { sounds: number } }).seen.sounds)
+  const task = page.getByRole('region', { name: 'Quick tasks' }).getByRole('button', { name: /^Done/ })
+  await openDay(page)
+  await check(page, 'Read 20 pages').click()
+  await nextUp(page).getByRole('button', { name: 'Done' }).click()
+  await task.click()
+  expect(await sounds()).toBe(3)
+
+  await page.getByRole('link', { name: 'Me', exact: true }).click()
+  await page.getByRole('switch', { name: 'Sounds' }).click()
+  await page.getByRole('link', { name: 'Today', exact: true }).click()
+  await task.click()
+  await check(page, 'Call Mum').click()
+  await expect(rings(page)).toContainText('8 of 9 done')
+  expect(await sounds()).toBe(3)
+})
+})
+
 test('nothing around the list moves while lines are ticked, one by one', async ({ page }) => {
   await openDay(page)
   // Now the list is higher than the cards beside it.
