@@ -4,6 +4,7 @@
 @import './look/background.css';
 @import './look/parts.css' layer(components);
 @import './look/day.css' layer(components);
+@import './look/water.css' layer(components);
 @import './look/moves.css' layer(components);
 
 /* Names for the values of the picked color, so pages never use a raw color. */

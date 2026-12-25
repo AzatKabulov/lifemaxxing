@@ -1,6 +1,7 @@
 import type { CardKey, Day, World } from '@lifemaxxing/core'
 import type { FC } from 'react'
 import { QuickTasks } from '../day/QuickTasks.tsx'
+import { FoodCard } from './FoodCard.tsx'
 
 export interface CardProps {
   world: World
@@ -12,4 +13,5 @@ export interface CardProps {
 /** What draws each card. One without a drawing stays off the page. */
 export const CARD_VIEWS: Partial<Record<CardKey, FC<CardProps>>> = {
   quick_tasks: QuickTasks,
+  food: FoodCard,
 }
