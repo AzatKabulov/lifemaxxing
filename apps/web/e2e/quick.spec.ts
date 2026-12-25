@@ -584,6 +584,20 @@ test.describe('with a finger on a phone', () => {
     await expect(cards(page)).toHaveText(REST)
   })
 
+  test('a second finger on the card changes nothing', async ({ page }) => {
+    await openStill(page)
+    await top(page).scrollIntoViewIfNeeded()
+    const hand = await finger(page)
+    const [x, y] = await spot(top(page))
+    await hand.down([x, y])
+    await hand.move([x + 80, y])
+    await hand.second([x + 40, y])
+    await isAt(page, x + 80)
+    await hand.move([x + 130, y])
+    await hand.up()
+    await expect(message(page)).toContainText('Buy milk done')
+  })
+
   test('when the phone takes the finger away, the card goes back', async ({ page }) => {
     await openStill(page)
     await top(page).scrollIntoViewIfNeeded()
