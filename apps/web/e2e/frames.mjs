@@ -17,6 +17,7 @@ const middle = async (target) => {
 const click = async (page, target) => page.mouse.click(...(await middle(target)))
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first()
 const link = (page, name) => page.getByRole('link', { name, exact: true })
+const check = (page, name) => page.getByRole('checkbox', { name, exact: true })
 
 /** Pulls the handle of the sleep dial to and fro. */
 async function pullDial(page, steps) {
@@ -32,9 +33,9 @@ async function pullDial(page, steps) {
   await page.waitForTimeout(300)
 }
 
-const MOVES = {
+const ON_PARTS = {
   'tick a line and fold it away': async (page) => {
-    await click(page, page.getByRole('checkbox', { name: 'Deep work' }))
+    await click(page, check(page, 'Deep work'))
     await page.waitForTimeout(1000)
   },
   'drag the sleep dial': (page) => pullDial(page, 90),
@@ -94,12 +95,29 @@ const MOVES = {
   },
 }
 
-/** A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty. */
-async function warmUp(page) {
+const ON_TODAY = {
+  // The line goes to Done, the others close the gap, and the rings, the score and what comes next change with it.
+  'tick in the day list': async (page) => {
+    await click(page, check(page, 'Gym'))
+    await page.waitForTimeout(1100)
+    await click(page, check(page, 'Call Mum'))
+    await page.waitForTimeout(1100)
+  },
+  'go to another day and back': async (page) => {
+    for (const name of [/^Saturday, 11/, /^Thursday, 9/, /^Friday, 10/]) {
+      await click(page, page.getByRole('radio', { name }))
+      await page.waitForTimeout(400)
+    }
+  },
+}
+
+// A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
+
+async function warmParts(page) {
   await page.goto('http://localhost:4173/parts')
   await page.waitForTimeout(1900)
   await pullDial(page, 90)
-  await click(page, page.getByRole('checkbox', { name: 'Gym' }))
+  await click(page, check(page, 'Gym'))
   for (const name of ['Gold', 'Phthalo green']) {
     await click(page, page.getByRole('radio', { name }))
     await page.waitForTimeout(500)
@@ -110,6 +128,27 @@ async function warmUp(page) {
   }
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
+}
+
+async function warmToday(page) {
+  await page.goto('http://localhost:4173/')
+  await page.waitForTimeout(1900)
+  await click(page, check(page, 'Read 20 pages'))
+  await page.waitForTimeout(1200)
+}
+
+/** Runs in the page: it is always ten past one on the day of the approved preview, so the same lines are open. */
+const sameDay = () => {
+  const Real = Date
+  const shift = Real.parse('2027-09-10T13:10:00') - Real.now()
+  window.Date = class extends Real {
+    constructor(...all) {
+      super(...(all.length > 0 ? all : [Real.now() + shift]))
+    }
+    static now() {
+      return Real.now() + shift
+    }
+  }
 }
 
 /** Runs in the page: notes the time of every frame until `stop` is called. */
@@ -130,23 +169,32 @@ const startClock = () => {
 const server = spawn(process.execPath, [join(import.meta.dirname, 'serve.mjs')], { stdio: 'ignore' })
 const browser = await chromium.launch({ channel: 'chromium', args: GPU })
 const page = await browser.newPage({ viewport: { width: 1920, height: 950 } })
+await page.addInitScript(sameDay)
 let failed = 0
+
+async function measure(name, move) {
+  await page.waitForTimeout(150)
+  await page.evaluate(startClock)
+  await move(page)
+  const frames = (await page.evaluate(() => window.stopClock())).toSorted((a, b) => a - b)
+  const at = (share) => frames[Math.min(frames.length - 1, Math.floor(frames.length * share))]
+  const good = frames.filter((frame) => frame <= LIMIT).length / frames.length
+  const fine = good >= 0.95 && at(1) < WORST
+  if (!fine) failed += 1
+  console.log(
+    `${fine ? 'ok ' : 'NO '} ${name.padEnd(30)} ${(good * 100).toFixed(1).padStart(5)}% in time   ` +
+      `half ${at(0.5).toFixed(1)}  95% ${at(0.95).toFixed(1)}  slowest ${at(1).toFixed(1)} ms  (${frames.length} frames)`,
+  )
+}
+
 try {
-  await warmUp(page)
-  for (const [name, move] of Object.entries(MOVES)) {
-    if (only && !name.includes(only)) continue
-    await page.waitForTimeout(150)
-    await page.evaluate(startClock)
-    await move(page)
-    const frames = (await page.evaluate(() => window.stopClock())).toSorted((a, b) => a - b)
-    const at = (share) => frames[Math.min(frames.length - 1, Math.floor(frames.length * share))]
-    const good = frames.filter((frame) => frame <= LIMIT).length / frames.length
-    const fine = good >= 0.95 && at(1) < WORST
-    if (!fine) failed += 1
-    console.log(
-      `${fine ? 'ok ' : 'NO '} ${name.padEnd(30)} ${(good * 100).toFixed(1).padStart(5)}% in time   ` +
-        `half ${at(0.5).toFixed(1)}  95% ${at(0.95).toFixed(1)}  slowest ${at(1).toFixed(1)} ms  (${frames.length} frames)`,
-    )
+  for (const [warmUp, all] of [
+    [warmParts, ON_PARTS],
+    [warmToday, ON_TODAY],
+  ]) {
+    const moves = Object.entries(all).filter(([name]) => !only || name.includes(only))
+    if (moves.length > 0) await warmUp(page)
+    for (const [name, move] of moves) await measure(name, move)
   }
   const card = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl')
