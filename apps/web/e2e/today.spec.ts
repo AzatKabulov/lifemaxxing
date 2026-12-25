@@ -355,6 +355,31 @@ test('a line can count something else', async ({ page }) => {
   await expect.poll(values).toContain(21)
 })
 
+test('leaving with an open sheet keeps what was changed', async ({ page }) => {
+  await openDay(page)
+  await words(page, 'Gym').click()
+  await sheet(page).getByRole('button', { name: 'Longer' }).click()
+  // The laptop is closed, or another tab is opened.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect.poll(() => item(page, 'Gym')).toMatchObject({ length_min: 75 })
+  await expect(message(page)).toBeEmpty()
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+  })
+
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Me', exact: true }).click()
+  await page.goBack()
+  await words(page, 'Gym').click()
+  await sheet(page).getByRole('button', { name: 'Longer' }).click()
+  await page.goForward()
+  await expect(page).toHaveURL('/me')
+  await expect.poll(() => item(page, 'Gym')).toMatchObject({ length_min: 90 })
+})
+
 test('a time that is not clear is said in the sheet, and never saved', async ({ page }) => {
   await openDay(page)
   await words(page, 'Call Mum').click()
