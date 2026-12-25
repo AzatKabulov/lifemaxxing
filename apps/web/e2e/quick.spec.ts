@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dayList, message, openDay, sheet, undo, words } from './day.ts'
+import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
 import { carry, clickFast, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 
@@ -440,6 +440,20 @@ test.describe('the sheet of a quick task', () => {
     await page.mouse.up()
     await expect(message(page)).toContainText('Buy milk done')
     await expect(sheet(page)).toHaveCount(0)
+  })
+
+  test('stays open after a double click, on a card and on a line', async ({ page }) => {
+    await openStill(page)
+    await top(page).dblclick()
+    await page.waitForTimeout(300)
+    await expect(sheet(page).getByRole('heading')).toHaveText('Buy milk')
+    await page.mouse.click(300, 600)
+    await expect(sheet(page)).toHaveCount(0)
+    await words(page, 'Gym').dblclick()
+    await page.waitForTimeout(300)
+    await expect(sheet(page).getByRole('heading')).toHaveText('Gym')
+    await page.keyboard.press('Escape')
+    await expect(check(page, 'Gym')).not.toBeChecked()
   })
 })
 
