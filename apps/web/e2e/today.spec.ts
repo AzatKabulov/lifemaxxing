@@ -342,6 +342,19 @@ test('the sheet begins fresh every time', async ({ page }) => {
   await expect(sheet(page).getByLabel('Length')).toHaveValue('60 min')
 })
 
+test('a line can count something else', async ({ page }) => {
+  await openDay(page)
+  await words(page, 'Call Mum').click()
+  await expect(sheet(page).getByText('Ticking it counts')).toHaveCount(0)
+  await sheet(page).getByRole('radio', { name: 'Pages' }).click()
+  await sheet(page).getByRole('button', { name: 'More pages' }).click()
+  await expect(sheet(page).getByText('Ticking it counts 21 pages.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await check(page, 'Call Mum').click()
+  const values = async () => ((await onTwin(page, 'logs')) as Rows['logs'][]).filter((log) => log.day === '2027-09-10').map(({ value }) => value)
+  await expect.poll(values).toContain(21)
+})
+
 test('a time that is not clear is said in the sheet, and never saved', async ({ page }) => {
   await openDay(page)
   await words(page, 'Call Mum').click()
