@@ -1,19 +1,28 @@
+import { profileOf } from '@lifemaxxing/core'
 import { setLook, useLook } from '../look/look.ts'
+import { Times } from '../me/Times.tsx'
+import { You } from '../me/You.tsx'
 import { Card } from '../parts/Card.tsx'
 import { Switch } from '../parts/Switch.tsx'
 import { SignOut } from '../planner/SignOut.tsx'
+import { useWorld } from '../planner/useWorld.ts'
 import { auth } from '../session.ts'
 import { ColorPicker } from '../shell/ColorPicker.tsx'
 import { PageHead } from '../shell/PageHead.tsx'
 
+/** Everything about the owner. The look and signing out work at once, the rest as soon as the rows are there. */
 export function MePage() {
   const look = useLook()
+  const world = useWorld()
+  const profile = profileOf(world.rows)
   return (
     <>
       <PageHead title="Me">
         <ColorPicker />
       </PageHead>
-      <div className="cards cards-narrow">
+      <div className="cards max-w-[96rem] min-[1100px]:grid-cols-2">
+        {profile ? <You world={world} profile={profile} /> : <div className="card quiet" />}
+        {profile ? <Times world={world} profile={profile} /> : <div className="card quiet" />}
         <Card title="Look and sound">
           <Switch
             label="Sounds"
