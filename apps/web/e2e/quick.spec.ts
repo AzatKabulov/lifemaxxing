@@ -314,6 +314,14 @@ test('the next card gets the keys without any scrolling, also when the pile is h
   expect(await page.locator('.page').evaluate((element) => element.scrollTop)).toBe(0)
 })
 
+test('together with Ctrl, Shift or the Windows key, the arrow keys are not meant for the cards', async ({ page }) => {
+  await openStill(page)
+  await top(page).focus()
+  for (const key of ['Control', 'Shift', 'Meta']) await page.keyboard.press(`${key}+ArrowRight`)
+  await page.waitForTimeout(100)
+  await expect(cards(page)).toHaveText(ALL)
+})
+
 test('holding a key does one thing, not all of them', async ({ page }) => {
   await openStill(page)
   await done(page).focus()
