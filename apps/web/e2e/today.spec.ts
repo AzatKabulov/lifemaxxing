@@ -329,6 +329,19 @@ test('picking another timing and going back brings the old times back', async ({
   await expect(sheet(page).getByText('Planned at 14:00')).toBeVisible()
 })
 
+test('the sheet begins fresh every time', async ({ page }) => {
+  await openDay(page)
+  await words(page, 'Gym').click()
+  await sheet(page).getByRole('button', { name: 'Longer' }).click()
+  await page.keyboard.press('Escape')
+  await expect(nextUp(page)).toContainText('14:00 Gym, 75 min')
+  await page.keyboard.press('Control+z')
+  await expect(nextUp(page)).toContainText('14:00 Gym, 60 min')
+
+  await words(page, 'Gym').click()
+  await expect(sheet(page).getByLabel('Length')).toHaveValue('60 min')
+})
+
 test('a time that is not clear is said in the sheet, and never saved', async ({ page }) => {
   await openDay(page)
   await words(page, 'Call Mum').click()
