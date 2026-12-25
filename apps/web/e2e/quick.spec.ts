@@ -369,6 +369,20 @@ test('"+" adds one after the other, and Esc closes it', async ({ page }) => {
   await expect(cards(page)).toHaveText(['Buy stamps'])
 })
 
+test('what stands in the field for a new one stays there while you click on something else', async ({ page }) => {
+  await openStill(page)
+  await plus(page).click()
+  await page.keyboard.type('Buy stam')
+  const saturday = page.getByRole('radio', { name: /^Saturday, 11/ })
+  await saturday.click()
+  await expect(saturday).toBeFocused()
+  await expect(field(page)).toHaveValue('Buy stam')
+  await field(page).click()
+  await page.keyboard.type('ps')
+  await page.keyboard.press('Enter')
+  await expect(message(page)).toContainText('Buy stamps added')
+})
+
 test.describe('the sheet of a quick task', () => {
   test('opens with a click and changes everything about it', async ({ page }) => {
     await openStill(page)
