@@ -346,6 +346,29 @@ test.describe('the sheet of a quick task', () => {
     await undo(page)
     await expect(cards(page)).toHaveText(ALL)
   })
+
+  test('gives it a time, and that means today', async ({ page }) => {
+    await openStill(page)
+    await top(page).click()
+    await pill(page, 'Fixed').click()
+    await expect(sheet(page).getByRole('radio', { name: /, today$/ })).toBeChecked()
+    // The gym is from 14:00 to 15:00, and before that there is half an hour.
+    await expect(sheet(page).getByLabel('Time', { exact: true })).toHaveValue('13:15')
+    // Without a day again it is as before, and closing it changes nothing.
+    await pill(page, 'No day').click()
+    await expect(sheet(page).getByLabel('Time', { exact: true })).toHaveCount(0)
+    await expect(pickedDay(page)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(message(page)).toBeEmpty()
+
+    await top(page).click()
+    await pill(page, 'Fixed').click()
+    await sheet(page).getByRole('button', { name: 'OK' }).click()
+    await expect(message(page)).toContainText('Buy milk moved to today 13:15')
+    await expect(page.locator('.next')).toContainText('13:15 Buy milk')
+    await expect(cards(page)).toHaveText(REST)
+  })
 })
 
 test('7 fast clicks and swipes all count', async ({ page }) => {
