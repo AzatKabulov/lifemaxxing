@@ -223,6 +223,16 @@ test('what is not clear stays in the field, with one sentence', async ({ page })
   expect(await dayList(page)).toEqual(FRIDAY)
 })
 
+test('the button sends too, and you can go on typing', async ({ page }) => {
+  await openDay(page)
+  await field(page).fill('buy bread')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(field(page)).toHaveValue('')
+  await page.keyboard.type('walk')
+  await expect(field(page)).toHaveValue('walk')
+  expect(await dayList(page)).toMatchObject({ Anytime: ['any Read 20 pages', 'any Buy bread'] })
+})
+
 test('a suggestion is added with one click and taken back with the next, and the others wait in their places', async ({ page }) => {
   await openDay(page)
   await still(page)
