@@ -33,7 +33,8 @@ export async function clickFast(page: Page, spots: (Place | { from: Place; to: P
 }
 
 /**
- * The clock of a page from `openDay` stands still, and with it everything that moves.
+ * The clock of a page from `openDay` stands still, and with it all timers and whatever flies after a hand let go of it.
+ * What the browser animates by itself goes on: fades, "+1" and everything in CSS.
  * `page.clock.runFor` goes to any moment after that, and `page.clock.resume` lets it run again.
  */
 export const freeze = async (page: Page) => page.clock.pauseAt(await page.evaluate(() => Date.now()))
