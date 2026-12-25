@@ -1,6 +1,7 @@
 import { COLORS } from '@lifemaxxing/core'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
+import { check, field, openDay, sheet, words } from './day.ts'
 import { still } from './still.ts'
 
 const openIn = async (page: Page, color: string, path: string) => {
@@ -23,6 +24,43 @@ for (const { key: color, name } of COLORS) {
     expect(await weakText(page, page.getByRole('dialog', { name: 'Gym' }))).toEqual([])
   })
 }
+
+test.describe('on the Today page', () => {
+  test.use({ timezoneId: 'UTC' })
+
+  for (const { key: color, name } of COLORS) {
+    test(`all text can be read in ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1920, height: 1080 })
+      await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color, sound: false })
+      const read = async (only?: Locator) => {
+        await still(page)
+        expect(await weakText(page, only)).toEqual([])
+      }
+      await openDay(page)
+      await page.getByRole('button', { name: 'Done (3)' }).click()
+      await read()
+      await field(page).fill('move swimming to 6pm')
+      await page.keyboard.press('Enter')
+      await read()
+      await field(page).fill('gym to 6pm')
+      await read(page.getByRole('region', { name: 'Tell me your day' }))
+      await field(page).fill('')
+
+      await words(page, 'Gym').click()
+      await read(sheet(page))
+      await page.keyboard.press('Escape')
+      await expect(sheet(page)).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Add Walk' }).click()
+      for (const title of ['Walk', 'Gym', 'Call Mum', 'Evening close', 'Read 20 pages']) await check(page, title).click()
+      await expect(page.getByRole('button', { name: 'Done (8)' })).toBeVisible()
+      await read()
+      await page.getByRole('radio', { name: /^Saturday, 11/ }).click()
+      await expect(page.getByText('Nothing planned yet.')).toBeVisible()
+      await read()
+    })
+  }
+})
 
 test('the contrast check finds text that is too weak', async ({ page }) => {
   await openIn(page, 'gold', '/parts')
@@ -64,12 +102,14 @@ test('"less motion" fades instead of moving, by the switch or by the laptop', as
   await expect.poll(travels).toBe('0')
 })
 
-test('nothing is cut off between 1280 and 1920, and on a phone', async ({ page }) => {
-  await openIn(page, 'phthalo', '/parts')
-  for (const width of [1920, 1536, 1280, 1024, 390]) {
-    await page.setViewportSize({ width, height: 850 })
-    await page.waitForTimeout(150)
-    const wide = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth)
-    expect(wide, `at ${width}`).toBe(0)
-  }
-})
+for (const path of ['/parts', '/']) {
+  test(`nothing is cut off between 1280 and 1920, and on a phone: ${path}`, async ({ page }) => {
+    await openIn(page, 'phthalo', path)
+    for (const width of [1920, 1536, 1280, 1024, 390]) {
+      await page.setViewportSize({ width, height: 850 })
+      await page.waitForTimeout(150)
+      const wide = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth)
+      expect(wide, `at ${width}`).toBe(0)
+    }
+  })
+}

@@ -1,7 +1,10 @@
 import type { Profile, Rows } from '@lifemaxxing/core'
 import { expect, test, type Page } from '@playwright/test'
 import { still } from './still.ts'
-import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
+import { forgetCopy, onTwin, plugIn, startEmpty, unplug } from './twin.ts'
+
+// The first visit has something to save, so the tests can wait until that has arrived.
+test.beforeEach(({ page }) => startEmpty(page))
 
 const color = (page: Page, name: string) => page.getByRole('radio', { name })
 const shows = (page: Page, key: string) => expect(page.locator('html')).toHaveAttribute('data-color', key)
@@ -45,7 +48,7 @@ test('without a connection it says so after a while, and saves by itself later',
   await color(page, 'Violet').click()
   await shows(page, 'violet')
   await expect(late).toHaveCount(0)
-  const card = page.getByRole('main').getByRole('region')
+  const card = page.getByRole('region', { name: 'Day list' })
   const places = async () => [await card.boundingBox(), await color(page, 'Violet').boundingBox()]
   await still(page)
   const before = await places()
@@ -115,11 +118,7 @@ test('when the browser can keep nothing itself, it asks before the page is close
 
 test('the very first start without a server says so, and goes on when it is there', async ({ page }) => {
   await page.clock.install()
-  await page.goto('/me')
-  await unplug(page)
-  await page.evaluate(() => localStorage.removeItem('twin'))
-  await forgetCopy(page)
-
+  await page.addInitScript(() => localStorage.setItem('twin-off', ''))
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Good')
   const again = page.getByRole('button', { name: 'Try again' })
@@ -137,7 +136,7 @@ test('the very first start without a server says so, and goes on when it is ther
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
   await page.evaluate(() => localStorage.removeItem('twin-off'))
   await again.click()
-  await expect(page.getByRole('heading', { name: "You're in" })).toBeVisible()
+  await expect(page.getByText('Nothing planned yet.')).toBeVisible()
   await shows(page, 'orange')
   await expect.poll(() => profile(page)).toMatchObject({ color: 'orange' })
 })

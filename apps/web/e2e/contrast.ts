@@ -55,7 +55,9 @@ function findText(): Piece[] {
     const text = node.textContent?.trim()
     const element = node.parentElement
     // A control that is switched off is allowed to be faint, and so is everything behind an open sheet.
-    if (!text || !element || element.closest('script, style, :disabled, [aria-disabled="true"], [hidden], [inert]') || covered(element)) continue
+    // Words only for screen readers can't be seen at all.
+    const skipped = 'script, style, .sr-only, :disabled, [aria-disabled="true"], [hidden], [inert]'
+    if (!text || !element || element.closest(skipped) || covered(element)) continue
     const range = document.createRange()
     range.selectNodeContents(node)
     const style = getComputedStyle(element)
@@ -63,6 +65,7 @@ function findText(): Piece[] {
   }
   for (const field of document.querySelectorAll('input, textarea')) {
     if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.closest('[inert]')) continue
+    if (!field.value && !field.placeholder) continue
     const color = getComputedStyle(field, field.value ? undefined : '::placeholder').color
     const { paddingLeft, paddingTop } = getComputedStyle(field)
     const [side, top] = [Number.parseFloat(paddingLeft), Number.parseFloat(paddingTop)]

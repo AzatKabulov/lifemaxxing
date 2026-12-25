@@ -3,6 +3,13 @@ import type { Page } from '@playwright/test'
 
 // The demo copy of the site saves into a made-up server that keeps its rows in `localStorage`, under the name "twin".
 
+/** The made-up server is empty, as for an owner who never opened the planner. Without this it has a made-up day. */
+export async function startEmpty(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('twin') === null) localStorage.setItem('twin', '{"clock":0,"rows":{}}')
+  })
+}
+
 /** What the made-up server has in this table. */
 export const onTwin = (page: Page, table: Table): Promise<Row[]> =>
   page.evaluate((name) => JSON.parse(localStorage.getItem('twin') ?? '{}').rows?.[name] ?? [], table)

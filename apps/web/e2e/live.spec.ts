@@ -79,7 +79,7 @@ test('without a connection the planner opens at once, even when the login is fro
   await signIn(page, -20 * HOUR)
   await page.evaluate(() => localStorage.removeItem('look'))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: "You're in" })).toBeVisible()
+  await expect(page.getByText('Nothing planned yet.')).toBeVisible()
   await shows(page, 'gold')
 })
 

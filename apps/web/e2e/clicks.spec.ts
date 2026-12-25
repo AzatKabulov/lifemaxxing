@@ -1,30 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { check, dayList, openDay } from './day.ts'
+import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
+import { forgetCopy, plugIn, unplug } from './twin.ts'
 
 // The preview once swallowed fast clicks during a move. These tests click with a real mouse, as fast as a hand can.
-
-/** The middle of something, or a place inside it. Playwright's own clicks would wait until nothing moves. */
-async function spot(target: Locator, across = 0.5, down = 0.5) {
-  const box = await target.boundingBox()
-  if (!box) throw new Error('Not on the page')
-  return [box.x + box.width * across, box.y + box.height * down] as const
-}
-
-/** Clicks like a hand: at a steady pace, without waiting until the page has answered the click before. */
-async function clickFast(page: Page, spots: (readonly [number, number])[], pace: number) {
-  const hand = await page.context().newCDPSession(page)
-  const sent: Promise<unknown>[] = []
-  const move = (type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', x: number, y: number) =>
-    sent.push(hand.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }))
-  for (const [x, y] of spots) {
-    move('mouseMoved', x, y)
-    move('mousePressed', x, y)
-    await page.waitForTimeout(pace / 2)
-    move('mouseReleased', x, y)
-    await page.waitForTimeout(pace / 2)
-  }
-  await Promise.all(sent)
-}
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
 
@@ -52,6 +32,41 @@ test('7 different controls within a second, and all 7 count', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Done (2)' })).toBeVisible()
 })
 
+test.describe('on the Today page', () => {
+  test.use({ timezoneId: 'UTC' })
+
+  test('7 different clicks within a second all count', async ({ page }) => {
+    await openDay(page)
+    await still(page)
+    const spots = [
+      await spot(check(page, 'Read 20 pages')),
+      await spot(check(page, 'Gym')),
+      await spot(check(page, 'Call Mum')),
+      await spot(check(page, 'Evening close')),
+      await spot(page.getByRole('button', { name: 'Add Meditate' })),
+      await spot(page.getByRole('button', { name: 'Add Plan tomorrow' })),
+      await spot(page.getByRole('radio', { name: 'Dark red' })),
+    ]
+    await clickFast(page, spots, 120)
+    await expect(page.getByRole('button', { name: 'Done (7)' })).toBeVisible()
+    expect(await dayList(page)).toEqual({ Anytime: ['any Meditate, 10 min'], Evening: ['21:00 Plan tomorrow, fixed, 10 min'] })
+    await expect(page.getByRole('region', { name: 'Rings' })).toContainText('7 of 9 done')
+    await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
+  })
+
+  test('from day to day as fast as you can click, the last one counts', async ({ page }) => {
+    await openDay(page)
+    await still(page)
+    const days = page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio')
+    const spots = []
+    for (const at of [0, 6, 2, 5, 1, 3]) spots.push(await spot(days.nth(at)))
+    await clickFast(page, spots, 90)
+    await expect(page).toHaveURL('/?day=2027-09-09')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yesterday')
+    expect((await dayList(page)).Done).toHaveLength(3)
+  })
+})
+
 test('ten fast clicks on one button are ten', async ({ page }) => {
   await page.goto('/parts')
   await still(page)
@@ -70,7 +85,7 @@ test('a new page can be clicked from its first frame', async ({ page }) => {
   const me = await spot(page.getByRole('link', { name: 'Me', exact: true }))
 
   await page.mouse.click(...today)
-  await expect(page.getByRole('heading', { name: "You're in" })).toBeAttached()
+  await expect(page.getByRole('heading', { name: 'Anytime' })).toBeAttached()
   await page.mouse.click(...me)
   // The very first frame in which the switch is under the mouse. Everything still moves and fades then.
   await page.waitForFunction(([x, y]) => document.elementFromPoint(x, y)?.role === 'switch', target)
@@ -88,6 +103,24 @@ test('the last of many menu clicks wins, and nothing is left behind', async ({ p
   await expect(page).toHaveURL('/tasks')
   await expect(page.getByRole('main')).toHaveCount(1)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks')
+})
+
+test('a page that is left while it is still being filled goes away too', async ({ page }) => {
+  await page.goto('/me')
+  await unplug(page)
+  await forgetCopy(page)
+  await page.goto('/')
+  await expect(page.getByLabel('Loading')).toBeVisible()
+  // Slow motion, so that the rows arrive while the page is on its way out.
+  const film = await page.context().newCDPSession(page)
+  await film.send('Animation.enable')
+  await film.send('Animation.setPlaybackRate', { playbackRate: 0.05 })
+  await page.getByRole('link', { name: 'My week' }).click()
+  await plugIn(page)
+  await expect(page.getByRole('heading', { name: 'Anytime' })).toBeAttached()
+  await film.send('Animation.setPlaybackRate', { playbackRate: 1 })
+  await expect(page.getByRole('main')).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My week')
 })
 
 test('a second click takes a tick back before the line folds away', async ({ page }) => {

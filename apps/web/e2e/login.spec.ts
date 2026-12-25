@@ -45,5 +45,5 @@ test('an old link explains itself and leaves a clean address', async ({ page }) 
 test('nothing of the planner shows before signing in', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: "You're in" })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Day list' })).toHaveCount(0)
 })
