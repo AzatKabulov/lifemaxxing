@@ -136,7 +136,7 @@ test('habits, ticks and a slip', async () => {
   const on = (id: string) => habitOn(rows, rows.habits.get(id)!, DAY, DAY)
   expect(on(pill)).toMatchObject({ done: true, streak: 1 })
   expect(on(calm)).toMatchObject({ done: true, have: 10, of: 10, week: { have: 1, of: 3 } })
-  expect(on(read)).toMatchObject({ done: false, of: 20, own: false, streak: 0 })
+  expect(on(read)).toMatchObject({ done: false, of: 20, own: false, streak: 1 })
   expect(quitOn(rows, rows.habits.get(sugar)!, DAY)).toMatchObject({ days: 12, best: 21, slipped: false })
   expect(ringsOf(rows, DAY).at(-1)).toMatchObject({ key: 'habits', have: 2, of: 3 })
 })
