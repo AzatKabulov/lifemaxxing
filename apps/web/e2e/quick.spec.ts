@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dayList, message, openDay, undo } from './day.ts'
+import { dayList, message, openDay, sheet, undo } from './day.ts'
 import { carry, clickFast, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 
@@ -14,6 +14,7 @@ const field = (page: Page) => quick(page).getByRole('textbox', { name: 'New quic
 const cards = (page: Page) => quick(page).locator('.quick-card:not([data-gone])')
 const top = (page: Page) => cards(page).first()
 const rings = (page: Page) => page.getByRole('region', { name: 'Rings' })
+/** What is picked in the sheet, and the days to pick there. */
 
 const ALL = ['Buy milk', 'Water the plants', 'Call the dentist']
 const REST = ['Water the plants', 'Call the dentist']
@@ -310,6 +311,23 @@ test('"+" adds one after the other, and Esc closes it', async ({ page }) => {
 
   for (let i = 0; i < 3; i += 1) await done(page).click()
   await expect(cards(page)).toHaveText(['Buy stamps'])
+})
+
+test.describe('the sheet of a quick task', () => {
+  test('opens with a click and changes everything about it', async ({ page }) => {
+    await openStill(page)
+    await top(page).click()
+    await expect(sheet(page).getByRole('heading')).toHaveText('Buy milk')
+    await sheet(page).getByLabel('What').fill('Buy oat milk')
+    await sheet(page).getByRole('button', { name: 'Longer' }).click()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(message(page)).toContainText('Buy oat milk changed')
+    await expect(cards(page)).toHaveText(['Buy oat milk', ...REST])
+    await expect(top(page)).toBeFocused()
+    await undo(page)
+    await expect(cards(page)).toHaveText(ALL)
+  })
 })
 
 test('7 fast clicks and swipes all count', async ({ page }) => {
