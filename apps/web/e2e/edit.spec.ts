@@ -5,7 +5,8 @@ import { still } from './still.ts'
 import { test } from './test.ts'
 import { forgetCopy, onTwin } from './twin.ts'
 
-test.use({ timezoneId: 'UTC' })
+// High enough to have the whole list in the window.
+test.use({ timezoneId: 'UTC', viewport: { width: 1920, height: 1080 } })
 
 const START = [
   'Quick tasks',
