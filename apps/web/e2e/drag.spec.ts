@@ -24,6 +24,7 @@ test('a line can be dragged to another place, and the others make room for it be
   await openStill(page)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
   await expect.poll(async () => (await dayList(page)).Afternoon).toEqual(['13:40 Call Mum, fixed, 20 min', '14:00 Gym, flexible, 12:00 to 18:00'])
+  await expect(page.locator('.in-hand time')).toHaveText('13:40')
   // It is only shown there. Nothing has happened yet.
   await expect(next(page)).toContainText('14:00 Gym')
   await expect(message(page)).toBeEmpty()
