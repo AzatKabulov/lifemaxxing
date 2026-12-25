@@ -23,7 +23,7 @@ export function dayWords(world: World, day: Day): string {
 
 /** The small words under a line: "fixed, 20 min", "flexible, 12:00 to 18:00", or only how long it takes. */
 export function lineWords(rows: Tables, { timing, length_min, window_from, window_to }: Item): string {
-  if (timing === 'flexible' && window_from !== null && window_to !== null) {
+  if (window_from !== null && window_to !== null) {
     return `flexible, ${clockWords(rows, window_from)} to ${clockWords(rows, window_to)}`
   }
   return [timing === 'fixed' && 'fixed', length_min !== null && lengthWords(length_min)].filter(Boolean).join(', ')

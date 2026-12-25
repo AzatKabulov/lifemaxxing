@@ -40,7 +40,8 @@ describe('a time typed into a field', () => {
     expect(clockFrom(casual, '6', h(9))).toBe(h(6))
     expect(clockFrom(casual, '12:30', h(9))).toBe(h(0, 30))
     expect(clockFrom(casual, '12:30', h(14))).toBe(h(12, 30))
-    expect(clockFrom(casual, '18', h(9))).toBe(h(18))
+    expect(clockFrom(casual, '13', h(9))).toBe(h(13))
+    expect(clockFrom(casual, '0:30', h(14))).toBe(h(0, 30))
     expect(clockFrom(casual, '06:15', h(14))).toBe(h(6, 15))
   })
 
@@ -62,6 +63,7 @@ describe('a length typed into a field', () => {
   test.each([
     ['45', 45],
     ['45 min', 45],
+    [' 45  min ', 45],
     ['1h30', 90],
     ['1:30', 90],
     ['1.5 h', 90],
@@ -73,7 +75,7 @@ describe('a length typed into a field', () => {
     expect(lengthFrom(text)).toBe(minutes)
   })
 
-  test.each(['', '0', 'long', '25h', '1441', '45 apples', '1:75'])('"%s" is not a length', (text) => {
+  test.each(['', '0', 'long', '25h', '1441', '45 apples', '45 min apples', '1:75'])('"%s" is not a length', (text) => {
     expect(lengthFrom(text)).toBe(null)
   })
 

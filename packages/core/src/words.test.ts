@@ -54,6 +54,7 @@ describe('what a message says after a change', () => {
     expect(changed({ start_min: h(14) }, { day: '2027-03-12', start_min: h(15) })).toBe('Gym moved to Fri 12 Mar 15:00')
     expect(changed({ start_min: h(14) }, { day: '2027-03-11', timing: 'anytime' })).toBe('Gym moved to tomorrow')
     expect(changed({ day: null }, { day: TODAY })).toBe('Gym moved to today')
+    expect(changed({}, { day: '2027-03-11', title: 'Swim' })).toBe('Swim moved to tomorrow')
   })
 
   test('only that it moved, when it has another place without a time', () => {

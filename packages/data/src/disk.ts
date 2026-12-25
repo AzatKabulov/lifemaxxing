@@ -53,6 +53,9 @@ const SHAPE = Object.entries(BLANK)
   .map(([table, row]) => `${table}: ${Object.keys(row).join(' ')}`)
   .join('\n')
 
+/** Rows of different tables can have the same id. */
+const keyOf = ({ table, row }: Found) => [table, row.id]
+
 /** The copy in the browser's own database, one for each person. */
 export async function openDisk(userId: string): Promise<Disk> {
   const db = await openDB<Shelves>(`lifemaxxing-${userId}`, 1, {
@@ -102,7 +105,7 @@ export async function openDisk(userId: string): Promise<Disk> {
       const tx = db.transaction(['queue', 'rows', 'facts'], 'readwrite')
       const shelf = tx.objectStore('rows')
       const rows = (await tx.objectStore('facts').get('marks')) ? news : []
-      const putting = rows.map((found) => shelf.put(found, [found.table, found.row.id]))
+      const putting = rows.map((found) => shelf.put(found, keyOf(found)))
       let cursor = await tx.objectStore('queue').openCursor()
       while (cursor && cursor.value.id !== step.id) cursor = await cursor.continue()
       const leaving = cursor?.delete()
@@ -124,7 +127,7 @@ export async function openDisk(userId: string): Promise<Disk> {
       const tx = db.transaction(['rows', 'facts'], 'readwrite')
       const [shelf, notes] = [tx.objectStore('rows'), tx.objectStore('facts')]
       if (what === 'news' && !(await notes.get('marks'))) return tx.done
-      const putting = rows.map((found) => shelf.put(found, [found.table, found.row.id]))
+      const putting = rows.map((found) => shelf.put(found, keyOf(found)))
       const marking = notes.put(marks, 'marks')
       tx.commit()
       await Promise.all([...putting, marking, tx.done])

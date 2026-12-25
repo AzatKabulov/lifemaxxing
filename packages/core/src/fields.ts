@@ -29,7 +29,7 @@ export function clockFrom(rows: Tables, text: string, before: number | null): nu
 /** "45", "45 min", "1h30" or "1:30", in minutes. Null when it isn't a length. */
 export function lengthFrom(text: string): number | null {
   const typed: Typed = { text: tidyText(text) }
-  const [, minutes] = /^(\d{1,4})$/.exec(typed.text) ?? []
+  const [, minutes] = /^(\d+)$/.exec(typed.text) ?? []
   const [, h, m] = /^(\d{1,2}):([0-5]\d)$/.exec(typed.text) ?? []
   const length = minutes ? Number(minutes) : h ? Number(h) * 60 + Number(m) : readLength(typed)
   const isRest = !minutes && !h && typed.text !== ''
