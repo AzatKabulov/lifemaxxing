@@ -1,0 +1,182 @@
+import { expect, type Page } from '@playwright/test'
+import { dayList, field, message, openDay, undo } from './day.ts'
+import { spot } from './hand.ts'
+import { test } from './test.ts'
+import { forgetCopy, onTwin } from './twin.ts'
+
+test.use({ timezoneId: 'UTC' })
+
+async function openMe(page: Page, at = '13:10') {
+  await page.clock.setFixedTime(new Date(`2027-09-10T${at}:00Z`))
+  await page.goto('/me')
+  await name(page).waitFor()
+}
+
+const name = (page: Page) => page.getByRole('textbox', { name: 'Name' })
+const week = (page: Page, day: string) => page.getByRole('radiogroup', { name: 'Your week starts on' }).getByRole('radio', { name: day })
+const clock = (page: Page) => page.getByRole('switch', { name: '24-hour clock' })
+const start = (page: Page) => page.getByRole('textbox', { name: 'A new day starts at' })
+const evening = (page: Page) => page.getByRole('textbox', { name: 'Evening check-in from' })
+const profile = async (page: Page) => (await onTwin(page, 'profiles'))[0]
+const greeting = (page: Page) => page.getByRole('heading', { level: 1 })
+const go = (page: Page, to: string) => page.getByRole('link', { name: to, exact: true }).click()
+
+test('the name is kept when the field is left, and Today greets with it', async ({ page }) => {
+  await openMe(page)
+  await name(page).fill('  Robin   Example ')
+  await expect(message(page)).toBeEmpty()
+  await go(page, 'Today')
+  await expect(greeting(page)).toHaveText('Good afternoon, Robin Example')
+  await expect(message(page)).toContainText('Name changed')
+  await undo(page)
+  await expect(greeting(page)).toHaveText('Good afternoon')
+})
+
+test('Enter keeps the name too, and an empty field takes it away', async ({ page }) => {
+  await openMe(page)
+  await name(page).fill('Robin')
+  await name(page).press('Enter')
+  await expect(message(page)).toContainText('Name changed')
+  await expect.poll(() => profile(page)).toMatchObject({ name: 'Robin' })
+  await name(page).fill('')
+  await name(page).blur()
+  await expect.poll(() => profile(page)).toMatchObject({ name: '' })
+  await go(page, 'Today')
+  await expect(greeting(page)).toHaveText('Good afternoon')
+})
+
+test('a very long name breaks nothing', async ({ page }) => {
+  await openMe(page)
+  await name(page).fill('W'.repeat(120))
+  await expect(name(page)).toHaveValue('W'.repeat(80))
+  await go(page, 'Today')
+  await expect(greeting(page)).toContainText('WWW')
+  for (const width of [1920, 1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    const wide = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth)
+    expect(wide, `at ${width}`).toBe(0)
+    const box = (await greeting(page).boundingBox())!
+    expect(box.x + box.width, `at ${width}`).toBeLessThanOrEqual(width)
+  }
+})
+
+test('the week starts on the picked day', async ({ page }) => {
+  await openMe(page)
+  await expect(week(page, 'Monday')).toBeChecked()
+  await week(page, 'Sunday').click()
+  await expect(message(page)).toContainText('Your week starts on Sunday now')
+  await go(page, 'Today')
+  const days = page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio')
+  await expect(days.first()).toHaveAccessibleName(/^Sunday, 5/)
+  await undo(page)
+  await expect(days.first()).toHaveAccessibleName(/^Monday, 6/)
+})
+
+test('times are written with the picked clock everywhere', async ({ page }) => {
+  await openMe(page)
+  await expect(evening(page)).toHaveValue('21:00')
+  await clock(page).click()
+  await expect(message(page)).toContainText('Six in the evening is 6:00 pm now')
+  await expect(evening(page)).toHaveValue('9:00 pm')
+  await go(page, 'Today')
+  await expect.poll(async () => (await dayList(page)).Afternoon?.[0]).toContain('2:00 pm Gym')
+})
+
+test('a day starts later: a log stays on its day, and before that time it is still yesterday', async ({ page }) => {
+  await openMe(page, '05:10')
+  const logs = await onTwin(page, 'logs')
+  await go(page, 'Today')
+  await expect(greeting(page)).toHaveText('Good morning')
+  const today = page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Friday, 10/ })
+  await expect(today).toBeChecked()
+  await go(page, 'Me')
+  await start(page).fill('6')
+  await start(page).press('Enter')
+  await expect(message(page)).toContainText('A new day starts at 06:00 now')
+  await expect.poll(() => profile(page)).toMatchObject({ day_start: 360 })
+  await go(page, 'Today')
+  await expect(page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Thursday, 9/ })).toBeChecked()
+  expect(await onTwin(page, 'logs')).toEqual(logs)
+})
+
+test('an early flight stays on the same morning', async ({ page }) => {
+  await openDay(page)
+  await field(page).fill('flight tomorrow 4:30')
+  await page.keyboard.press('Enter')
+  await go(page, 'Me')
+  await start(page).fill('5:00')
+  await expect(message(page)).toContainText('A new day starts at 05:00 now')
+  const flight = async () => (await onTwin(page, 'items')).find((item) => 'title' in item && item.title === 'Flight')
+  await expect.poll(flight).toMatchObject({ day: '2027-09-10', start_min: 270 })
+  await undo(page)
+  await expect.poll(flight).toMatchObject({ day: '2027-09-11', start_min: 270 })
+  await expect(start(page)).toHaveValue('04:00')
+})
+
+test('holding "+" is one change with one Undo', async ({ page }) => {
+  await openMe(page)
+  const later = page.getByRole('button', { name: 'Evening check-in from, later' })
+  await page.mouse.move(...(await spot(later)))
+  await page.mouse.down()
+  await expect(evening(page)).toHaveValue('22:00')
+  await expect(message(page)).toBeEmpty()
+  await page.mouse.up()
+  await expect(message(page)).toContainText(/Evening check-in from 22:\d\d on/)
+  await undo(page)
+  await expect(evening(page)).toHaveValue('21:00')
+  await expect.poll(() => profile(page)).toMatchObject({ evening_at: 1260 })
+})
+
+test('a time that makes no sense is not kept, also not its first half', async ({ page }) => {
+  await openMe(page)
+  await start(page).click()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('13:00', { delay: 30 })
+  await page.waitForTimeout(900)
+  await start(page).blur()
+  await expect(page.getByText('A day starts between midnight and noon.')).toBeVisible()
+  await expect(message(page)).toBeEmpty()
+  await evening(page).fill('9')
+  await evening(page).blur()
+  await expect(page.getByText('The evening comes after noon.')).toBeVisible()
+  expect(await profile(page)).toMatchObject({ day_start: 240, evening_at: 1260 })
+  // Midnight and noon are the ends.
+  await start(page).fill('0:00')
+  await page.getByRole('button', { name: 'A new day starts at, earlier' }).click()
+  await expect(start(page)).toHaveValue('00:00')
+})
+
+test('everything is still there after the local copy was deleted', async ({ page }) => {
+  await openMe(page)
+  await name(page).fill('Robin')
+  await week(page, 'Saturday').click()
+  await start(page).fill('5:30')
+  await evening(page).fill('20:15')
+  await page.keyboard.press('Enter')
+  await expect(message(page)).toContainText('Evening check-in from 20:15 on')
+  await clock(page).click()
+  await page.getByRole('switch', { name: 'Sounds' }).click()
+  await page.getByRole('switch', { name: 'Less motion' }).click()
+  const all = { name: 'Robin', week_start: 6, day_start: 330, evening_at: 1215, clock_24h: false, sound: false, less_motion: true }
+  await expect.poll(() => profile(page)).toMatchObject(all)
+  await forgetCopy(page)
+  await page.reload()
+  await expect(name(page)).toHaveValue('Robin')
+  await expect(week(page, 'Saturday')).toBeChecked()
+  await expect(start(page)).toHaveValue('5:30 am')
+  await expect(evening(page)).toHaveValue('8:15 pm')
+  await expect(clock(page)).not.toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Less motion' })).toBeChecked()
+})
+
+test('what was typed is kept when the page is loaded again right away', async ({ page }) => {
+  await openMe(page)
+  await name(page).fill('Robin')
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await page.reload()
+  await expect(name(page)).toHaveValue('Robin')
+})
