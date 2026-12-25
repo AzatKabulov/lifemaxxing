@@ -106,7 +106,7 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
     end.current()
     const { pointerId, pointerType, timeStamp } = press
     const pressed = press.target as Element
-    const isKnob = pressed.closest('[role="checkbox"]') !== null
+    const isKnob = pressed.closest('[role="checkbox"], [role="switch"], [role="radio"]') !== null
     const from = { x: press.clientX, y: press.clientY }
     const ears = new AbortController()
     let at = from
@@ -186,7 +186,7 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
       if (isHolding.current) return follow()
       // When a finger moves, the browser scrolls the page and cancels the pointer.
       if (pointerType === 'touch') return
-      // The check never counts as pressed for long: holding it a little is still a click.
+      // A check or a switch never counts as pressed for long: holding it a little is still a click.
       if (isDrag(Math.hypot(at.x - from.x, at.y - from.y), isKnob ? 0 : event.timeStamp - timeStamp)) lift()
     })
     hear('pointerup', (event) => {
