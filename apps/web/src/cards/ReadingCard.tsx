@@ -49,7 +49,7 @@ export function ReadingCard({ world, day, today }: CardProps) {
     >
       <NotYet isAhead={day > today} className="reading">
         <div ref={number}>
-          <Counter label="pages" value={pages} onStep={(change) => move((before) => (before ?? 0) + change, true)} onRest={rest}>
+          <Counter label="pages" write={pagesWords} value={pages} onStep={(change) => move((before) => (before ?? 0) + change, true)} onRest={rest}>
             {goal ? `of ${pagesWords(goal)}` : 'pages'}
           </Counter>
         </div>

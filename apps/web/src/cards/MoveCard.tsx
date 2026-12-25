@@ -36,7 +36,7 @@ const STEP = 500
 const MOST_STEPS = 200_000
 /** The dots of a number: how big they may get, and how wide all of them together. (rem) */
 const BIG = 0.75
-const WIDEST = 15
+const WIDEST = 12
 
 const readSteps = (text: string) => {
   const steps = numberFrom(text)
@@ -127,7 +127,8 @@ export function MoveCard({ world, day, today }: CardProps) {
             <button key={word} type="button" className="pill" data-done={isDone ? '' : undefined} onClick={(event) => tap(word, event.currentTarget)}>
               {isDone ? <Check className="size-4" /> : <Plus className="size-4" />}
               {word}
-              {isDone ? <span className="sr-only">done</span> : length !== null && <small>{lengthWords(length)}</small>}
+              {length !== null && <small>{lengthWords(length)}</small>}
+              {isDone && <span className="sr-only">done</span>}
             </button>
           ))}
         </div>

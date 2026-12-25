@@ -16,6 +16,7 @@
 }
 
 .moving {
+  container-type: inline-size;
   display: grid;
   gap: 1.25rem;
   margin-top: 1.25rem;
@@ -37,10 +38,19 @@
 .steps > :last-child {
   flex: 0 1 12rem;
 }
+/* All equally wide, so a tap never moves the next one away under the hand. */
 .moves {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.55rem;
+}
+@container (min-width: 40rem) {
+  .moves {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.moves .pill {
+  justify-content: center;
 }
 .moves small {
   font-size: 0.9375rem;
