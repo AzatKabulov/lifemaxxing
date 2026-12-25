@@ -51,7 +51,8 @@ pnpm workspaces. No extra build orchestrator until there is a need.
 | UI | react 19.3, vite 8.4, typescript 7.1 (strict) |
 | Style | tailwindcss 4.3 with CSS variables for the 7 colors |
 | Movement | motion 15, canvas for water and sparkles |
-| Pages and data | @tanstack/react-router 1.172, @tanstack/react-query 5.108 |
+| Pages | @tanstack/react-router 1.172 |
+| Rows and saving | our own small store in `packages/data`, with idb 8 for the copy in the browser. No React Query: the rows have to be there without a connection and after a reload, and two systems for the same rows would sooner or later disagree |
 | Backend | @supabase/supabase-js 2.121 |
 | Shapes of data | zod 4.6 |
 | Notes editor | @tiptap/react 3.35 |
