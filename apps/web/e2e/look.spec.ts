@@ -107,6 +107,20 @@ test('the picked pill is round from the first paint', async ({ page }) => {
   expect(await brightness(corner)).toBeLessThan(140)
 })
 
+test('the white shape slides all the way, also when the browser tells the size in between', async ({ page }) => {
+  await openIn(page, 'phthalo', '/parts')
+  const slide = await page.getByRole('radio', { name: 'Deep 50/10' }).evaluate(async (pill: HTMLElement) => {
+    pill.click()
+    await Promise.resolve()
+    const [move] = pill.parentElement!.querySelector(':scope > .picked')!.getAnimations()
+    move!.pause()
+    // Sizes are told right before a picture is drawn. A slide that was cut off is idle then.
+    for (let picture = 0; picture < 3; picture += 1) await new Promise(requestAnimationFrame)
+    return move!.playState
+  })
+  expect(slide).toBe('paused')
+})
+
 test('"less motion" fades instead of moving, by the switch or by the laptop', async ({ page }) => {
   const travels = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--travel').trim())
   await page.goto('/me')
