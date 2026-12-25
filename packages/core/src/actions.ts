@@ -9,14 +9,15 @@ import { addDays, MINUTES_PER_DAY, momentOf, type Day } from './time.ts'
 // An action for something that is gone gives no changes.
 
 const NOON = 12 * 60
-const LONGEST = { title: 300, message: 2000, stack: 8000, place: 300, version: 60 }
+const LONGEST = { title: 300, note: 20_000, message: 2000, stack: 8000, place: 300, version: 60 }
 const BIGGEST_VALUE = 1_000_000
 
 /** When something happens that is written down now: right now for today, else at its planned time, or at noon. */
 const momentOn = (world: World, day: Day, minutes: number | null): string =>
   (day === todayOf(world) ? world.now : momentOf(day, minutes ?? NOON, world.timezone, dayStartOf(world.rows))).toISOString()
 
-const cut = (text: string, most: number) => text.slice(0, most).toWellFormed()
+/** A text the way the database takes it: not too long, and without the one character that it can't keep. */
+const cut = (text: string, most: number) => text.replaceAll('\u0000', '').slice(0, most).toWellFormed()
 const oneLine = (text: string) => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), LONGEST.title)
 
 // ---------------------------------------------------------------------------
@@ -33,6 +34,9 @@ function lastPlace(rows: Tables, day: Day | null): number {
   for (const item of rows.items.values()) if (item.day === day && !item.deleted_at) last = Math.max(last, item.sort)
   return last + 1
 }
+
+/** The minute that a clock shows, whatever the number is: 25:00 is 01:00. */
+const onClock = (minutes: number): number => ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
 
 const NO_TIME = { timing: 'anytime', start_min: null, window_from: null, window_to: null } as const
 
@@ -58,9 +62,16 @@ function timeOf(world: World, old: Item | null, fields: Partial<Item>): Pick<Ite
 /** Everything that is given for an item, in a form the database takes. */
 function tidy(world: World, old: Item | null, fields: Partial<Item>): Partial<Item> {
   const next = { ...fields }
+  for (const name of ['amount', 'length_min', 'start_min', 'window_from', 'window_to'] as const) {
+    if (typeof next[name] === 'number' && !Number.isFinite(next[name])) next[name] = null
+  }
+  for (const name of ['start_min', 'window_from', 'window_to'] as const) {
+    if (typeof next[name] === 'number') next[name] = onClock(next[name])
+  }
+  if (typeof next.amount === 'number') next.amount = next.amount > 0 ? Math.min(next.amount, BIGGEST_VALUE) : null
+  if (next.note !== undefined) next.note = cut(next.note, LONGEST.note)
   if (next.title !== undefined) next.title = oneLine(next.title) || (old?.title ?? '')
   if (typeof next.length_min === 'number') next.length_min = Math.min(MINUTES_PER_DAY, Math.max(1, Math.round(next.length_min)))
-  if (typeof next.start_min === 'number') next.start_min = Math.round(next.start_min + MINUTES_PER_DAY) % MINUTES_PER_DAY
   const day = next.day === undefined ? (old?.day ?? null) : next.day
   if (next.sort === undefined && (!old || day !== old.day)) next.sort = lastPlace(world.rows, day)
   return { ...next, ...timeOf(world, old, next) }

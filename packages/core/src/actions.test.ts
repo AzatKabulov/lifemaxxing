@@ -60,6 +60,23 @@ describe('adding an item', () => {
     })
   })
 
+  test.each<[string, ItemFields, Partial<Item>]>([
+    ['below zero', { amount: -5 }, { amount: null }],
+    ['nothing', { amount: 0 }, { amount: null }],
+    ['not a number', { amount: Number.NaN, length_min: Number.NaN, start_min: Number.NaN }, { amount: null, length_min: null, start_min: null }],
+    ['far too much', { amount: 5_000_000 }, { amount: 1_000_000 }],
+    ['days ago', { start_min: -5000 }, { start_min: 760 }],
+    ['past midnight', { timing: 'flexible', window_from: h(20), window_to: h(25) }, { window_from: h(20), window_to: h(1) }],
+    ['half a minute', { timing: 'flexible', window_from: h(9) + 0.4, window_to: h(12) - 0.4 }, { window_from: h(9), window_to: h(12) }],
+  ])('never gets a number that the database refuses: %s', (_, fields, wanted) => {
+    expect(only(withItem(fields))).toMatchObject(wanted)
+  })
+
+  test('takes a note of any kind, but not without an end', () => {
+    expect(only(withItem({ note: 'One\n\n  Two\u0000' })).note).toBe('One\n\n  Two')
+    expect(only(withItem({ note: 'x'.repeat(30_000) })).note).toHaveLength(20_000)
+  })
+
   test('goes to the end of its day', () => {
     let world = startedWorld()
     for (const title of ['One', 'Two']) world = after(world, addItem(world, { title, day: TODAY }))
@@ -370,4 +387,6 @@ test('an error is noted, and cut to what the database takes', () => {
   expect(error).toMatchObject({ at: '2027-03-10T09:00:00.000Z', version: '1' })
   expect([error?.message.length, error?.stack.length, error?.place.length]).toEqual([2000, 8000, 300])
   expect([...after(world, noteError(world, { ...note, message: '' })).rows.client_errors.values()][0]?.message).toBe('Unknown')
+  // A database can't keep this character in a text.
+  expect([...after(world, noteError(world, { ...note, message: 'Bad \u0000 file' })).rows.client_errors.values()][0]?.message).toBe('Bad  file')
 })
