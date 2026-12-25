@@ -175,6 +175,18 @@ test('on its way back it can be caught again, and a click does not stop it there
   await page.mouse.up()
   await expect(message(page)).toContainText('Buy milk done')
 
+test('when its page is left while a card is held, letting go does nothing any more', async ({ page }) => {
+  await openStill(page)
+  await pull(page, 160)
+  await page.getByRole('link', { name: 'Me', exact: true }).press('Enter')
+  await expect(quick(page)).toHaveCount(0)
+  await page.mouse.up()
+  await page.waitForTimeout(100)
+  await expect(message(page)).toBeEmpty()
+  await page.goBack()
+  await expect(cards(page)).toHaveText(ALL)
+})
+
 test('the right button of the mouse pulls nothing', async ({ page }) => {
   await openStill(page)
   const [x, y] = await spot(top(page))
