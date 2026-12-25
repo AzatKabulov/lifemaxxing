@@ -150,17 +150,14 @@ export function startWater(canvas: HTMLCanvasElement): Basin {
   })
   eye.observe(canvas)
 
-  // As many dots as the screen really has, so it is sharp on every one, also when the window or the zoom changes.
+  // As many dots as the screen really has, so it is sharp on every one.
   const size = new ResizeObserver(([entry]) => {
-    const { inlineSize, blockSize } = entry!.devicePixelContentBoxSize?.[0] ?? {
-      inlineSize: Math.round(entry!.contentRect.width * devicePixelRatio),
-      blockSize: Math.round(entry!.contentRect.height * devicePixelRatio),
-    }
-    canvas.width = inlineSize
-    canvas.height = blockSize
+    canvas.width = Math.round(entry!.contentRect.width * devicePixelRatio)
+    canvas.height = Math.round(entry!.contentRect.height * devicePixelRatio)
     draw()
   })
   try {
+    // This one also hears when the window goes to another screen, or when the page is zoomed.
     size.observe(canvas, { box: 'device-pixel-content-box' })
   } catch {
     size.observe(canvas)
