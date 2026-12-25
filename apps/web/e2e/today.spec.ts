@@ -246,6 +246,8 @@ test('a suggestion is added with one click and taken back with the next, and the
   await suggestion(page, 'Walk').click()
   await suggestion(page, 'Cook dinner').click()
   await expect(suggestion(page, 'Walk')).toHaveAttribute('aria-pressed', 'true')
+  // As long as the mouse is on them they wait.
+  await page.waitForTimeout(600)
   expect(await places()).toEqual(before)
   expect(await dayList(page)).toMatchObject({
     Anytime: ['any Read 20 pages', 'any Walk, 30 min'],
@@ -256,6 +258,11 @@ test('a suggestion is added with one click and taken back with the next, and the
   await expect(suggestion(page, 'Walk')).toHaveAttribute('aria-pressed', 'false')
   expect(await dayList(page)).toMatchObject({ Anytime: ['any Read 20 pages'] })
   expect(await places()).toEqual(before)
+
+  await suggestion(page, 'Meditate').click()
+  await page.keyboard.press('Control+z')
+  await expect(message(page)).toContainText('Undone: Meditate added')
+  await expect(suggestion(page, 'Meditate')).toHaveAttribute('aria-pressed', 'false')
 
   await nextUp(page).hover()
   await expect(suggestion(page, 'Cook dinner')).toHaveCount(0)
