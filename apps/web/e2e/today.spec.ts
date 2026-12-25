@@ -380,6 +380,20 @@ test('leaving with an open sheet keeps what was changed', async ({ page }) => {
   await expect.poll(() => item(page, 'Gym')).toMatchObject({ length_min: 90 })
 })
 
+test('a line that another tab takes away closes its sheet for good', async ({ page, context }) => {
+  await openDay(page)
+  await words(page, 'Gym').click()
+  await expect(sheet(page)).toBeVisible()
+  const other = await context.newPage()
+  await openDay(other)
+  await words(other, 'Gym').click()
+  await sheet(other).getByRole('button', { name: 'Remove' }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await undo(other)
+  await expect(check(page, 'Gym')).toBeVisible()
+  await expect(sheet(page)).toHaveCount(0)
+})
+
 test('a time that is not clear is said in the sheet, and never saved', async ({ page }) => {
   await openDay(page)
   await words(page, 'Call Mum').click()
