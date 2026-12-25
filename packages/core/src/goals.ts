@@ -27,9 +27,11 @@ export const setGoal: Action<NewGoal> = (world, { metric, value, value_to = null
   const now = targetOn(world.rows, metric, day)
   if (now?.from_day === day) return set('metric_targets', now, goal)
   if (now?.value === goal.value && now.value_to === goal.value_to) return []
-  // Undo can't hide a goal, it can only bring back its old values. So the new row begins with them.
-  const old = now ? { value: now.value, value_to: now.value_to } : goal
+  // Undo can't hide a goal, it can only bring back its old values. So the new row begins with them, and 0 is no goal.
+  const old = { value: now?.value ?? 0, value_to: now?.value_to ?? null }
   const id = fixedId(world.userId, `target:${metric}:${day}`)
+  const left = world.rows.metric_targets.get(id)
+  if (left) return set('metric_targets', left, goal)
   const first = add(world, 'metric_targets', { id, metric_id, from_day: day, ...old }) as Extract<Change, { op: 'add'; table: 'metric_targets' }>
   return [first, ...set<'metric_targets'>('metric_targets', first.row, goal)]
 }

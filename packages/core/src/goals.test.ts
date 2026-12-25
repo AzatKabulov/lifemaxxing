@@ -56,6 +56,17 @@ describe('a new goal', () => {
     expect(goals(after(world, setGoal(world, { metric: 'calm_min', value: 10 })), 'calm_min')).toEqual([undefined, 10, 10])
   })
 
+  test('that was the first one is gone after Undo, and can come again', () => {
+    const world = startedWorld()
+    const { next, back } = step(world, setGoal(world, { metric: 'calm_min', value: 10 }))
+    expect(goals(next, 'calm_min')).toEqual([undefined, 10, 10])
+    expect(goals(back, 'calm_min')).toEqual([undefined, undefined, undefined])
+    const again = step(back, setGoal(back, { metric: 'calm_min', value: 15 }))
+    expect(goals(again.next, 'calm_min')).toEqual([undefined, 15, 15])
+    expect(goals(again.back, 'calm_min')).toEqual([undefined, undefined, undefined])
+    expect(again.next.rows.metric_targets.size).toBe(next.rows.metric_targets.size)
+  })
+
   test('that says the same, or nothing sensible, changes nothing', () => {
     const world = startedWorld()
     for (const value of [1500, 0, -5, Number.NaN, 9_999_999]) expect(setGoal(world, { metric: 'water_ml', value })).toEqual([])
