@@ -110,6 +110,22 @@ test('it keeps the speed of the hand at first, and then lands exactly on its pla
   const [place, last] = [(await line(page, 'Gym').boundingBox())!, seen.at(-1)!]
   expect(Math.hypot(last.x - place.x, last.y - place.y)).toBeLessThan(2)
 })
+
+test('the next line can be picked up while the last one is still flying', async ({ page }) => {
+  await openStill(page)
+  await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Read 20 pages'), 0.4, 0.2))
+  await page.mouse.up()
+  await carry(page, await spot(line(page, 'Evening close'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
+  // The first one has landed long ago, and the second one is still held.
+  await page.waitForTimeout(600)
+  await expect(page.locator('.in-hand')).toContainText('Evening close')
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Evening close moved to')
+  expect(await dayList(page)).toEqual({
+    Anytime: ['any Call Mum, 20 min', 'any Read 20 pages'],
+    Afternoon: ['13:55 Evening close, fixed, 5 min', '14:00 Gym, flexible, 12:00 to 18:00'],
+  })
+})
 })
 
 test('Esc takes it back, and letting go is then no click', async ({ page }) => {
