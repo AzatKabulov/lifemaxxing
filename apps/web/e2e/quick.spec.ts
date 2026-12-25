@@ -334,3 +334,19 @@ test('a card that another tab takes away while it is held never takes the next o
   await expect(cards(page)).toHaveText(REST)
   await expect(message(page)).toBeEmpty()
 })
+
+test('with less motion the card still follows the hand, but it never tilts and only fades', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openStill(page)
+  const [x] = await spot(top(page))
+  const { height } = (await top(page).boundingBox())!
+  await pull(page, 160)
+  await isAt(page, x + 160)
+  expect((await top(page).boundingBox())!.height).toBeCloseTo(height, 0)
+  await page.waitForTimeout(120)
+  await watch(page, 'Buy milk')
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Buy milk done')
+  await expect(quick(page).locator('[data-gone]')).toHaveCount(0)
+  for (const middle of await watched(page)) expect(middle).toBeCloseTo(x + 160, -1)
+})
