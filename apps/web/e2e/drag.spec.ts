@@ -72,3 +72,16 @@ test('it goes onto another day, which lights up', async ({ page }) => {
   await saturday.click()
   await expect.poll(() => dayList(page)).toEqual({ Afternoon: ['16:30 Call Mum, fixed, 20 min'] })
 })
+
+test('Esc takes it back, and letting go is then no click', async ({ page }) => {
+  await openStill(page)
+  await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Read 20 pages'), 0.4, 0.2))
+  await expect.poll(async () => (await dayList(page)).Anytime).toHaveLength(2)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  expect(await dayList(page)).toEqual(FRIDAY)
+  await page.mouse.up()
+  await expect(message(page)).toBeEmpty()
+  await expect(sheet(page)).toHaveCount(0)
+  expect(await dayList(page)).toEqual(FRIDAY)
+})
