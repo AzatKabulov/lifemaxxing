@@ -1,5 +1,5 @@
 import { rootRouteId, useRouter, useRouterState } from '@tanstack/react-router'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, PresenceContext } from 'motion/react'
 import { Suspense, useEffect, useRef, type ComponentType } from 'react'
 import { prepareSound } from '../look/sounds.ts'
 import { startTilt } from '../look/tilt.ts'
@@ -33,11 +33,14 @@ function Page({ page: Content }: { page: ComponentType }) {
 
   return (
     <motion.main ref={main} className="page" tabIndex={-1} data-building="" exit={{ opacity: 0, transition: LEAVE }}>
-      <Problem>
-        <Suspense>
-          <Content />
-        </Suspense>
-      </Problem>
+      {/* Only the page itself leaves. Moving parts inside it would hold it back, and one that comes late would do so forever. */}
+      <PresenceContext value={null}>
+        <Problem>
+          <Suspense>
+            <Content />
+          </Suspense>
+        </Problem>
+      </PresenceContext>
     </motion.main>
   )
 }

@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLessMotion } from '../look/look.ts'
 import { FADE, SPRING } from '../look/timing.ts'
@@ -72,7 +72,8 @@ function Panel({ side, title, onClose, children, actions }: PanelProps) {
     }
   }, [present, before])
 
-  useEffect(() => {
+  // Also before the first paint, so Esc works from the first moment.
+  useLayoutEffect(() => {
     if (!present) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || layers.at(-1) !== root.current) return
