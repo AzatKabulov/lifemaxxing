@@ -2,6 +2,9 @@ import type { CardKey, Day, World } from '@lifemaxxing/core'
 import type { FC } from 'react'
 import { QuickTasks } from '../day/QuickTasks.tsx'
 import { FoodCard } from './FoodCard.tsx'
+import { MoveCard } from './MoveCard.tsx'
+import { ReadingCard } from './ReadingCard.tsx'
+import { SleepCard } from './SleepCard.tsx'
 
 export interface CardProps {
   world: World
@@ -14,4 +17,7 @@ export interface CardProps {
 export const CARD_VIEWS: Partial<Record<CardKey, FC<CardProps>>> = {
   quick_tasks: QuickTasks,
   food: FoodCard,
+  sleep: SleepCard,
+  move: MoveCard,
+  reading: ReadingCard,
 }
