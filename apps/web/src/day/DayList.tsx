@@ -105,7 +105,7 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
   const open = lines.filter((item) => !isFolded(item))
   const done = lines.filter(isFolded)
 
-  const box = useSteady<HTMLDivElement>(lines.length)
+  const box = useSteady<HTMLDivElement>(lines.length, held?.leaves === 'no')
   const walk = useWalk(box, open.map(({ id }) => id), showsDone ? done.map(({ id }) => id) : [])
 
   const onKeyDown = (event: KeyboardEvent) => {
