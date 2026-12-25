@@ -258,6 +258,15 @@ test('a line that is done stays where it is', async ({ page }) => {
   await expect(message(page)).toBeEmpty()
 })
 
+test('a line that was just ticked can not be picked up any more', async ({ page }) => {
+  await openStill(page)
+  const [from, to] = [await spot(line(page, 'Gym'), 0.4), await spot(line(page, 'Call Mum'), 0.4)]
+  await check(page, 'Gym').click()
+  await carry(page, from, to)
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(message(page)).toBeEmpty()
+})
 test('a line that is removed while it is held is gone when it is let go', async ({ page }) => {
   await openStill(page)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
