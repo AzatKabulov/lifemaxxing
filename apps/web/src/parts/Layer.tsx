@@ -93,7 +93,8 @@ function Panel({ side, title, onClose, children, actions }: PanelProps) {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={FADE}
-        onClick={onClose}
+        // The second click of a double click belongs to the one that has opened it.
+        onClick={({ detail }) => detail < 2 && onClose()}
       />
       <motion.div
         ref={panel}
