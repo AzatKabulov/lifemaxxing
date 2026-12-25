@@ -299,6 +299,9 @@ textarea.field {
 .line[data-timed] {
   grid-template-columns: 3.9rem 1fr auto;
 }
+.line[data-beside] {
+  grid-template-columns: 1fr auto auto;
+}
 .line time {
   font-size: 1.125rem;
   color: rgb(255 255 255 / 0.8);

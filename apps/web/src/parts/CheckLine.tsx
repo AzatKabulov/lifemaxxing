@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TICK_WAIT } from '../look/timing.ts'
-import { pop } from '../look/effects.ts'
+import { burst, pop } from '../look/effects.ts'
 import { play } from '../look/sounds.ts'
 
 const Tick = () => (
@@ -22,12 +22,17 @@ export interface CheckLineProps {
   time?: ReactNode
   note?: ReactNode
   icon?: ReactNode
+  /** Stands in front of the circle, like a time or how many days in a row. */
+  aside?: ReactNode
+  /** What a tick looks like: light and "+1", or rays around the circle. */
+  cheer?: 'light' | 'rays'
   /** For lists that are walked through with the arrow keys: only one line can be reached with Tab. */
   tabIndex?: 0 | -1
 }
 
 /** A line to tick. Light runs across it, and "+1" floats up from its circle. */
-export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tabIndex }: CheckLineProps) {
+export function CheckLine(props: CheckLineProps) {
+  const { title, done, onToggle, onOpen, time, note, icon, aside, cheer = 'light', tabIndex } = props
   const [shown, setShown] = useState({ done, ticks: 0 })
   if (shown.done !== done) setShown({ done, ticks: shown.ticks + (done ? 1 : 0) })
   const line = useRef<HTMLDivElement>(null)
@@ -37,7 +42,9 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tab
     if (onToggle(!done) === false || done) return
     play('tick')
     const circle = line.current?.querySelector('.check-circle')
-    if (circle) pop(circle, '+1')
+    if (!circle) return
+    if (cheer === 'rays') burst(circle)
+    else pop(circle, '+1')
   }
 
   const words = (
@@ -48,11 +55,17 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tab
     </>
   )
   const timed = time === undefined ? undefined : ''
+  const beside = aside === undefined ? undefined : ''
   const clock = time !== undefined && <time id={`${about}-time`}>{time}</time>
+  const besideIt = aside !== undefined && (
+    <span id={`${about}-aside`} className="line-aside">
+      {aside}
+    </span>
+  )
 
   return (
     <div ref={line} className="line-box" data-done={done ? '' : undefined}>
-      {done && shown.ticks > 0 && (
+      {done && shown.ticks > 0 && cheer === 'light' && (
         <span key={shown.ticks} aria-hidden="true">
           <span className="line-sweep">
             <i />
@@ -61,18 +74,19 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tab
         </span>
       )}
       {onOpen ? (
-        <div className="line" data-timed={timed}>
+        <div className="line" data-timed={timed} data-beside={beside}>
           {clock}
           <button type="button" className="line-words cursor-pointer" tabIndex={tabIndex === undefined ? undefined : -1} onClick={onOpen}>
             {words}
           </button>
+          {besideIt}
           <button
             type="button"
             role="checkbox"
             className="check"
             aria-checked={done}
             aria-label={title}
-            aria-describedby={`${about}-time ${about}-note`}
+            aria-describedby={`${about}-time ${about}-note ${about}-aside`}
             tabIndex={tabIndex}
             onClick={toggle}
           >
@@ -80,9 +94,10 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tab
           </button>
         </div>
       ) : (
-        <button type="button" role="checkbox" className="line line-all" data-timed={timed} aria-checked={done} onClick={toggle}>
+        <button type="button" role="checkbox" className="line line-all" data-timed={timed} data-beside={beside} aria-checked={done} onClick={toggle}>
           {clock}
           <span className="line-words">{words}</span>
+          {besideIt}
           <Tick />
         </button>
       )}
