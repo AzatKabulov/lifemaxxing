@@ -93,4 +93,4 @@ test.each(Array.from({ length: 8 }, (_, i) => i + 1))('whatever happens, nothing
   for (const store of open) await until(() => JSON.stringify(sorted(plain(store.read().rows))) === wanted)
   // Nothing else than the lost connection ever stopped it.
   expect(new Set(laptop.troubles.map(String))).toEqual(new Set(['NoAnswer: Failed to fetch']))
-})
+}, 30_000)

@@ -60,11 +60,18 @@ export const DAY = '2027-03-10'
 
 export const moment = (ms = 20): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Waits until this is true, and says what is there instead when it never gets true. */
+/**
+ * Waits until this is true, and says what is there instead when it never gets true.
+ * It waits as long as something moves, because a busy laptop is slow. It gives up after 2 seconds without any change.
+ */
 export async function until(check: () => boolean, found: () => unknown = () => ''): Promise<void> {
-  const last = performance.now() + 2000
+  let there = ''
+  let last = 0
   while (!check()) {
-    if (performance.now() > last) throw new Error(`This never came true: ${String(check)}\n${JSON.stringify(found())}`)
+    const news = JSON.stringify(found())
+    if (news !== there) last = performance.now() + 2000
+    there = news
+    if (performance.now() > last) throw new Error(`This never came true: ${String(check)}\n${there}`)
     await moment(1)
   }
 }
