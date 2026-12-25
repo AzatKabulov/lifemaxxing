@@ -355,9 +355,14 @@ test('two years of days are looked through quickly', () => {
     for (let i = 0; i < 10; i++) changes.push(add(start, 'items', { title: 'Line', day, status: 'done' }))
     changes.push(add(start, 'days', { day, facts: { v: 1, stamp: 'old' }, sealed_at: '2027-01-01T00:00:00.000Z' }))
   }
-  // A click makes a new table of logs, so everything about them is worked out anew.
-  const world = log(after(start, changes), { metric: 'water_ml', value: 250 })
-  const before = Date.now()
-  expect(daysToSeal(world)).toHaveLength(730)
-  expect(Date.now() - before).toBeLessThan(250)
+  let world = after(start, changes)
+  const look = () => {
+    // A click makes a new table of logs, so everything about them is worked out anew.
+    world = log(world, { metric: 'water_ml', value: 250 })
+    const before = Date.now()
+    expect(daysToSeal(world)).toHaveLength(730)
+    return Date.now() - before
+  }
+  // The best of a few, because a busy laptop is slow at times.
+  expect(Math.min(...Array.from({ length: 5 }, look))).toBeLessThan(150)
 })
