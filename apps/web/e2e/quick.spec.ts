@@ -173,6 +173,17 @@ test('on its way back it can be caught again, and a click does not stop it there
   await page.waitForTimeout(120)
   await page.mouse.up()
   await expect(message(page)).toContainText('Buy milk done')
+
+test('the right button of the mouse pulls nothing', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(top(page))
+  await page.mouse.move(x, y)
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.move(x + 160, y, { steps: 6 })
+  await page.waitForTimeout(100)
+  expect((await spot(top(page)))[0]).toBeCloseTo(x, 0)
+  await page.mouse.up({ button: 'right' })
+  await expect(cards(page)).toHaveText(ALL)
 })
 
 test('a quick flick is enough, and the card flies on with that speed', async ({ page }) => {
