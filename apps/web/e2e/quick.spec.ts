@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { message, openDay, undo } from './day.ts'
+import { dayList, message, openDay, undo } from './day.ts'
+import { spot } from './hand.ts'
 import { still } from './still.ts'
 
 test.use({ timezoneId: 'UTC' })
@@ -41,4 +42,27 @@ test('done goes into the day, later comes back tomorrow, and Undo brings both ba
   await page.clock.setFixedTime(new Date('2027-09-11T09:00:00Z'))
   await page.reload()
   await expect(cards(page)).toHaveText(REST)
+})
+
+test('a finished one goes straight into Done, and nothing on the page moves', async ({ page }) => {
+  await openStill(page)
+  const [, y] = await spot(done(page))
+  const places = page.evaluate(
+    () =>
+      new Promise<number[]>((then) => {
+        const seen = new Set<number>()
+        const until = performance.now() + 900
+        const look = () => {
+          const { top, height } = document.querySelector('.quick-row > :last-child')!.getBoundingClientRect()
+          seen.add(Math.round(top + height / 2))
+          if (performance.now() < until) requestAnimationFrame(look)
+          else then([...seen])
+        }
+        look()
+      }),
+  )
+  for (let i = 0; i < 3; i += 1) await page.mouse.click(...(await spot(done(page))))
+  await expect(page.getByRole('button', { name: 'Done (6)' })).toBeVisible()
+  expect((await dayList(page)).Anytime).toEqual(['any Read 20 pages'])
+  expect(await places).toEqual([Math.round(y)])
 })
