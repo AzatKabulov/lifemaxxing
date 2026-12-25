@@ -420,3 +420,133 @@
     gap: 0.6rem;
   }
 }
+
+/* Quick tasks --------------------------------------------------------------- */
+.cards-today > .quick {
+  grid-column: 1 / -1;
+}
+.quick {
+  container-type: inline-size;
+}
+.quick-head,
+.quick-row {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 34rem) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+.quick-head > div {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.quick-head :is(small, p) {
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: rgb(255 255 255 / 0.8);
+}
+.quick-head p {
+  text-align: center;
+}
+.quick-head .field {
+  padding-block: 0.45rem;
+  font-weight: 400;
+}
+.quick-head > :last-child {
+  justify-self: end;
+}
+.quick-row {
+  margin-top: 1rem;
+}
+.quick-row > :first-child {
+  justify-self: start;
+}
+.quick-row > :last-child {
+  justify-self: end;
+}
+/* From here on, letting go counts. The card shows it too, because it can lie over the button. */
+.quick .button[data-lit] {
+  background: rgb(255 255 255 / 0.26);
+  box-shadow: inset 0 0 0 2px var(--a);
+}
+.quick-card::after {
+  content: '';
+  position: absolute;
+  inset: -1.4px;
+  border-radius: inherit;
+  border: 2px solid var(--a);
+  opacity: 0;
+  transition: opacity var(--quick) var(--ease-out);
+}
+.quick-deck[data-lit] > .quick-card:not([inert])::after {
+  opacity: 1;
+}
+/* The next cards look out below the first one. */
+.quick-deck {
+  position: relative;
+  height: 6.75rem;
+}
+.quick-card {
+  position: absolute;
+  inset: 0 0 1.25rem;
+  display: grid;
+  place-items: center;
+  border-radius: 1.5rem;
+  border: 1.4px solid var(--line-strong);
+  background: color-mix(in srgb, var(--g) 18%, var(--p));
+  box-shadow: 0 0.6rem 1.4rem rgb(0 0 0 / 0.28);
+  padding: 0.5rem 1.75rem;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+  /* A finger that goes up or down scrolls the page. */
+  touch-action: pan-y;
+}
+.quick-deck:active,
+.quick-card:active {
+  cursor: grabbing;
+}
+.quick-card span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.quick-clear {
+  position: absolute;
+  inset: 0 0 1.25rem;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  color: rgb(255 255 255 / 0.8);
+  animation: glow var(--quick) var(--ease);
+}
+.quick-clear b {
+  font-size: 1.375rem;
+  font-weight: 500;
+  color: #fff;
+}
+@container (width < 44rem) {
+  .quick-head {
+    grid-template-columns: 1fr auto;
+  }
+  .quick-head p {
+    display: none;
+  }
+  .quick-head .field {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .quick-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick-deck {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
