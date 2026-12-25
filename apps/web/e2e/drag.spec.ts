@@ -267,6 +267,16 @@ test('a line that was just ticked can not be picked up any more', async ({ page 
   await page.mouse.up()
   await expect(message(page)).toBeEmpty()
 })
+
+test('a line that was just ticked is not in the way of the others', async ({ page }) => {
+  await openStill(page)
+  const [from, to] = [await spot(line(page, 'Read 20 pages'), 0.4), await spot(line(page, 'Call Mum'), 0.4)]
+  await check(page, 'Gym').click()
+  await carry(page, from, to)
+  await page.mouse.up()
+  // When Gym has folded away, this is the place after Call Mum.
+  await expect(message(page)).toContainText('Read 20 pages moved to 17:00')
+})
 test('a line that is removed while it is held is gone when it is let go', async ({ page }) => {
   await openStill(page)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
