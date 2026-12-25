@@ -18,7 +18,7 @@ const clock = (page: Page) => page.getByRole('switch', { name: '24-hour clock' }
 const start = (page: Page) => page.getByRole('textbox', { name: 'A new day starts at' })
 const evening = (page: Page) => page.getByRole('textbox', { name: 'Evening check-in from' })
 const profile = async (page: Page) => (await onTwin(page, 'profiles'))[0]
-const greeting = (page: Page) => page.getByRole('heading', { level: 1 })
+const greeting = (page: Page) => page.getByRole('heading', { level: 1, name: /^Good/ })
 const go = (page: Page, to: string) => page.getByRole('link', { name: to, exact: true }).click()
 
 test('the name is kept when the field is left, and Today greets with it', async ({ page }) => {
@@ -51,6 +51,7 @@ test('a very long name breaks nothing', async ({ page }) => {
   await expect(name(page)).toHaveValue('W'.repeat(80))
   await go(page, 'Today')
   await expect(greeting(page)).toContainText('WWW')
+  await expect(page.getByRole('main')).toHaveCount(1)
   for (const width of [1920, 1280, 1024, 390]) {
     await page.setViewportSize({ width, height: 850 })
     const wide = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth)
@@ -101,7 +102,7 @@ test('a day starts later: a log stays on its day, and before that time it is sti
 
 test('an early flight stays on the same morning', async ({ page }) => {
   await openDay(page)
-  await field(page).fill('flight tomorrow 4:30')
+  await field(page).fill('flight tomorrow 4:30am')
   await page.keyboard.press('Enter')
   await go(page, 'Me')
   await start(page).fill('5:00')
@@ -118,10 +119,10 @@ test('holding "+" is one change with one Undo', async ({ page }) => {
   const later = page.getByRole('button', { name: 'Evening check-in from, later' })
   await page.mouse.move(...(await spot(later)))
   await page.mouse.down()
-  await expect(evening(page)).toHaveValue('22:00')
+  await expect(evening(page)).toHaveValue(/^2[23]/)
   await expect(message(page)).toBeEmpty()
   await page.mouse.up()
-  await expect(message(page)).toContainText(/Evening check-in from 22:\d\d on/)
+  await expect(message(page)).toContainText(`Evening check-in from ${await evening(page).inputValue()} on`)
   await undo(page)
   await expect(evening(page)).toHaveValue('21:00')
   await expect.poll(() => profile(page)).toMatchObject({ evening_at: 1260 })

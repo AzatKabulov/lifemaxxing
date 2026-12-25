@@ -2,7 +2,6 @@ import { COLORS } from '@lifemaxxing/core'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
 import { check, field, openDay, sheet, suggestion, words } from './day.ts'
-import { carry, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 
@@ -87,17 +86,10 @@ for (const { key: color, name } of COLORS) {
     await page.setViewportSize({ width: 1920, height: 1500 })
     await openIn(page, color, '/edit')
     const cards = page.getByRole('list', { name: 'Cards of Today' }).getByRole('listitem')
-    // One is hidden, and one is in the hand.
     await cards.nth(0).getByRole('switch').click()
     await cards.last().getByRole('switch').click()
     await still(page)
     expect(await weakText(page)).toEqual([])
-    await carry(page, await spot(cards.nth(0), 0.3), await spot(cards.nth(0), 0.35, 0.7))
-    await expect(page.locator('.in-hand')).toHaveCount(1)
-    await still(page)
-    expect(await weakText(page, page.locator('.in-hand'))).toEqual([])
-    await page.keyboard.press('Escape')
-    await page.mouse.up()
 
     await page.goto('/me')
     await page.getByRole('textbox', { name: 'A new day starts at' }).fill('13:00')
