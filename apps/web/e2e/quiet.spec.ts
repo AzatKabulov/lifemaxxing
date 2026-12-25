@@ -43,9 +43,15 @@ async function addProject(page: Page, name: string, ...steps: string[]) {
 }
 const steps = (page: Page, name: string) => project(page, name).locator('li:not([inert]) .line-title')
 
+/** The clock goes on here: steps stand in the order in which they were added. */
+async function openToday(page: Page) {
+  await openDay(page)
+  await page.clock.setSystemTime(new Date('2027-09-10T13:10:00Z'))
+}
+
 test.describe('my projects', () => {
   test('a ticked step changes the card, the list, the ring and the score, and Undo takes all of it back', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     await addProject(page, 'Kitchen', 'Measure', 'Pick a color', 'Buy the paint', 'First coat')
     await expect(steps(page, 'Kitchen')).toHaveText(['Measure', 'Pick a color', 'Buy the paint'])
     await expect(project(page, 'Kitchen')).toContainText('0 of 4')
@@ -75,7 +81,7 @@ test.describe('my projects', () => {
   })
 
   test('a second quick click takes the tick back, and the step has no day again', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     await addProject(page, 'Kitchen', 'Measure', 'Pick a color')
     const place = await spot(check(page, 'Measure'))
     await clickFast(page, [place, place], 120)
@@ -86,7 +92,7 @@ test.describe('my projects', () => {
   })
 
   test('a step gets a day in the sheet of a line, and is in the list and still in its project', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     await addProject(page, 'Kitchen', 'Measure', 'Pick a color')
     await project(page, 'Kitchen').getByRole('button', { name: 'Measure' }).click()
     await pill(page, 'Fixed').click()
@@ -111,7 +117,7 @@ test.describe('my projects', () => {
   })
 
   test('removing a project takes its open steps along, and Undo brings back all of it', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     await addProject(page, 'Kitchen', 'Measure', 'Pick a color')
     await check(page, 'Measure').click()
     await expect(rings(page)).toContainText('4 of 8 done')
@@ -135,7 +141,7 @@ test.describe('my projects', () => {
   })
 
   test('a paused one is folded away, and can begin again', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     await addProject(page, 'Kitchen', 'Measure')
     await projects(page).getByRole('button', { name: /^Kitchen/ }).click()
     await pill(page, 'Paused').click()
@@ -153,7 +159,7 @@ test.describe('my projects', () => {
   })
 
   test('works with the keys only, and they never get lost', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     await addProject(page, 'Kitchen', 'Measure', 'Pick a color', 'Buy the paint')
     await expect(project(page, 'Kitchen').getByRole('button', { name: 'step for Kitchen' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
@@ -175,12 +181,12 @@ test.describe('my projects', () => {
   })
 
   test('without a name nothing is added, and a new one is there once when the laptop is closed over its sheet', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     const plus = projects(page).getByRole('button', { name: 'New project' }).first()
     await plus.click()
     await page.keyboard.press('Escape')
     await expect(sheet(page)).toHaveCount(0)
-    await expect(message(page)).toHaveCount(0)
+    await expect(message(page)).toBeEmpty()
     await plus.click()
     await page.keyboard.type('Kitchen')
     await hide(page, true)
@@ -193,7 +199,7 @@ test.describe('my projects', () => {
   })
 
   test('on a past day a step was done there, and on a future one it can not be ticked', async ({ page }) => {
-    await openDay(page)
+    await openToday(page)
     await addProject(page, 'Kitchen', 'Measure', 'Pick a color')
     await page.getByRole('radio', { name: /^Saturday, 11/ }).click()
     await check(page, 'Measure').click()
@@ -218,7 +224,8 @@ const hide = (page: Page, isHidden: boolean) =>
 /** The clock of the page stands still, and only goes on when the test says so. */
 async function openCalm(page: Page) {
   await openDay(page)
-  await page.clock.pauseAt(new Date('2027-09-10T13:10:01Z'))
+  await page.clock.setSystemTime(new Date('2027-09-10T13:10:00Z'))
+  await page.clock.pauseAt(new Date('2027-09-10T13:10:30Z'))
 }
 const start = (page: Page) => calm(page).getByRole('button', { name: 'Start' })
 const stop = (page: Page) => calm(page).getByRole('button', { name: 'Stop' })
