@@ -3,7 +3,7 @@ import { byPlace, profileOf } from './day.ts'
 import { amountOn, daysWith, targetOn, tidySum } from './logged.ts'
 import type { Metric, Rows } from './rows.ts'
 import { METRICS, type MetricKey } from './start.ts'
-import { addDays, daysBetween, weekdayOf, weekOf, type Day } from './time.ts'
+import { addDays, daysBetween, weekdayOf, type Day } from './time.ts'
 
 // Reading habits: when one is due, when it is done, and how long that has been going on. All of it is worked out
 // from the logs every time. Nothing here changes anything.
@@ -68,11 +68,27 @@ export function reachedOn(rows: Tables, habit: Habit, day: Day): Reached {
 const isDue = ({ weekdays, times_per_week }: Rule, day: Day) =>
   times_per_week !== null || weekdays === null || weekdays.includes(weekdayOf(day))
 
-const weekAt = (rows: Tables, day: Day) => weekOf(day, profileOf(rows)?.week_start)
+/** The first day of a week is 0, the last one 6. */
+const placeInWeek = (rows: Tables, day: Day): number => (weekdayOf(day) - (profileOf(rows)?.week_start ?? 1) + 7) % 7
+
+const before = new Map<Day, Day>()
+/** Every habit goes back over the same days, and working out a date is slow. So each one is worked out once. */
+function dayBefore(day: Day): Day {
+  const found = before.get(day) ?? addDays(day, -1)
+  before.set(day, found)
+  return found
+}
 
 /** On how many days it was done in the week of this day, up to this day. */
-const doneInWeek = (rows: Tables, habit: Habit, day: Day): number =>
-  weekAt(rows, day).filter((other) => other <= day && habit.start_day <= other && reachedOn(rows, habit, other).done).length
+function doneInWeek(rows: Tables, habit: Habit, day: Day): number {
+  let count = 0
+  let at = day
+  for (let left = placeInWeek(rows, day); left >= 0 && at >= habit.start_day; left--) {
+    if (reachedOn(rows, habit, at).done) count += 1
+    at = dayBefore(at)
+  }
+  return count
+}
 
 /** Everything a card or a line has to know about a build habit on a day. */
 export interface HabitDay {
@@ -105,7 +121,7 @@ export function habitDay(rows: Tables, habit: Habit, day: Day): Quick {
   const due = isDue(rule, day)
   const week = rule.times_per_week === null ? null : { have: doneInWeek(rows, habit, day), of: rule.times_per_week }
   // With times a week it is in the ring when it was done, or when there are no spare days left.
-  const daysLeft = week ? weekAt(rows, day).filter((other) => other >= day).length : 0
+  const daysLeft = 7 - placeInWeek(rows, day)
   const counts = habit.kind === 'build' && (week ? done || week.of - week.have >= daysLeft : due)
   return {
     habit,
@@ -132,7 +148,7 @@ export const habitOn = (rows: Tables, habit: Habit, day: Day, today: Day): Habit
 /** Due days in a row that were done, up to this day. A day that isn't over yet can't break it. */
 function daysInARow(rows: Tables, habit: Habit, day: Day, today: Day): number {
   let streak = 0
-  for (let at = day; at >= habit.start_day; at = addDays(at, -1)) {
+  for (let at = day; at >= habit.start_day; at = dayBefore(at)) {
     const rule = ruleOn(habit, at)
     if (rule.times_per_week !== null) break
     if (!isDue(rule, at)) continue
@@ -147,12 +163,12 @@ function weeksInARow(rows: Tables, habit: Habit, day: Day, today: Day): number {
   let streak = 0
   let at = day
   while (at >= habit.start_day) {
-    const week = weekAt(rows, at)
+    const place = placeInWeek(rows, at)
     const times = ruleOn(habit, at).times_per_week
     if (times === null) break
     if (doneInWeek(rows, habit, at) >= times) streak += 1
-    else if (at === week.at(-1) && at < today) break
-    at = addDays(week[0]!, -1)
+    else if (place === 6 && at < today) break
+    at = addDays(at, -place - 1)
   }
   return streak
 }

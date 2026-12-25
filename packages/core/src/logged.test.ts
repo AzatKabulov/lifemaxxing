@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { logMetric, removeLog, type NewLog } from './actions.ts'
-import { add, type World } from './changes.ts'
+import { add, set, type Tables, type World } from './changes.ts'
 import { amountOn, hasLogs, lastLogOn, logsOn, targetOn } from './logged.ts'
 import { findMetric } from './start.ts'
 import { after, startedWorld } from './testing.ts'
@@ -56,6 +56,26 @@ test('the logs of a day come in the order in which they were entered', () => {
   const { rows } = count(at(late, '10:00'), water(3), water(4, YESTERDAY), { metric: 'mood', value: 5 })
   expect(logsOn(rows, 'water_ml', TODAY).map(({ value }) => value)).toEqual([3, 1, 2])
   expect(logsOn(rows, 'pages', TODAY)).toEqual([])
+})
+
+test('what was logged is right for every state, whatever was asked before', () => {
+  const one = count(startedWorld(), water(250), water(500), { metric: 'steps', value: 4000 })
+  const [first] = one.rows.logs.values()
+  const more = count(one, water(1000, YESTERDAY))
+  const moved = after(one, set('logs', first!, { day: YESTERDAY, value: 300 }))
+  const less = after(one, removeLog(one, { id: first!.id }))
+  const back = after(less, set('logs', less.rows.logs.get(first!.id)!, { deleted_at: null }))
+  const steps = after(one, set('logs', first!, { metric_id: findMetric(one.rows, 'steps')!.id, value: 5 }))
+  const said = (rows: Tables) => [YESTERDAY, TODAY].map((day) => amountOn(rows, 'water_ml', day))
+  // Forwards, backwards and mixed, because each answer starts from the one before it.
+  const states = [startedWorld(), one, more, moved, less, back, steps]
+  const wanted = [[null, null], [null, 750], [1000, 750], [300, 500], [null, 500], [null, 750], [null, 500]]
+  for (const order of [[0, 1, 2, 3, 4, 5, 6], [6, 5, 4, 3, 2, 1, 0], [4, 1, 5, 2, 6, 0, 3]]) {
+    // A new map each time, so that nothing is known about it yet.
+    for (const i of order) expect([i, said({ ...states[i]!.rows, logs: new Map(states[i]!.rows.logs) })]).toEqual([i, wanted[i]])
+  }
+  expect(logsOn(steps.rows, 'steps', TODAY)).toHaveLength(2)
+  expect(logsOn(one.rows, 'steps', TODAY)).toHaveLength(1)
 })
 
 test('a day has logs as soon as anything was logged', () => {
