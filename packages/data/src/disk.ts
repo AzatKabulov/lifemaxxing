@@ -54,7 +54,7 @@ const SHAPE = Object.entries(BLANK)
   .join('\n')
 
 /** Rows of different tables can have the same id. */
-const keyOf = ({ table, row }: Found) => [table, row.id]
+const keyOf = ({ table, row }: Found): [Table, string] => [table, row.id]
 
 /** The copy in the browser's own database, one for each person. */
 export async function openDisk(userId: string): Promise<Disk> {
