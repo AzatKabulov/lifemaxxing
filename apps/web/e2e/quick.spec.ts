@@ -183,6 +183,19 @@ test('on its way back it can be caught again, and goes on from right there', asy
   await page.clock.runFor(200)
   await page.mouse.up()
   await expect(message(page)).toContainText('Buy milk done')
+})
+
+test('a click on its way back opens it, and it still comes to rest in its place', async ({ page }) => {
+  await openStill(page)
+  const [x] = await spot(top(page))
+  await letGoTooSoon(page)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(sheet(page)).toBeVisible()
+  await page.clock.resume()
+  await isAt(page, x)
+  await expect(cards(page)).toHaveText(ALL)
+})
 
 test('sent away with a key while it is held, a card leaves the hand and flies off', async ({ page }) => {
   await openStill(page)
