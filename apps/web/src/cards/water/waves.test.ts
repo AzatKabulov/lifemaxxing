@@ -66,6 +66,27 @@ describe('the surface', () => {
     for (const place of [0, 0.2, 0.5, 0.9]) expect(heightAt(left, place)).toBeCloseTo(heightAt(right, 1 - place), 9)
   })
 
+  it('swings from one side to the other in less than half a second', () => {
+    const water = makeWater(100)
+    for (let i = 0; i < POINTS; i++) water.heights[i] = 6 * Math.cos((Math.PI * i) / (POINTS - 1))
+    let time = 0
+    while (heightAt(water, 0) > 0 && time < 2) {
+      advance(water, 1 / 240)
+      time += 1 / 240
+    }
+    expect(heightAt(water, 1)).toBeGreaterThan(-0.5)
+    expect(time * 2).toBeGreaterThan(0.33)
+    expect(time * 2).toBeLessThan(0.46)
+  })
+
+  it('stays round, because small ripples are gone first', () => {
+    const water = makeWater(100)
+    // Every other point is up: the smallest ripples there can be.
+    for (let i = 0; i < POINTS; i++) water.heights[i] = i % 2 ? 2 : -2
+    peakIn(water, 0.15)
+    expect(highest(water)).toBeLessThan(0.4)
+  })
+
   it('can be seen', () => {
     expect(peakIn(poured(), 0.5)).toBeGreaterThan(4)
   })
@@ -200,6 +221,9 @@ describe('time', () => {
     advance(water, -5)
     advance(water, Number.NaN)
     expect([...water.heights]).toEqual(before)
+    // And it goes on after that.
+    advance(water, FRAME)
+    expect([...water.heights]).not.toEqual(before)
   })
 })
 
