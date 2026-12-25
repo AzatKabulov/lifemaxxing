@@ -7,6 +7,7 @@
   width: 2.25rem;
   height: 2.25rem;
   overflow: visible;
+  --pill-line: rgb(255 255 255 / 0.92);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -14,7 +15,7 @@
 .pill-pale,
 .pill-side {
   fill: var(--pill);
-  stroke: rgb(255 255 255 / 0.92);
+  stroke: var(--pill-line);
   stroke-width: 1.3;
 }
 /* The two halves of a capsule, and the edge of a tablet. */
@@ -33,12 +34,12 @@
 }
 .pill-cup {
   fill: rgb(255 255 255 / 0.2);
-  stroke: rgb(255 255 255 / 0.92);
+  stroke: var(--pill-line);
   stroke-width: 1.3;
 }
 :is(.pill-edge, .pill-cut, .pill-shine, .pill-grains) {
   fill: none;
-  stroke: rgb(255 255 255 / 0.92);
+  stroke: var(--pill-line);
   stroke-width: 1.3;
 }
 .pill-cut {
@@ -75,6 +76,10 @@
 .look-pills .supplement-pill {
   width: 1.5rem;
   height: 1.5rem;
+}
+/* On white its edge is dark. */
+.look-pills .pills-picked .supplement-pill {
+  --pill-line: color-mix(in srgb, var(--p) 75%, transparent);
 }
 .icon-pills .pill {
   justify-content: center;
