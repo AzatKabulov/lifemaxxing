@@ -166,13 +166,12 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
   const day = shown.day ?? todayOf(world)
 
   const pickWhen = (when: Timing | 'none') => {
-    const { timing: _timing, start_min: _start, window_from: _from, window_to: _to, day: _day, ...others } = fields
-    if (when === 'none') return onChange(item.day ? { ...others, day: null } : others)
+    const { timing: _timing, start_min: _start, window_from: _from, window_to: _to, ...rest } = fields
+    if (when === 'none') return onChange({ ...rest, day: null })
     // A time needs a day: the one it had, or today.
-    const planned = fields.day ?? item.day ?? day
-    const rest = planned === item.day ? others : { ...others, day: planned }
+    const next = shown.day ? rest : { ...rest, day: item.day ?? day }
     // Going back to what it was brings back its old times too.
-    onChange(when === item.timing ? rest : { ...rest, ...otherTiming(world, shown.day ? shown : lineWith(rest), when) })
+    onChange(when === item.timing ? next : { ...next, ...otherTiming(world, shown.day ? shown : lineWith(next), when) })
   }
 
   const clock = (label: string, name: 'start_min' | 'window_from' | 'window_to') => {
