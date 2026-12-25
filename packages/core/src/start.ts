@@ -1,4 +1,4 @@
-import { CARDS } from './cards.ts'
+import { CARDS, placeOf } from './cards.ts'
 import { add, type Action, type Change, type Tables } from './changes.ts'
 import { fixedId } from './ids.ts'
 import type { Metric, Profile, Rows, Table } from './rows.ts'
@@ -64,8 +64,7 @@ export const firstStart: Action<Laptop> = (world, laptop) => {
     const metric_id = fixedId(world.userId, `metric:${metric}`)
     once('metric_targets', `target:${metric}:${ALWAYS}`, { metric_id, from_day: ALWAYS, value, value_to })
   }
-  // In steps of ten, so that a later card fits in between.
-  for (const [i, { key, size }] of CARDS.entries()) once('cards', `card:${key}`, { key, size, sort: (i + 1) * 10 })
+  for (const [i, { key, size }] of CARDS.entries()) once('cards', `card:${key}`, { key, size, sort: placeOf(i) })
   return changes
 }
 

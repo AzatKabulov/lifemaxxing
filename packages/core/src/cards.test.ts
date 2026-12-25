@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { logMetric } from './actions.ts'
-import { CARDS, cardsOf, changeSettings, glassOf, gridOf, settingsOf, type CardKey } from './cards.ts'
-import { apply, undo } from './changes.ts'
+import { allCardsOf, CARDS, cardsOf, changeSettings, glassOf, gridOf, moveCard, resetCards, settingsOf, showCard, sizeCard, type CardKey } from './cards.ts'
+import { apply, undo, type World } from './changes.ts'
 import { ringsOf } from './rings.ts'
 import { firstStart } from './start.ts'
 import { after, startedWorld } from './testing.ts'
@@ -125,4 +125,68 @@ describe('the settings of a card', () => {
 test('every card has a name', () => {
   const names: Record<CardKey, string> = Object.fromEntries(CARDS.map(({ key, name }) => [key, name])) as Record<CardKey, string>
   expect(new Set(Object.values(names)).size).toBe(CARDS.length)
+})
+
+const START = CARDS.map(({ key }) => key)
+const order = (world: World) => allCardsOf(world.rows).map(({ key }) => key)
+const shown = (world: World) => cardsOf(world.rows).map(({ key }) => key)
+
+describe('the owner arranges the cards', () => {
+  test('hides one and shows it again, in its old place', () => {
+    const world = startedWorld()
+    const hidden = after(world, showCard(world, { key: 'sleep', visible: false }))
+    expect(shown(hidden)).toEqual(START.filter((key) => key !== 'sleep'))
+    expect(order(hidden)).toEqual(START)
+    expect(shown(after(hidden, showCard(hidden, { key: 'sleep', visible: true })))).toEqual(START)
+  })
+
+  test('picks a size, but not for quick tasks, which always have a row of their own', () => {
+    const world = startedWorld()
+    const next = after(world, sizeCard(world, { key: 'sleep', size: 'wide' }))
+    expect(gridOf(cardsOf(next.rows)).find(({ key }) => key === 'sleep')?.wide).toBe(4)
+    expect(sizeCard(world, { key: 'quick_tasks', size: 'small' })).toEqual([])
+    expect(sizeCard(world, { key: 'sleep', size: 'small' })).toEqual([])
+  })
+
+  test('moves one before another one, or to the end', () => {
+    const world = startedWorld()
+    const first = after(world, moveCard(world, { key: 'quote', before: 'food' }))
+    expect(order(first)).toEqual(['quick_tasks', 'quote', ...START.slice(1, -1)])
+    const last = after(first, moveCard(first, { key: 'quick_tasks', before: null }))
+    expect(order(last)).toEqual(['quote', ...START.slice(1, -1), 'quick_tasks'])
+  })
+
+  test('to every place and back with Undo, and only what has a new place is written', () => {
+    const world = startedWorld()
+    for (const key of START) {
+      for (const before of [...START, null]) {
+        const changes = moveCard(world, { key, before })
+        const rest = START.filter((one) => one !== key)
+        const place = before === null ? rest.length : before === key ? START.indexOf(key) : rest.indexOf(before)
+        const next = after(world, changes)
+        expect(order(next)).toEqual(rest.toSpliced(place, 0, key))
+        expect(changes).toHaveLength(order(next).filter((one, i) => one !== START[i]).length)
+        expect(order(after(next, undo(next, changes)))).toEqual(START)
+      }
+    }
+  })
+
+  test('goes back to the start order in one step, and keeps the settings', () => {
+    let world = startedWorld()
+    world = after(world, changeSettings(world, { key: 'food', settings: { glass: 300 } }))
+    const start = world
+    expect(resetCards(world, {})).toEqual([])
+    world = after(world, moveCard(world, { key: 'quote', before: 'food' }))
+    world = after(world, sizeCard(world, { key: 'sleep', size: 'wide' }))
+    world = after(world, showCard(world, { key: 'move', visible: false }))
+    expect(after(world, resetCards(world, {})).rows.cards).toEqual(start.rows.cards)
+  })
+
+  test('a card that this version does not know keeps its place', () => {
+    const base = startedWorld()
+    const world: World = { ...base, rows: { ...base.rows, cards: new Map([...base.rows.cards].map(([id, card]) => [id, card.key === 'move' ? { ...card, key: 'later' } : card])) } }
+    const next = after(world, moveCard(world, { key: 'quote', before: 'food' }))
+    expect(order(next)).toEqual(['quick_tasks', 'quote', ...START.slice(1, -1).filter((key) => key !== 'move')])
+    expect([...next.rows.cards.values()].some(({ key }) => key === 'later')).toBe(true)
+  })
 })

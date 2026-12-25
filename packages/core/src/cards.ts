@@ -25,12 +25,13 @@ const isKnown = (card: Rows['cards']): card is CardRow => CARDS.some(({ key }) =
 export const findCard = (rows: Tables, key: CardKey): Rows['cards'] | undefined =>
   [...rows.cards.values()].find((card) => card.key === key)
 
-/** The cards that show, in the order of the owner. */
-export const cardsOf = (rows: Tables): CardRow[] =>
-  [...rows.cards.values()]
-    .filter(isKnown)
-    .filter(({ visible }) => visible)
-    .toSorted((a, b) => a.sort - b.sort || Number(a.key > b.key) - Number(a.key < b.key))
+const byPlace = (a: Rows['cards'], b: Rows['cards']) => a.sort - b.sort || Number(a.key > b.key) - Number(a.key < b.key)
+
+/** All cards in the order of the owner, also the hidden ones. */
+export const allCardsOf = (rows: Tables): CardRow[] => [...rows.cards.values()].filter(isKnown).toSorted(byPlace)
+
+/** The cards that show. */
+export const cardsOf = (rows: Tables): CardRow[] => allCardsOf(rows).filter(({ visible }) => visible)
 
 // ---------------------------------------------------------------------------
 // The grid
@@ -46,6 +47,7 @@ export interface GridPlace<Key extends string = string> {
 
 /** They are low and wide, so they look right only in a row of their own. */
 const ALONE: ReadonlySet<string> = new Set<CardKey>(['quick_tasks'])
+export const isAlone = (key: string): boolean => ALONE.has(key)
 
 /** Fills row after row. What is left over in a row is shared by its cards, so there is never a hole. */
 function fill(cards: readonly Pick<Rows['cards'], 'key' | 'size'>[], sizes: Record<Rows['cards']['size'], number>): number[] {
@@ -57,7 +59,7 @@ function fill(cards: readonly Pick<Rows['cards'], 'key' | 'size'>[], sizes: Reco
     row = []
   }
   for (const { key, size } of cards) {
-    const part = ALONE.has(key) ? PARTS : sizes[size]
+    const part = isAlone(key) ? PARTS : sizes[size]
     if (row.length > 0 && row.reduce((sum, one) => sum + one, part) > PARTS) close()
     row.push(part)
   }
@@ -71,6 +73,40 @@ export function gridOf<Key extends string>(cards: readonly { key: Key; size: Row
   const half = fill(cards, { small: 3, wide: 6 })
   return cards.map(({ key }, i) => ({ key, wide: wide[i]!, half: half[i]! }))
 }
+
+// ---------------------------------------------------------------------------
+// The owner arranges them
+// ---------------------------------------------------------------------------
+export const showCard: Action<{ key: CardKey; visible: boolean }> = (world, { key, visible }) => {
+  const card = findCard(world.rows, key)
+  return card ? set('cards', card, { visible }) : []
+}
+
+export const sizeCard: Action<{ key: CardKey; size: Rows['cards']['size'] }> = (world, { key, size }) => {
+  const card = findCard(world.rows, key)
+  return card && !isAlone(key) ? set('cards', card, { size }) : []
+}
+
+/** In steps of ten, so that a later card fits in between. */
+export const placeOf = (index: number): number => (index + 1) * 10
+
+/** Puts a card before another one. `null` is the end. */
+export const moveCard: Action<{ key: CardKey; before: CardKey | null }> = (world, { key, before }) => {
+  const cards = [...world.rows.cards.values()].toSorted(byPlace)
+  const card = findCard(world.rows, key)
+  if (!card || key === before) return []
+  const rest = cards.filter((one) => one !== card)
+  const place = before === null ? rest.length : rest.findIndex((one) => one.key === before)
+  if (place < 0) return []
+  return rest.toSpliced(place, 0, card).flatMap((one, i) => set('cards', one, { sort: placeOf(i) }))
+}
+
+/** Order, sizes and hidden cards as at the start. The settings stay. */
+export const resetCards: Action<object> = (world) =>
+  CARDS.flatMap(({ key, size }, i) => {
+    const card = findCard(world.rows, key)
+    return card ? set('cards', card, { visible: true, size, sort: placeOf(i) }) : []
+  })
 
 // ---------------------------------------------------------------------------
 // Settings
