@@ -309,6 +309,22 @@ test.describe('with a finger on a phone', () => {
     await expect(sheet(page)).toHaveCount(0)
   })
 
+  test('a second finger changes nothing, and a hand that is taken away by the phone brings the line back', async ({ page }) => {
+    await openStill(page)
+    await line(page, 'Evening close').scrollIntoViewIfNeeded()
+    const hand = await finger(page)
+    await hand.down(await spot(line(page, 'Call Mum'), 0.4))
+    await expect(page.locator('.in-hand')).toHaveCount(1)
+    await hand.move(await spot(line(page, 'Gym'), 0.4, 0.4))
+    await hand.second(await spot(line(page, 'Evening close'), 0.4))
+    await expect(page.locator('.in-hand')).toContainText('Call Mum')
+    expect((await dayList(page)).Afternoon![0]).toContain('Call Mum')
+    await hand.away()
+    await expect(page.locator('.in-hand')).toHaveCount(0)
+    expect(await dayList(page)).toEqual(FRIDAY)
+    await expect(message(page)).toBeEmpty()
+  })
+
   test('a finger that moves at once scrolls the page', async ({ page }) => {
     await openStill(page)
     const hand = await finger(page)
