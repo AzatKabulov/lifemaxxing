@@ -444,6 +444,7 @@ test.describe('the sheet of a quick task', () => {
     await openStill(page)
     const before = await dayList(page)
     await words(page, 'Gym').click()
+    await sheet(page).getByLabel('What').fill('Go climbing')
     await pill(page, 'No day').click()
     await expect(pickedDay(page)).toHaveCount(0)
     // Its old times are not forgotten while the sheet is open.
@@ -453,7 +454,7 @@ test.describe('the sheet of a quick task', () => {
     await expect(sheet(page).getByText('Planned at 14:00')).toBeVisible()
     await pill(page, 'No day').click()
     await page.keyboard.press('Escape')
-    await expect(message(page)).toContainText('Gym is a quick task now')
+    await expect(message(page)).toContainText('Go climbing is a quick task now')
     await expect(rings(page)).toContainText('3 of 6 done')
     await expect(quick(page).locator('.card-head small')).toHaveText('4')
     await undo(page)
