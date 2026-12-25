@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
+import { PORT } from './port.ts'
 
 const root = join(import.meta.dirname, '..')
 const { headers } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
@@ -38,5 +39,5 @@ function serve(copy, port) {
   createServer((request, response) => void answer(request, response)).listen(port)
 }
 
-serve('demo', 4173)
-serve('login', 4174)
+serve('demo', PORT)
+serve('login', PORT + 1)

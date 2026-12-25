@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
+import { DEMO } from './port.ts'
 
 const LIMIT = 16.7
 const WORST = 100
@@ -158,7 +159,7 @@ const ON_TODAY = {
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
 
 async function warmParts(page) {
-  await page.goto('http://localhost:4173/parts')
+  await page.goto(`${DEMO}/parts`)
   await page.waitForTimeout(1900)
   await pullDial(page, 90)
   await click(page, check(page, 'Gym'))
@@ -175,7 +176,7 @@ async function warmParts(page) {
 }
 
 async function warmToday(page) {
-  await page.goto('http://localhost:4173/')
+  await page.goto(DEMO)
   await page.waitForTimeout(1900)
   await click(page, check(page, 'Read 20 pages'))
   await page.waitForTimeout(1200)

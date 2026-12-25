@@ -1,8 +1,9 @@
 import { expect, type Page } from '@playwright/test'
+import { LOGIN } from './port.ts'
 import { test } from './test.ts'
 
 // The site is built with the address of a login service that does not exist. The answers are made up here.
-test.use({ baseURL: 'http://localhost:4174' })
+test.use({ baseURL: LOGIN })
 
 const answer = (page: Page, status: number, body: object) =>
   page.route('**/auth/v1/otp**', (route) => route.fulfill({ status, json: body }))
@@ -40,7 +41,7 @@ test('a second account is refused with the same words', async ({ page }) => {
 test('an old link explains itself and leaves a clean address', async ({ page }) => {
   await page.goto('/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid')
   await expect(page.getByRole('status')).toContainText('already used or is too old')
-  await expect(page).toHaveURL('http://localhost:4174/')
+  await expect(page).toHaveURL(`${LOGIN}/`)
 })
 
 test('nothing of the planner shows before signing in', async ({ page }) => {
