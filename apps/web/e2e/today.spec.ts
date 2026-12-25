@@ -173,6 +173,15 @@ test('the list never takes the focus by itself', async ({ page }) => {
   expect(await nobody()).toBe(true)
 })
 
+test('the arrow keys go from day to day, also into the next week', async ({ page }) => {
+  await openDay(page)
+  await day(page, /^Friday, 10 September, today/).focus()
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) await page.keyboard.press(key)
+  await expect(page).toHaveURL('/?day=2027-09-13')
+  await expect(day(page, /^Monday, 13/)).toBeFocused()
+  await expect(day(page, /^Monday, 13/)).toBeChecked()
+})
+
 test('typing shows what it means, and Enter does all of it as one step', async ({ page }) => {
   await openDay(page)
   await field(page).pressSequentially('gym to 6pm, call the bank 20 min, 2 glasses')
