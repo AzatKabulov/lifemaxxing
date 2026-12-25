@@ -105,6 +105,44 @@ test('the list is as high as before when many lines came and went', async ({ pag
   await expect.poll(height).toBe(before)
 })
 
+test('the keys go through the list, which is one stop for Tab', async ({ page }) => {
+  await openDay(page)
+  await check(page, 'Read 20 pages').focus()
+  await page.keyboard.press('End')
+  await expect(check(page, 'Evening close')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(check(page, 'Evening close')).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(check(page, 'Read 20 pages')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(check(page, 'Gym')).toBeFocused()
+
+  const fold = page.getByRole('button', { name: 'Done (3)' })
+  await page.keyboard.press('Tab')
+  await expect(fold).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(check(page, 'Gym')).toBeFocused()
+
+  // Holding a key down is not many times the same.
+  await page.keyboard.down('Delete')
+  await page.keyboard.down('Delete')
+  await page.keyboard.down('Delete')
+  await page.keyboard.up('Delete')
+  await expect(check(page, 'Call Mum')).toBeFocused()
+  expect(await dayList(page)).toEqual({ ...FRIDAY, Afternoon: ['16:30 Call Mum, fixed, 20 min'] })
+  await page.keyboard.press('Control+z')
+  expect(await dayList(page)).toEqual(FRIDAY)
+
+  // What is done can be reached too, and taken back.
+  await fold.click()
+  await check(page, 'Vitamin D, Omega-3').focus()
+  await page.keyboard.press('Control+ArrowDown')
+  await page.keyboard.press('Control+ArrowRight')
+  await expect(message(page)).not.toContainText('Vitamin')
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('region', { name: 'Morning' }).getByRole('checkbox', { name: 'Vitamin D, Omega-3' })).toBeFocused()
+})
+
 test('typing shows what it means, and Enter does all of it as one step', async ({ page }) => {
   await openDay(page)
   await field(page).pressSequentially('gym to 6pm, call the bank 20 min, 2 glasses')
