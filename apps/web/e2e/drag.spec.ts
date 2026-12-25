@@ -133,3 +133,15 @@ test('a slow press on the check does not pick the line up', async ({ page }) => 
   await page.mouse.up()
   await expect(check(page, 'Gym')).toBeChecked()
 })
+
+test('a line that is done stays where it is', async ({ page }) => {
+  await openStill(page)
+  await page.getByRole('button', { name: 'Done (3)' }).click()
+  await still(page)
+  const done = page.locator('.day-done [data-line]').first()
+  await carry(page, await spot(done, 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  await page.mouse.up()
+  expect(await dayList(page)).toMatchObject(FRIDAY)
+  await expect(message(page)).toBeEmpty()
+})
