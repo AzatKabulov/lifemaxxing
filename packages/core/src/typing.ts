@@ -5,8 +5,9 @@ import { usualOf } from './known.ts'
 import { GLASS_ML } from './rings.ts'
 import type { Item } from './rows.ts'
 import type { MetricKey } from './start.ts'
-import { addDays, formatClock, formatDay, formatLength, type Day } from './time.ts'
+import { formatLength, type Day } from './time.ts'
 import { partsOf, readDays, readLength, readTime, tidyText, toNumber, type Time, type Typed } from './when.ts'
+import { clockWords, dayWords, lengthWords } from './words.ts'
 
 // "Tell me your day": simple typing that is understood without any AI. "gym 6pm 60 min", "2 glasses", "move gym to 6 pm".
 
@@ -64,31 +65,18 @@ function readRest(world: World, part: string, open: Day): Thing {
   const done = /^(?:done|finished) (.+)$|^(.+) (?:done|finished)$/i.exec(typed.text)
   const known = done && readDone(world, (done[1] ?? done[2])!, day, when)
   if (known) return known
-  if (!typed.text) return when.start === null ? 'What do you want to do?' : `What do you want to do at ${clock(world, when.start)}?`
+  if (!typed.text) return when.start === null ? 'What do you want to do?' : `What do you want to do at ${clockWords(world.rows, when.start)}?`
   return planned(world, typed.text, days.length > 0 ? days : [open], when)
 }
 
 // ---------------------------------------------------------------------------
 // Words
 // ---------------------------------------------------------------------------
-const clock = (world: World, minutes: number) => formatClock(minutes, profileOf(world.rows)?.clock_24h)
-
-/** "today", "tomorrow", "Fri 12 Mar", and with the year when it is another one. */
-export function dayWords(world: World, day: Day): string {
-  const today = todayOf(world)
-  if (day === today) return 'today'
-  if (day === addDays(today, 1)) return 'tomorrow'
-  if (day === addDays(today, -1)) return 'yesterday'
-  const year = day.slice(0, 4)
-  return formatDay(day, 'short') + (year === today.slice(0, 4) ? '' : ` ${year}`)
-}
-
-const lengthWords = (minutes: number) => (minutes < 120 ? `${minutes} min` : formatLength(minutes))
 const withCapital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** "today 18:00", or only "today". A quick task has none of it. */
 const whenWords = (world: World, item: Item) =>
-  item.day ? dayWords(world, item.day) + (item.start_min === null ? '' : ` ${clock(world, item.start_min)}`) : ''
+  item.day ? dayWords(world, item.day) + (item.start_min === null ? '' : ` ${clockWords(world.rows, item.start_min)}`) : ''
 
 const together = (...words: (string | false | null)[]) => words.filter(Boolean).join(', ')
 
