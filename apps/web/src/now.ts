@@ -1,34 +1,23 @@
-import { DAY_START, lifeDay, minutesOfDay, type Day } from '@lifemaxxing/core'
 import { useSyncExternalStore } from 'react'
 
 export const timezone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-interface Now {
-  /** The life day. It changes at 04:00, not at midnight. */
-  day: Day
-  /** Minutes since midnight on the clock of this laptop. */
-  minutes: number
-}
+const MINUTE = 60_000
+const minuteOf = (at: Date) => Math.floor(at.getTime() / MINUTE)
 
-const read = (): Now => {
-  const at = new Date()
-  const zone = timezone()
-  return { day: lifeDay(at, zone, DAY_START), minutes: minutesOfDay(at, zone) }
-}
-
-let now = read()
+let now = new Date()
 const listeners = new Set<() => void>()
 let timer = 0
 
 function update() {
-  const next = read()
-  if (next.day !== now.day || next.minutes !== now.minutes) {
+  const next = new Date()
+  if (minuteOf(next) !== minuteOf(now)) {
     now = next
     for (const tell of listeners) tell()
   }
   clearTimeout(timer)
   // Again at the start of the next minute.
-  if (listeners.size > 0) timer = window.setTimeout(update, 60_000 - (Date.now() % 60_000) + 20)
+  if (listeners.size > 0) timer = window.setTimeout(update, MINUTE - (Date.now() % MINUTE) + 20)
 }
 
 function subscribe(tell: () => void) {
@@ -45,4 +34,5 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && listeners.size > 0) update()
 })
 
-export const useNow = (): Now => useSyncExternalStore(subscribe, () => now)
+/** The time. It is a new one every minute. */
+export const useNow = (): Date => useSyncExternalStore(subscribe, () => now)

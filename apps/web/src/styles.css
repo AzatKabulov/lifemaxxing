@@ -3,6 +3,7 @@
 @import './look/timing.css';
 @import './look/background.css';
 @import './look/parts.css' layer(components);
+@import './look/day.css' layer(components);
 @import './look/moves.css' layer(components);
 
 /* Names for the values of the picked color, so pages never use a raw color. */
@@ -38,9 +39,12 @@ body {
   overflow: hidden;
 }
 
-:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+/* A part can have its own way to show where the keys are. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
 }
 
 ::selection {

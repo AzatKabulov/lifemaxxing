@@ -17,7 +17,7 @@ export type Session =
 function watchSession(tell: (session: Session) => void): (() => void) | undefined {
   // Written like this, the made-up server is left out of the real site.
   if (import.meta.env.MODE === 'demo') {
-    void import('./planner/demo.ts').then(({ openDemo }) => tell({ state: 'signed-in', ...openDemo() }))
+    void import('./planner/demo.ts').then(async ({ openDemo }) => tell({ state: 'signed-in', ...(await openDemo()) }))
     return undefined
   }
   if (!auth || !server) return undefined

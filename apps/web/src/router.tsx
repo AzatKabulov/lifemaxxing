@@ -1,3 +1,4 @@
+import { isDay, type Day } from '@lifemaxxing/core'
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, type RouteComponent } from '@tanstack/react-router'
 import { MePage } from './pages/MePage.tsx'
 import { SoonPage } from './pages/SoonPage.tsx'
@@ -9,13 +10,21 @@ const root = createRootRoute({ component: Shell })
 const page = <const Path extends string>(path: Path, component: RouteComponent) =>
   createRoute({ getParentRoute: () => root, path, component })
 
+/** "/?day=2027-03-10" opens another day than today. */
+const today = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  component: TodayPage,
+  validateSearch: ({ day }: Record<string, unknown>): { day?: Day } => (typeof day === 'string' && isDay(day) ? { day } : {}),
+})
+
 const soon = (title: string, phase: string, words: string): RouteComponent =>
   function Soon() {
     return <SoonPage title={title} phase={phase} words={words} />
   }
 
 const pages = [
-  page('/', TodayPage),
+  today,
   page('/week', soon('My week', 'Phase 2', 'Your week as a calendar. You drag things from day to day and see where there is room.')),
   page('/tasks', soon('Tasks', 'Phase 2', 'All your lists and projects, with due days, small steps and things that repeat.')),
   page('/goals', soon('Goals', 'Phase 3', 'Your top 10 for the year, the life wheel, your habits and 365 dots, one for each day.')),

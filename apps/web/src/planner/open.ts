@@ -2,6 +2,7 @@ import { changeProfile, firstStart } from '@lifemaxxing/core'
 import { NoAnswer, openStore, type Server, type Store } from '@lifemaxxing/data'
 import { getLook } from '../look/look.ts'
 import { timezone } from '../now.ts'
+import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'
 import { errorNotes } from './errors.ts'
 import { lookKeeper } from './look.ts'
@@ -14,7 +15,13 @@ window.addEventListener('error', ({ error, message }) => {
 })
 window.addEventListener('unhandledrejection', ({ reason }) => note(reason))
 
-/** Opens the planner of one person and ties it to this browser: its connection, its look and its mistakes. */
+/** In a text field, Ctrl+Z belongs to the text. */
+const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]')
+
+const isUndo = ({ key, ctrlKey, metaKey, shiftKey, altKey }: KeyboardEvent) =>
+  key.toLowerCase() === 'z' && (ctrlKey || metaKey) && !shiftKey && !altKey
+
+/** Opens the planner of one person and ties it to this browser: its connection, its keys, its look and its mistakes. */
 export function openPlanner(userId: string, server: Server): Store {
   const look = lookKeeper()
 
@@ -47,6 +54,16 @@ export function openPlanner(userId: string, server: Server): Store {
   window.addEventListener('online', wake, { signal })
   window.addEventListener('focus', wake, { signal })
   document.addEventListener('visibilitychange', wake, { signal })
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (!isUndo(event) || event.defaultPrevented || isTyping(event.target) || isCovered()) return
+      event.preventDefault()
+      const words = store.undo()
+      say(words === null ? 'There is nothing left to undo.' : `Undone: ${words}`)
+    },
+    { signal },
+  )
   window.addEventListener(
     'beforeunload',
     (event) => {

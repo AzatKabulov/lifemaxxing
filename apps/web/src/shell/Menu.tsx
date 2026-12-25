@@ -16,7 +16,7 @@ export function Menu({ path }: { path: string }) {
         <div ref={list} className="menu-list">
           {at >= 0 && <i key={path} className="menu-glow" style={{ translate: `0 calc(${at} * 4.375rem)` }} aria-hidden="true" />}
           {MENU.map(({ path: to, name, icon: Icon }) => (
-            <Link key={to} to={to} data-key={to} className="menu-item relative" activeOptions={{ exact: true }}>
+            <Link key={to} to={to} data-key={to} className="menu-item relative" activeOptions={{ exact: true, includeSearch: false }}>
               <span>
                 <Icon className="size-[1.375rem]" />
               </span>

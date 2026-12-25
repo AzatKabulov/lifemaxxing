@@ -1,0 +1,177 @@
+import {
+  addDays,
+  clockWords,
+  groupOf,
+  lineWords,
+  linesOf,
+  moveItem,
+  placeBeside,
+  profileOf,
+  type Day,
+  type Group,
+  type Item,
+  type Place,
+  type World,
+} from '@lifemaxxing/core'
+import { ChevronRight } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useId, useMemo, type KeyboardEvent, type ReactNode } from 'react'
+import { useLessMotion } from '../look/look.ts'
+import { SPRING } from '../look/timing.ts'
+import { Button } from '../parts/Button.tsx'
+import { CheckLine, useLinger } from '../parts/CheckLine.tsx'
+import { SlidingLine } from '../parts/CheckList.tsx'
+import { useLineActs } from './useLineActs.ts'
+import { useSteady } from './useSteady.ts'
+import { lineOf, useWalk } from './useWalk.ts'
+
+const COLUMNS: readonly (readonly Group[])[] = [
+  ['morning', 'anytime'],
+  ['afternoon', 'evening'],
+]
+const NAMES: Record<Group, string> = { morning: 'Morning', anytime: 'Anytime', afternoon: 'Afternoon', evening: 'Evening' }
+
+const onDay = (item: Item | undefined, by: 1 | -1): Place | null => (item?.day ? { day: addDays(item.day, by) } : null)
+/** Where a line goes with Ctrl and an arrow key. */
+const BESIDE: Record<string, (world: World, id: string) => Place | null> = {
+  ArrowUp: (world, id) => placeBeside(world, id, -1),
+  ArrowDown: (world, id) => placeBeside(world, id, 1),
+  ArrowLeft: ({ rows }, id) => onDay(rows.items.get(id), -1),
+  ArrowRight: ({ rows }, id) => onDay(rows.items.get(id), 1),
+}
+
+interface GroupPartProps {
+  name: string
+  lines: readonly ReactNode[]
+  /** Stands there when it has no lines. */
+  free: string
+}
+
+function GroupPart({ name, lines, free }: GroupPartProps) {
+  const less = useLessMotion()
+  const title = useId()
+  return (
+    <motion.section layout={less ? false : 'position'} transition={{ layout: SPRING.snap }} className="group" aria-labelledby={title}>
+      <h3 id={title}>{name}</h3>
+      <ul className="relative">
+        <AnimatePresence initial={false} mode="popLayout">
+          {lines}
+        </AnimatePresence>
+      </ul>
+      {lines.length === 0 && <p>{free}</p>}
+    </motion.section>
+  )
+}
+
+interface DayListProps {
+  world: World
+  day: Day
+  isOver: boolean
+  showsDone: boolean
+  onShowDone: (shows: boolean) => void
+  onOpen: (id: string) => void
+  onPlan: () => void
+}
+
+/**
+ * The lines of a day in four parts. A ticked line folds away into "Done", and the others slide up.
+ * Keys: up and down go from line to line, Space ticks, Enter opens, Delete removes, Ctrl with an arrow moves the line.
+ */
+export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onPlan }: DayListProps) {
+  const { rows } = world
+  const { tick, change, remove } = useLineActs()
+  const less = useLessMotion()
+  const doneList = useId()
+
+  const lines = useMemo(() => linesOf(rows, day), [rows, day])
+  const waiting = useLinger(useMemo(() => lines.filter(({ status }) => status === 'done').map(({ id }) => id), [lines]))
+  const isFolded = ({ id, status }: Item) => status === 'done' && !waiting.has(id)
+  const open = lines.filter((item) => !isFolded(item))
+  const done = lines.filter(isFolded)
+
+  const box = useSteady<HTMLDivElement>(lines.length)
+  const walk = useWalk(box, open.map(({ id }) => id), showsDone ? done.map(({ id }) => id) : [])
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const item = rows.items.get(lineOf(event.target) ?? '')
+    if (!item || event.altKey || event.shiftKey) return
+    if (event.ctrlKey || event.metaKey) {
+      const beside = BESIDE[event.key]
+      if (!beside || item.status !== 'open') return
+      change(item, (now) => {
+        const to = beside(now, item.id)
+        return to ? moveItem(now, { id: item.id, to }) : []
+      })
+    } else if (event.key === 'Enter' || event.key === 'Delete') {
+      // Holding the key would go on with the next line.
+      if (event.repeat) return event.preventDefault()
+      if (event.key === 'Enter') onOpen(item.id)
+      else remove(item)
+    } else if (!walk.go(event.key, item.id)) return
+    event.preventDefault()
+  }
+
+  const row = (item: Item) => (
+    <SlidingLine key={item.id} data-line={item.id}>
+      <CheckLine
+        title={item.title}
+        done={item.status === 'done'}
+        time={item.start_min === null ? 'any' : clockWords(rows, item.start_min)}
+        note={isFolded(item) ? undefined : lineWords(rows, item)}
+        tabIndex={item.id === walk.stop ? 0 : -1}
+        onToggle={(next) => tick(item, next)}
+        onOpen={() => onOpen(item.id)}
+      />
+    </SlidingLine>
+  )
+  const isIn = (group: Group) => (item: Item) => groupOf(rows, item) === group
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the buttons inside it hear
+    <div
+      ref={box}
+      className="day-box"
+      data-clock={profileOf(rows)?.clock_24h === false ? '12' : undefined}
+      onKeyDown={onKeyDown}
+      onFocus={walk.onFocus}
+      onBlur={walk.onBlur}
+    >
+      <div>
+        {lines.length === 0 ? (
+          <div className="day-empty">
+            <p>{isOver ? 'Nothing was planned.' : 'Nothing planned yet.'}</p>
+            {!isOver && <Button onClick={onPlan}>Plan my day</Button>}
+          </div>
+        ) : (
+          <div className="day-list">
+            {COLUMNS.map((groups) => (
+              <div key={groups[0]}>
+                {groups.map((group) => (
+                  <GroupPart
+                    key={group}
+                    name={NAMES[group]}
+                    lines={open.filter(isIn(group)).map(row)}
+                    free={done.some(isIn(group)) ? 'All done' : 'Free'}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <motion.div layout={less ? false : 'position'} transition={{ layout: SPRING.snap }} className="day-foot">
+        {done.length > 0 && (
+          <>
+            <button type="button" className="fold" aria-expanded={showsDone} aria-controls={doneList} onClick={() => onShowDone(!showsDone)}>
+              <ChevronRight className="size-5" />
+              Done ({done.length})
+            </button>
+            <ul id={doneList} hidden={!showsDone} className="day-done" style={{ '--rows': Math.ceil(done.length / 2) }}>
+              <AnimatePresence initial={false}>{done.map(row)}</AnimatePresence>
+            </ul>
+          </>
+        )}
+      </motion.div>
+    </div>
+  )
+}
