@@ -7,6 +7,8 @@ import type { Day } from './time.ts'
 
 type DayRow = Rows['days']
 
+export type CheckIn = 'morning' | 'evening'
+
 export function dayRowOf(rows: Tables, day: Day): DayRow | undefined {
   for (const row of rows.days.values()) if (row.day === day) return row
   return undefined
