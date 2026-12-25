@@ -346,6 +346,19 @@ test('the sheet changes everything about a line, as one step', async ({ page }) 
   expect(await dayList(page)).toEqual(FRIDAY)
 })
 
+test('every field of the sheet has room for its words, also on a small phone', async ({ page }) => {
+  for (const width of [1920, 1280, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 })
+    await openDay(page)
+    await words(page, 'Gym').click()
+    for (let i = 0; i < 2; i += 1) await sheet(page).getByRole('button', { name: 'Longer' }).click()
+    const cut = await sheet(page)
+      .locator('input')
+      .evaluateAll((all) => (all as HTMLInputElement[]).filter((one) => one.scrollWidth > one.clientWidth).map(({ value }) => value))
+    expect(cut, `at ${width}`).toEqual([])
+  }
+})
+
 test('the sheet keeps what was changed, however it is closed', async ({ page }) => {
   await openDay(page)
   const ways: [string, () => Promise<void>][] = [
