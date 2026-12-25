@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, finishItem, removeItem, snoozeItem, type ItemFields } from './actions.ts'
-import { add, type World } from './changes.ts'
+import { add, undo, type World } from './changes.ts'
 import { groupOf, linesOf, nextUp, quickTasksOf } from './day.ts'
 import { after, startedWorld } from './testing.ts'
 
@@ -122,6 +122,14 @@ describe('quick tasks', () => {
     )
     world = finish(world, 'Water the plants')
     expect(tasks(world)).toEqual(['Buy milk', 'Call the bank'])
+  })
+
+  test('take over what is left of a project that was removed, so nothing gets lost', () => {
+    let world = startedWorld()
+    const project = add(world, 'projects', { id: 'my-project', name: 'Paint' })
+    world = after(world, [project, ...addItem(world, { title: 'Paint the door', project_id: 'my-project' })])
+    expect(tasks(world)).toEqual([])
+    expect(tasks(after(world, undo(world, [project])))).toEqual(['Paint the door'])
   })
 
   test('come back tomorrow after "later"', () => {

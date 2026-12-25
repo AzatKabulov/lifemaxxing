@@ -57,10 +57,14 @@ export function linesOf(rows: Tables, day: Day): Item[] {
     .map(({ item }) => item)
 }
 
+/** Its project shows it. When that was removed, it is a task like any other. */
+export const isStep = (rows: Tables, { project_id }: Item): boolean =>
+  project_id !== null && !rows.projects.get(project_id)?.deleted_at
+
 /** Small things without a day: open, not part of a project, and not put off until later. */
 export const quickTasksOf = (rows: Tables, today: Day): Item[] =>
   [...rows.items.values()]
-    .filter((item) => item.day === null && item.status === 'open' && !item.project_id && isThere(item))
+    .filter((item) => item.day === null && item.status === 'open' && !isStep(rows, item) && isThere(item))
     .filter((item) => !item.snoozed_until || item.snoozed_until <= today)
     .toSorted(byPlace)
 
