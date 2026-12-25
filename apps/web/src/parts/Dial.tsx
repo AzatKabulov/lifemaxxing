@@ -143,7 +143,7 @@ export function Dial({ label, minutes, goal, id, onMove, onChange }: DialProps) 
     const value = Math.min(DIAL_MAX, Math.max(0, next))
     if (value === moving) return
     if (value !== known) play('click')
-    move(value, isHeld)
+    move(() => value, isHeld)
     onMove?.(value)
   }
   const cancel = () => {

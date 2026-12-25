@@ -16,7 +16,7 @@ const REST_WAIT = 700
 export function useRest<Value>({ id = '', save }: Resting<Value>) {
   const [moved, setMoved] = useState<{ id: string; value: Value } | null>(null)
   /** It keeps the `save` of its own day. */
-  const waiting = useRef<{ id: string; save: () => void } | null>(null)
+  const waiting = useRef<{ id: string; value: Value; save: (value: Value) => void } | null>(null)
   const timer = useRef(0)
 
   const drop = () => {
@@ -27,12 +27,13 @@ export function useRest<Value>({ id = '', save }: Resting<Value>) {
   const rest = () => {
     const last = waiting.current
     drop()
-    last?.save()
+    last?.save(last.value)
   }
-  /** A value that is `held` waits until `rest` is called. */
-  const move = (value: Value, isHeld = false) => {
+  /** A value that is `held` waits until `rest` is called. The next one is worked out from the one before. */
+  const move = (next: (before: Value | null) => Value, isHeld = false) => {
     clearTimeout(timer.current)
-    waiting.current = { id, save: () => save(value) }
+    const value = next(waiting.current?.id === id ? waiting.current.value : null)
+    waiting.current = { id, value, save }
     setMoved({ id, value })
     if (!isHeld) timer.current = window.setTimeout(rest, REST_WAIT)
   }
