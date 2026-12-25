@@ -10,7 +10,7 @@ import { addDays, MINUTES_PER_DAY, momentOf, type Day } from './time.ts'
 
 const NOON = 12 * 60
 const LONGEST = { title: 300, note: 20_000, message: 2000, stack: 8000, place: 300, version: 60 }
-const BIGGEST_VALUE = 1_000_000
+export const BIGGEST_VALUE = 1_000_000
 
 /** When something happens that is written down now: right now for today, else at its planned time, or at noon. */
 const momentOn = (world: World, day: Day, minutes: number | null): string =>
