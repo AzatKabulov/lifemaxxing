@@ -1,24 +1,33 @@
 import 'fake-indexeddb/auto'
 import {
   addDays,
+  addHabit,
   addTask,
+  changeHabit,
   changeItem,
   changeProfile,
   finishItem,
   GROUPS,
+  habitOn,
   logMetric,
   METRICS,
   moveItem,
   noteError,
   profileOf,
+  quitOn,
+  removeHabit,
   removeItem,
   removeLog,
   reopenItem,
   ringsOf,
+  setGoal,
+  slip,
   snoozeItem,
   TABLES,
+  tickHabit,
   understand,
   type Change,
+  type HabitFields,
   type MetricKey,
   type World,
 } from '@lifemaxxing/core'
@@ -96,9 +105,47 @@ test('a made-up day', async () => {
   expect(profileOf(rows)?.color).toBe('gold')
 })
 
+test('habits, ticks and a slip', async () => {
+  const store = await visit()
+  const add = (habit: Parameters<typeof addHabit>[1]) => {
+    const step = store.act((world) => addHabit(world, habit), habit.name)
+    return step!.changes.map((change) => (change.op === 'add' && change.table === 'habits' ? change.row.id : '')).join('')
+  }
+  const before = addDays(DAY, -34)
+  const pill = add({ name: 'Vitamin D', card: 'supplements', dose: '1000 IU', at_min: 450, look: { shape: 'softgel', color: 'yellow' }, start_day: before })
+  const calm = add({ name: 'Meditate', counts: 'calm_min', times_per_week: 3 })
+  const read = add({ name: 'Read', weekdays: [1, 3, 5], start_day: before })
+  const sugar = add({ name: 'Sugar-free', kind: 'quit', start_day: before })
+  store.act((world) => tickHabit(world, { id: pill, done: true }))
+  store.act((world) => tickHabit(world, { id: calm, done: true }))
+  store.act((world) => tickHabit(world, { id: read, day: addDays(DAY, -2), done: true }))
+  store.act((world) => changeHabit(world, { id: read, counts: 'pages', weekdays: null }))
+  store.act((world) => setGoal(world, { metric: 'calm_min', value: 5 }))
+  store.undo()
+  store.act((world) => slip(world, { id: sugar, day: addDays(DAY, -12), slipped: true }))
+  store.act((world) => slip(world, { id: sugar, slipped: true }), 'Slipped')
+  expect(store.undo()).toBe('Slipped')
+  store.act((world) => removeHabit(world, { id: calm }), 'Meditate removed')
+  expect(store.undo()).toBe('Meditate removed')
+  await settled(store)
+  expect(refused).toEqual([])
+  expect(await loadedAnew()).toEqual(plain(store.read().rows))
+
+  laptop.closeAll()
+  const rows = (await visit()).read().rows!
+  const on = (id: string) => habitOn(rows, rows.habits.get(id)!, DAY, DAY)
+  expect(on(pill)).toMatchObject({ done: true, streak: 1 })
+  expect(on(calm)).toMatchObject({ done: true, have: 10, of: 10, week: { have: 1, of: 3 } })
+  expect(on(read)).toMatchObject({ done: false, of: 20, own: false, streak: 0 })
+  expect(quitOn(rows, rows.habits.get(sugar)!, DAY)).toMatchObject({ days: 12, best: 21, slipped: false })
+  expect(ringsOf(rows, DAY).at(-1)).toMatchObject({ key: 'habits', have: 2, of: 3 })
+})
+
 const TITLES = ['Gym', 'read 20 min', 'x'.repeat(500), '  a \n b\t ', '👩‍🚀'.repeat(90), '\uD83D', "Robert'); drop --", '0', '\u0000 zero']
 const COLORS = ['violet', 'gold', 'red'] as const
 const NUMBERS = [0, -5, 0.1 + 0.2, 7.25, 1_000_000, 123_456.789_012, 250]
+
+const DAYS_OF_A_WEEK = [null, [], [1, 3, 5], [7, 7, 9, 0.5], [1, 2, 3, 4, 5, 6, 7]] as HabitFields['weekdays'][]
 
 /** One of these, picked by chance, with more or less sensible values. */
 function something(world: World, roll: (sides: number) => number): Change[] {
@@ -106,7 +153,28 @@ function something(world: World, roll: (sides: number) => number): Change[] {
   const id = pick([...world.rows.items.keys(), 'gone'])
   const day = addDays(DAY, roll(500) - 100)
   const numbers = () => pick([null, roll(1600) - 100, roll(1440) + 0.5])
+  const habit = pick([...world.rows.habits.keys(), 'gone'])
+  const lately = addDays(DAY, 1 - roll(9))
+  const said = (): HabitFields => ({
+    name: pick(TITLES),
+    icon: pick(TITLES),
+    dose: pick([null, ...TITLES]),
+    card: pick([null, 'food', 'supplements', 'people', 'calm']),
+    area_id: pick([null, 'gone', ...world.rows.areas.keys()]),
+    counts: pick([null, ...(Object.keys(METRICS) as MetricKey[])]),
+    weekdays: pick(DAYS_OF_A_WEEK),
+    times_per_week: pick([null, null, 3, 0.4, 99, Number.NaN]),
+    at_min: numbers(),
+    look: { shape: 'softgel', color: 'pink' },
+    start_day: pick([lately, day, 'soon']),
+  })
   const actions: (() => Change[])[] = [
+    () => addHabit(world, { ...said(), name: pick(TITLES), kind: pick(['build', 'build', 'quit']), day: lately }),
+    () => changeHabit(world, { id: habit, ...said(), day: lately }),
+    () => removeHabit(world, { id: habit, day: lately }),
+    () => tickHabit(world, { id: habit, day: lately, done: roll(3) > 0 }),
+    () => slip(world, { id: habit, day: lately, slipped: roll(3) > 0 }),
+    () => setGoal(world, { metric: pick(Object.keys(METRICS) as MetricKey[]), value: pick(NUMBERS), day: lately }),
     () => understand(world, { text: `${pick(TITLES)} ${roll(24)}:${10 + roll(50)}, ${pick(TITLES)}`, day: pick([DAY, day]) }).changes,
     () => understand(world, { text: pick(['gym done', 'drank 3 glasses', 'slept 7.5h', 'move gym to 6 pm', 'read every day']), day: DAY }).changes,
     () => addTask(world, { title: pick(TITLES) }),
