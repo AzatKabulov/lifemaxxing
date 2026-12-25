@@ -1,5 +1,6 @@
-import type { Habit, Log } from '@lifemaxxing/core'
-import { expect, type Page } from '@playwright/test'
+import { COLORS, type Habit, type Log } from '@lifemaxxing/core'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { weakText } from './contrast.ts'
 import { field, message, openDay, sheet, undo } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
@@ -418,4 +419,48 @@ test('with several things to quit, pills pick the one that shows', async ({ page
   await sheet(page).getByRole('button', { name: 'Remove' }).click()
   await expect(card(page, 'No late snacks').getByRole('button', { name: 'Take it back' })).toBeVisible()
   await expect(page.getByRole('radiogroup', { name: 'Which one' })).toHaveCount(0)
+})
+
+test.describe('contrast', () => {
+  test.describe.configure({ timeout: 40_000 })
+
+  for (const { key: color, name } of COLORS) {
+    test(`all words of the four cards and of the sheet can be read in ${name}`, async ({ page }) => {
+      // High enough to have the whole page in one picture.
+      await page.setViewportSize({ width: 1920, height: 2200 })
+      await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color, sound: false })
+      const read = async (only?: Locator) => {
+        await still(page)
+        expect(await weakText(page, only)).toEqual([])
+      }
+      await openDay(page, { empty: true })
+      await expect(page.locator('html')).toHaveAttribute('data-color', color)
+      await read()
+
+      await day(page, /^Thursday, 9/).click()
+      await add(page, 'Supplements', 'Vitamin D', 'Omega-3')
+      await add(page, 'Habits', 'Read', 'Make the bed')
+      await add(page, 'People I love', 'Call family', 'Message a friend')
+      await add(page, 'Quitting', 'Sugar-free')
+      const tick = async () => {
+        await circle(page, 'Supplements', 'Vitamin D').click()
+        await circle(page, 'Habits', 'Make the bed').click()
+        await circle(page, 'People I love', 'Call family').click()
+      }
+      await tick()
+      await day(page, /^Friday, 10/).click()
+      await tick()
+      await page.mouse.move(2, 2)
+      await expect(card(page, 'Habits')).toContainText('in a row')
+      await expect(card(page, 'Sugar-free')).toContainText('Best run 1')
+      await read()
+
+      for (const button of ['New supplement', 'New habit']) {
+        await page.getByRole('button', { name: button }).click()
+        await read(sheet(page))
+        await page.keyboard.press('Escape')
+        await expect(sheet(page)).toHaveCount(0)
+      }
+    })
+  }
 })
