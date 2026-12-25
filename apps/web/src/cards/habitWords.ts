@@ -147,3 +147,7 @@ export function loggedWords(rows: Tables, { habit, have }: HabitDay, day: Day): 
   if (!amount) return 'It was ticked in the day list. You can change that there.'
   return `${amount.logged(have)}. You can change that ${amount.card ? `on the ${amount.card.name} card` : 'in the day list'}.`
 }
+
+/** After a slip. What was reached stays, and nobody is to blame. */
+export const bestWords = (best: number): string =>
+  best > 0 ? `Your best run of ${best} ${best === 1 ? 'day' : 'days'} stays` : 'That is okay. A new run starts now'

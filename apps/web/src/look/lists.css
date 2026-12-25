@@ -199,3 +199,28 @@
   gap: 0.25rem;
   color: var(--w);
 }
+
+/* Quitting. Sizes from the card "Sugar-free" in the preview ------------------ */
+.quit-name {
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .quit-name:hover {
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 0.4);
+    text-underline-offset: 0.3em;
+  }
+}
+.quit-days {
+  margin-top: 2.125rem;
+}
+.quit-words {
+  margin-top: 1.375rem;
+  font-size: 1.25rem;
+  line-height: 1.6rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.quit-marks {
+  margin-top: 1.25rem;
+}
