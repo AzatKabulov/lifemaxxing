@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { check, dayList, message, openDay, sheet, field as typing, undo, words } from './day.ts'
-import { carry, clickFast, finger, flick, spot } from './hand.ts'
+import { carry, clickFast, finger, flick, freeze, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 
@@ -174,6 +174,24 @@ test('on its way back it can be caught again, and a click does not stop it there
   await page.waitForTimeout(120)
   await page.mouse.up()
   await expect(message(page)).toContainText('Buy milk done')
+
+test('sent away with a key while it is held, a card leaves the hand and flies off', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(top(page))
+  await pull(page, 60)
+  await watch(page, 'Buy milk')
+  await freeze(page)
+  await page.keyboard.press('ArrowRight')
+  // While it flies, the hand goes far to the other side without it, and letting go there does nothing.
+  await page.mouse.move(x - 200, y, { steps: 4 })
+  await page.mouse.up()
+  await page.clock.resume()
+  await expect(quick(page).locator('[data-gone]')).toHaveCount(0)
+  await expect(message(page)).toContainText('Buy milk done')
+  await expect(message(page)).not.toContainText('tomorrow')
+  expect(Math.min(...(await watched(page)))).toBeGreaterThan(x + 40)
+  await expect(cards(page)).toHaveText(REST)
+})
 
 test('when its page is left while a card is held, letting go does nothing any more', async ({ page }) => {
   await openStill(page)
