@@ -424,6 +424,23 @@ test.describe('the sheet of a quick task', () => {
     await undo(page)
     await expect(cards(page)).toHaveText(['Call the dentist'])
   })
+
+  test('stays closed when the card is only pulled', async ({ page }) => {
+    await openStill(page)
+    const [x] = await spot(top(page))
+    for (const by of [30, 90]) {
+      await pull(page, by)
+      await page.waitForTimeout(200)
+      await page.mouse.up()
+      await isAt(page, x)
+      await expect(message(page)).toBeEmpty()
+    }
+    await pull(page, 160)
+    await page.waitForTimeout(120)
+    await page.mouse.up()
+    await expect(message(page)).toContainText('Buy milk done')
+    await expect(sheet(page)).toHaveCount(0)
+  })
 })
 
 test('7 fast clicks and swipes all count', async ({ page }) => {
