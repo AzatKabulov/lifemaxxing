@@ -604,7 +604,8 @@ textarea.field {
   position: absolute;
   inset: 0;
   overflow: hidden auto;
-  padding: 1.75rem 1.75rem 2.5rem 1.625rem;
+  /* Below the last card there is room for a message, so it never lies over a button. */
+  padding: 1.75rem 1.75rem 5rem 1.625rem;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ln) 30%, transparent) transparent;
   outline: none;
@@ -633,7 +634,7 @@ textarea.field {
     flex-direction: row;
   }
   .page {
-    padding: 1rem;
+    padding: 1rem 1rem 5rem;
   }
 }
 
