@@ -126,6 +126,28 @@ test('the next line can be picked up while the last one is still flying', async 
     Afternoon: ['13:55 Evening close, fixed, 5 min', '14:00 Gym, flexible, 12:00 to 18:00'],
   })
 })
+
+test('half a line further is enough, and a trembling hand does not make the lines jump', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(line(page, 'Gym'), 0.4)
+  const { height } = (await line(page, 'Call Mum').boundingBox())!
+  await carry(page, [x, y], [x, y + height * 0.35])
+  await expect(page.locator('.in-hand')).toHaveCount(1)
+  await page.waitForTimeout(50)
+  expect((await dayList(page)).Afternoon![0]).toContain('Gym')
+  const isDown = async () => (await dayList(page)).Afternoon![1]!.includes('Gym')
+  let down = height * 0.35
+  while (!(await isDown())) {
+    down += 1
+    expect(down, 'far below').toBeLessThan(height * 0.7)
+    await page.mouse.move(x, y + down)
+    await page.waitForTimeout(34)
+  }
+  await page.mouse.move(x, y + down - 3)
+  await page.waitForTimeout(100)
+  expect(await isDown()).toBe(true)
+  await page.mouse.up()
+})
 })
 
 test('Esc takes it back, and letting go is then no click', async ({ page }) => {
