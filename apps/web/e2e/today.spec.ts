@@ -187,6 +187,8 @@ test('typing shows what it means, and Enter does all of it as one step', async (
   await field(page).pressSequentially('gym to 6pm, call the bank 20 min, 2 glasses')
   const meant = page.locator('.meant p')
   await expect(meant).toHaveText(['Gym moves to today 18:00', 'Call the bank, today, 20 min', 'Water, 2 glasses'])
+  // The suggestions make room for it.
+  await expect(suggestion(page, 'Walk')).toBeHidden()
   expect(await dayList(page)).toEqual(FRIDAY)
 
   await page.keyboard.press('Enter')
