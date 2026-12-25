@@ -297,6 +297,22 @@ test('a line that stands alone can be put right between the lines below it', asy
     await still(page)
   }
 })
+
+test('the card is as high as before when a line only tried another place', async ({ page }) => {
+  await openDay(page)
+  await field(page).fill('milk\neggs\nbread\nrice\napples')
+  await page.keyboard.press('Enter')
+  await expect(line(page, 'Apples')).toBeVisible()
+  await still(page)
+  const height = async () => (await page.getByRole('region', { name: 'Day list' }).boundingBox())!.height
+  const before = await height()
+  await carry(page, await spot(line(page, 'Gym'), 0.4), await spot(line(page, 'Milk'), 0.4))
+  await expect.poll(height).toBeGreaterThan(before + 30)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect.poll(height).toBe(before)
+})
+
 test('a line that is removed while it is held is gone when it is let go', async ({ page }) => {
   await openStill(page)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
