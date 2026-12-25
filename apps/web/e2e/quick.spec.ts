@@ -293,6 +293,16 @@ test('the arrow keys do it too, and the keys go on with the next card', async ({
   await expect(message(page)).toContainText('Call the dentist done')
 })
 
+test('only the card on top can be reached with Tab', async ({ page }) => {
+  await openStill(page)
+  await expect(page.locator(':focus')).toHaveCount(0)
+  await later(page).focus()
+  await page.keyboard.press('Tab')
+  await expect(top(page)).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(done(page)).toBeFocused()
+})
+
 test('the next card gets the keys without any scrolling, also when the pile is half below the window', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 850 })
   await openStill(page)
