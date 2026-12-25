@@ -2,6 +2,7 @@ import { COLORS } from '@lifemaxxing/core'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
 import { check, field, openDay, sheet, suggestion, words } from './day.ts'
+import { carry, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 
@@ -80,6 +81,32 @@ test.describe('on the Today page', () => {
     }
   })
 })
+
+for (const { key: color, name } of COLORS) {
+  test(`all text on Edit and Me can be read in ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1500 })
+    await openIn(page, color, '/edit')
+    const cards = page.getByRole('list', { name: 'Cards of Today' }).getByRole('listitem')
+    // One is hidden, and one is in the hand.
+    await cards.nth(0).getByRole('switch').click()
+    await cards.last().getByRole('switch').click()
+    await still(page)
+    expect(await weakText(page)).toEqual([])
+    await carry(page, await spot(cards.nth(0), 0.3), await spot(cards.nth(0), 0.35, 0.7))
+    await expect(page.locator('.in-hand')).toHaveCount(1)
+    await still(page)
+    expect(await weakText(page, page.locator('.in-hand'))).toEqual([])
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+
+    await page.goto('/me')
+    await page.getByRole('textbox', { name: 'A new day starts at' }).fill('13:00')
+    await page.getByRole('textbox', { name: 'Name' }).focus()
+    await expect(page.getByText('A day starts between midnight and noon')).toBeVisible()
+    await still(page)
+    expect(await weakText(page)).toEqual([])
+  })
+}
 
 test('the contrast check finds text that is too weak', async ({ page }) => {
   await openIn(page, 'gold', '/parts')
@@ -167,7 +194,7 @@ test('"less motion" fades instead of moving, by the switch or by the laptop', as
   await expect.poll(travels).toBe('0')
 })
 
-for (const path of ['/parts', '/']) {
+for (const path of ['/parts', '/', '/edit', '/me']) {
   test(`nothing is cut off between 1280 and 1920, and on a phone: ${path}`, async ({ page }) => {
     await openIn(page, 'phthalo', path)
     for (const width of [1920, 1536, 1280, 1024, 390]) {
