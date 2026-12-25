@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, changeProfile, type ItemFields } from './actions.ts'
-import type { World } from './changes.ts'
+import { add, type World } from './changes.ts'
 import { moveItem } from './move.ts'
 import { after, startedWorld } from './testing.ts'
 import { changeWords, lineWords } from './words.ts'
@@ -55,6 +55,14 @@ describe('what a message says after a change', () => {
     expect(changed({ start_min: h(14) }, { day: '2027-03-11', timing: 'anytime' })).toBe('Gym moved to tomorrow')
     expect(changed({ day: null }, { day: TODAY })).toBe('Gym moved to today')
     expect(changed({}, { day: '2027-03-11', title: 'Swim' })).toBe('Swim moved to tomorrow')
+  })
+
+  test('a step of a project without a day is back with its project', () => {
+    const world = startedWorld()
+    const inProject = after(world, [add(world, 'projects', { id: 'my-project', name: 'Paint' })])
+    const planned = withLine({ project_id: 'my-project' }, inProject)
+    const next = after(planned, changeItem(planned, { id: theLine(planned).id, day: null }))
+    expect(changeWords(next, theLine(planned), theLine(next))).toBe('Gym waits in its project now')
   })
 
   test('without a day it is a quick task', () => {

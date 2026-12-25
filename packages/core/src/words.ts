@@ -1,6 +1,6 @@
 import { amountOf } from './actions.ts'
 import type { Tables, World } from './changes.ts'
-import { profileOf, todayOf } from './day.ts'
+import { isStep, profileOf, todayOf } from './day.ts'
 import type { Item } from './rows.ts'
 import { addDays, formatClock, formatDay, formatLength, type Day } from './time.ts'
 
@@ -40,7 +40,7 @@ export function countWords(rows: Tables, item: Item): string | null {
 
 /** What a change did to a line, for a message: "Gym moved to 15:00". */
 export function changeWords(world: World, before: Item, now: Item): string {
-  if (before.day && !now.day) return `${now.title} is a quick task now`
+  if (before.day && !now.day) return `${now.title} ${isStep(world.rows, now) ? 'waits in its project' : 'is a quick task'} now`
   const isTimeNew = before.start_min !== now.start_min
   const time = isTimeNew && now.start_min !== null && clockWords(world.rows, now.start_min)
   if (now.day && now.day !== before.day) return `${now.title} moved to ${[dayWords(world, now.day), time].filter(Boolean).join(' ')}`
