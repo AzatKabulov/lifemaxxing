@@ -200,3 +200,20 @@ test('a swipe counts also when a busy browser draws nothing in the meantime', as
   await expect(message(page)).toContainText('Buy milk done')
   await expect(cards(page)).toHaveText(REST)
 })
+
+for (const [way, button, side] of [
+  ['done', done, 1],
+  ['later', later, -1],
+] as const) {
+  test(`what was ${way} comes back from the side where it went`, async ({ page }) => {
+    await openStill(page)
+    const [x] = await spot(top(page))
+    await button(page).click()
+    await expect(quick(page).locator('.quick-card')).toHaveCount(2)
+    await watch(page, 'Buy milk')
+    await undo(page)
+    await expect(cards(page)).toHaveText(ALL)
+    await isAt(page, x)
+    expect(((await watched(page))[0]! - x) * side).toBeGreaterThan(150)
+  })
+}
