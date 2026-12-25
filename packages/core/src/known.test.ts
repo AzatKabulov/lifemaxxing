@@ -9,11 +9,14 @@ import { addDays } from './time.ts'
 const TODAY = '2027-03-10'
 const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
+/** The same world a little later. */
+const later = (world: World, ms: number): World => ({ ...world, now: new Date(world.now.getTime() + ms) })
+
 /** Wednesday, 09:00, and these things were done this many days ago. */
 const didBefore = (...things: [daysAgo: number, title: string, start_min?: number][]) => {
   let world = startedWorld()
-  for (const [i, [daysAgo, title, start_min]] of things.entries()) {
-    world = { ...world, now: new Date(Date.parse('2027-03-10T09:00:00Z') + i) }
+  for (const [daysAgo, title, start_min] of things) {
+    world = later(world, 1)
     world = after(world, addItem(world, { title, day: addDays(TODAY, -daysAgo), ...(start_min !== undefined && { start_min }) }))
     world = after(world, finishItem(world, { id: [...world.rows.items.keys()].at(-1)! }))
   }
