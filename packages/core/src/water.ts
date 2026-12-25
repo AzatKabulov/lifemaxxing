@@ -1,7 +1,8 @@
 import { glassOf, settingsOf } from './cards.ts'
 import type { Tables } from './changes.ts'
+import { byText } from './day.ts'
+import { logsOn } from './logged.ts'
 import type { Log } from './rows.ts'
-import { findMetric } from './start.ts'
 import type { Day } from './time.ts'
 
 // Amounts of water: how they are read, stepped through and said. Inside, all of it is ml.
@@ -39,15 +40,8 @@ export function waterWords(rows: Tables, ml: number): string {
   return ml === glass ? '1 glass' : ml === bottle ? '1 bottle' : `${ml} ml`
 }
 
-const isBefore = (a: Log, b: Log) => (a.at === b.at ? a.id < b.id : a.at < b.at)
-
 /** Everything that was drunk on a day, one after the other. */
-export function drinksOn(rows: Tables, day: Day): Log[] {
-  const metric = findMetric(rows, 'water_ml')
-  return [...rows.logs.values()]
-    .filter((log) => log.day === day && log.metric_id === metric?.id && !log.deleted_at)
-    .toSorted((a, b) => (isBefore(a, b) ? -1 : 1))
-}
+export const drinksOn = (rows: Tables, day: Day): Log[] => logsOn(rows, 'water_ml', day).toSorted((a, b) => byText(a.at, b.at))
 
 /** False for something that was written down later. It has a time too, but nobody ever said that one. */
 export const isTimeKnown = ({ at, created_at, source }: Log): boolean => at === created_at || source === 'item'
