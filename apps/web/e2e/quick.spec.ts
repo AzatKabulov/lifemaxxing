@@ -656,11 +656,15 @@ test('a message never lies over the buttons, not even at the end of the page', a
     await openStill(page)
     await page.locator('.page').evaluate((element) => element.scrollTo(0, element.scrollHeight))
     await done(page).click()
+    // Until the message and the next card are where they stay.
+    await freeze(page)
+    await page.clock.runFor(1000)
     const bubble = (await message(page).locator('.message').last().boundingBox())!
-    for (const button of [done(page), later(page)]) {
+    for (const button of [done(page), later(page), top(page)]) {
       const { y, height: high } = (await button.boundingBox())!
       expect(y + high, `${width} wide`).toBeLessThanOrEqual(bubble.y)
     }
+    await page.clock.resume()
     await undo(page)
     await expect(cards(page)).toHaveText(ALL)
   }
