@@ -8,7 +8,10 @@ import { lookKeeper } from './look.ts'
 
 // From the first moment on, also before anybody is signed in. The notes wait until a planner is open.
 const { note, writeTo } = errorNotes(import.meta.env.VITE_VERSION, () => window.location.pathname)
-window.addEventListener('error', ({ error, message }) => note(error ?? message))
+window.addEventListener('error', ({ error, message }) => {
+  // This one is harmless: something changed its size twice within one frame.
+  if (!message.startsWith('ResizeObserver loop')) note(error ?? message)
+})
 window.addEventListener('unhandledrejection', ({ reason }) => note(reason))
 
 /** Opens the planner of one person and ties it to this browser: its connection, its look and its mistakes. */

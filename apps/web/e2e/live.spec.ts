@@ -52,6 +52,8 @@ const color = (page: Page, name: string) => page.getByRole('radio', { name })
 const shows = (page: Page, key: string) => expect(page.locator('html')).toHaveAttribute('data-color', key)
 const saved = (db: TestDatabase, key: string) =>
   expect.poll(() => db.admin('select color from public.profiles')).toEqual([{ color: key }])
+/** The first visit writes several tables, one after the other. The cards are the last ones. */
+const begun = (db: TestDatabase) => expect.poll(() => db.admin('select key from public.cards')).toEqual([{ key: 'quick_tasks' }])
 const pullThePlug = (page: Page) => page.route('**/pretend/**', (route) => route.abort())
 const loginPage = (page: Page) => page.getByRole('heading', { name: 'Welcome back' })
 
@@ -109,7 +111,7 @@ test('signing out leaves nothing on the laptop', async ({ page }) => {
 
 test('it asks before signing out loses something', async ({ page }) => {
   const db = await openPlanner(page)
-  await saved(db, 'phthalo')
+  await begun(db)
   await page.clock.install()
   await pullThePlug(page)
   await color(page, 'Gold').click()

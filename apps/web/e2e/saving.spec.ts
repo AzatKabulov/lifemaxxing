@@ -75,6 +75,19 @@ test('what was done without a connection survives a reload', async ({ page }) =>
   expect(await mistakes(page)).toEqual([])
 })
 
+test('"not saved yet" only shows when something really waits', async ({ page }) => {
+  await page.goto('/me')
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'phthalo' })
+  await unplug(page)
+  await page.reload()
+  // Long enough to look for news three times: at once, after 1 second and after 2 more.
+  await page.waitForTimeout(3300)
+  const late = page.getByText('Not saved yet')
+  await expect(late).toHaveCount(0)
+  await color(page, 'Gold').click()
+  await expect(late).toBeVisible({ timeout: 700 })
+})
+
 test('when the browser can keep nothing itself, it asks before the page is closed too early', async ({ page }) => {
   await page.addInitScript(() => {
     indexedDB.open = () => {
@@ -120,6 +133,8 @@ test('the very first start without a server says so, and goes on when it is ther
 
   // A color can be picked before anything was loaded. It counts, whatever the server says later.
   await color(page, 'Burnt orange').click()
+  // From here on nothing in the page happens by itself, so it is the click that brings the planner.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
   await page.evaluate(() => localStorage.removeItem('twin-off'))
   await again.click()
   await expect(page.getByRole('heading', { name: "You're in" })).toBeVisible()
@@ -159,7 +174,17 @@ test('a change that the server refuses is taken back, with one simple sentence',
 
 test('mistakes of the page are written down, but never the same one twice', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    // Browsers report this one too, but it only says that something changed its size twice within one frame.
+    const harmless = new Promise<void>((resolve) => {
+      addEventListener('error', ({ message }) => message.startsWith('ResizeObserver loop') && resolve())
+    })
+    const box = document.body.appendChild(document.createElement('div'))
+    new ResizeObserver(() => {
+      if (box.offsetHeight < 50) box.style.height = `${box.offsetHeight + 10}px`
+    }).observe(box)
+    await harmless
+
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- it runs in the page and can't come from outside
     const crash = () => {
       throw new Error('A made-up mistake')
