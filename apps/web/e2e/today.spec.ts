@@ -143,6 +143,24 @@ test('the keys go through the list, which is one stop for Tab', async ({ page })
   await expect(page.getByRole('region', { name: 'Morning' }).getByRole('checkbox', { name: 'Vitamin D, Omega-3' })).toBeFocused()
 })
 
+test('when a line is removed, the focus goes to the one that takes its place', async ({ page }) => {
+  await openDay(page)
+  // In the sheet too
+  await check(page, 'Gym').focus()
+  await page.keyboard.press('Enter')
+  await sheet(page).getByRole('button', { name: 'Remove' }).press('Enter')
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(check(page, 'Call Mum')).toBeFocused()
+
+  await page.getByRole('button', { name: 'Done (3)' }).click()
+  await check(page, 'Vitamin D, Omega-3').focus()
+  await page.keyboard.press('Delete')
+  await expect(check(page, 'Deep work')).toBeFocused()
+  // It was the last one, so it goes to the one before.
+  await page.keyboard.press('Delete')
+  await expect(check(page, 'Morning start')).toBeFocused()
+})
+
 test('typing shows what it means, and Enter does all of it as one step', async ({ page }) => {
   await openDay(page)
   await field(page).pressSequentially('gym to 6pm, call the bank 20 min, 2 glasses')
