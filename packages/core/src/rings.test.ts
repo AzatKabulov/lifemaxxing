@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { addItem, finishItem, logMetric, type NewLog } from './actions.ts'
 import type { World } from './changes.ts'
+import { addHabit, tickHabit } from './habit-actions.ts'
 import { ringsOf, scoreOf } from './rings.ts'
 import { after, startedWorld } from './testing.ts'
 
 const TODAY = '2027-03-10'
 const YESTERDAY = '2027-03-09'
+const MONDAY = '2027-03-08'
 
 const count = (world: World, ...logs: NewLog[]) => logs.reduce((now, log) => after(now, logMetric(now, log)), world)
 const water = (glasses: number): NewLog => ({ metric: 'water_ml', value: glasses * 250 })
@@ -17,6 +19,12 @@ const planned = (lines: number, done: number): World => {
   for (const id of [...world.rows.items.keys()].slice(0, done)) world = after(world, finishItem(world, { id }))
   return world
 }
+
+const habit = (world: World, fields: Parameters<typeof addHabit>[1], done = false): World => {
+  const next = after(world, addHabit(world, { day: MONDAY, ...fields }))
+  return done ? after(next, tickHabit(next, { id: [...next.rows.habits.keys()].at(-1)!, done })) : next
+}
+const ring = (world: World, day = TODAY) => ringsOf(world.rows, day).find(({ key }) => key === 'habits')
 
 describe('the rings', () => {
   test('show how much of the plan and of the water is done', () => {
@@ -37,6 +45,33 @@ describe('the rings', () => {
   test('count parts of a glass too', () => {
     const { rows } = count(startedWorld(), { metric: 'water_ml', value: 330 })
     expect(ringsOf(rows, TODAY)).toEqual([{ key: 'water', have: 1.3, of: 6, part: 0.22 }])
+  })
+})
+
+describe('the ring of the habits', () => {
+  test('comes last, and counts the ones that are due, whatever card they are on', () => {
+    let world = habit(planned(1, 1), { name: 'Stretch' }, true)
+    world = habit(world, { name: 'Vitamin D', card: 'supplements' })
+    world = habit(world, { name: 'Read', counts: 'pages' })
+    expect(ringsOf(world.rows, TODAY).map(({ key }) => key)).toEqual(['plan', 'water', 'habits'])
+    expect(ring(world)).toEqual({ key: 'habits', have: 1, of: 3, part: 1 / 3 })
+    expect(ring(count(world, { metric: 'pages', value: 20 }))).toMatchObject({ have: 2, of: 3 })
+    expect(ring(world, YESTERDAY)).toMatchObject({ have: 0, of: 3 })
+  })
+
+  test('leaves out what is not due, what has spare days left, and quitting', () => {
+    let world = habit(startedWorld(), { name: 'On Fridays', weekdays: [5] }, true)
+    world = habit(world, { name: 'Sugar-free', kind: 'quit' })
+    expect(ring(world)).toBeUndefined()
+    world = habit(world, { name: 'Gym', times_per_week: 3 })
+    expect(ring(world)).toBeUndefined()
+    expect(ring(world, '2027-03-12')).toMatchObject({ have: 0, of: 2 })
+    expect(ring(habit(world, { name: 'Run', times_per_week: 3 }, true))).toMatchObject({ have: 1, of: 1 })
+  })
+
+  test('changes the score, and a tick is something that is known about the day', () => {
+    expect(scoreOf(habit(startedWorld(), { name: 'Stretch' }).rows, TODAY)).toBeNull()
+    expect(scoreOf(habit(startedWorld(), { name: 'Stretch' }, true).rows, TODAY)).toBe(50)
   })
 })
 

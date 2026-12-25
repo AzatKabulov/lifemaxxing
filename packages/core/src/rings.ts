@@ -1,6 +1,7 @@
 import { glassOf } from './cards.ts'
 import type { Tables } from './changes.ts'
 import { linesOf } from './day.ts'
+import { habitDay, habitsOf } from './habits.ts'
 import { amountOn, hasLogs, targetOn } from './logged.ts'
 import type { Day } from './time.ts'
 
@@ -28,6 +29,9 @@ export function ringsOf(rows: Tables, day: Day): Ring[] {
   const water = amountOn(rows, 'water_ml', day) ?? 0
   const glass = glassOf(rows)
   if (goal) rings.push({ key: 'water', have: glasses(water, glass), of: glasses(goal, glass), part: full(water, goal) })
+  const habits = habitsOf(rows, day).map((habit) => habitDay(rows, habit, day)).filter(({ counts }) => counts)
+  const kept = habits.filter((habit) => habit.done).length
+  if (habits.length > 0) rings.push({ key: 'habits', have: kept, of: habits.length, part: full(kept, habits.length) })
   return rings
 }
 
