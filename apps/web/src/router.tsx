@@ -10,12 +10,14 @@ const root = createRootRoute({ component: Shell })
 const page = <const Path extends string>(path: Path, component: RouteComponent) =>
   createRoute({ getParentRoute: () => root, path, component })
 
-/** "/?day=2027-03-10" opens another day than today. */
+/** "/?day=2027-03-10" opens another day than today. Nonsense has to be taken out by name, or the router keeps it. */
 const today = createRoute({
   getParentRoute: () => root,
   path: '/',
   component: TodayPage,
-  validateSearch: ({ day }: Record<string, unknown>): { day?: Day } => (typeof day === 'string' && isDay(day) ? { day } : {}),
+  validateSearch: ({ day }: Record<string, unknown>): { day?: Day | undefined } => ({
+    day: typeof day === 'string' && isDay(day) ? day : undefined,
+  }),
 })
 
 const soon = (title: string, phase: string, words: string): RouteComponent =>
