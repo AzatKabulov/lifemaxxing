@@ -124,7 +124,7 @@ test('nothing around the list moves while lines are ticked, one by one', async (
   // Now the list is higher than the cards beside it.
   await field(page).fill('milk\neggs\nbread\nrice\napples')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+  await expect(message(page).getByRole('button', { name: 'Undo' })).toBeVisible()
   await still(page)
   const places = () =>
     page.locator('.card, .fold svg').evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())))
