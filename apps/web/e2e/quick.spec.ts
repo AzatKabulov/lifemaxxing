@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
-import { carry, clickFast, finger, spot } from './hand.ts'
+import { carry, clickFast, finger, flick, spot } from './hand.ts'
 import { still } from './still.ts'
 
 test.use({ timezoneId: 'UTC' })
@@ -144,13 +144,15 @@ test('pulled only a little, it goes back and nothing is said', async ({ page }) 
   await expect(message(page)).toBeEmpty()
 })
 
-test('thrown back at the last moment, it stays', async ({ page }) => {
+test('thrown back at the last moment, it stays, and it comes back with that speed', async ({ page }) => {
   await openStill(page)
   const [x, y] = await spot(top(page))
-  await pull(page, 260)
-  await page.waitForTimeout(120)
-  await page.mouse.move(x + 150, y, { steps: 3 })
-  await page.mouse.up()
+  // Held far out, then 200 px back in 50 ms.
+  await flick(page, [[x, y, 0], [x + 360, y, 60], [x + 360, y, 200], [x + 160, y, 230], [x + 160, y, 250]])
+  await page.clock.runFor(116)
+  // It swings past its place. Without the speed of the hand it would only just be back there.
+  expect((await spot(top(page)))[0] - x).toBeLessThan(-45)
+  await page.clock.resume()
   await isAt(page, x)
   await expect(cards(page)).toHaveText(ALL)
   await expect(message(page)).toBeEmpty()

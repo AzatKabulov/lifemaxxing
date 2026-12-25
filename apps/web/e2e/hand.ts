@@ -32,6 +32,23 @@ export async function clickFast(page: Page, spots: (Place | { from: Place; to: P
   await Promise.all(sent)
 }
 
+/**
+ * A throw, for a page from `openDay`. It presses at the first place and lets go at the last one. (px, px, ms)
+ * The clock of the page only goes on from place to place, so the hand has exactly this speed, however slow the computer is.
+ * After it the clock stands still: `page.clock.runFor` goes to any moment of the flight, and `page.clock.resume` lets it run.
+ */
+export async function flick(page: Page, path: readonly (readonly [x: number, y: number, time: number])[]) {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()))
+  let now = 0
+  for (const [x, y, time] of path) {
+    await page.clock.runFor(time - now)
+    now = time
+    await page.mouse.move(x, y)
+    if (time === 0) await page.mouse.down()
+  }
+  await page.mouse.up()
+}
+
 /** Takes something with the mouse and carries it somewhere, on the way in steps like a hand. It is still held there. */
 export async function carry(page: Page, from: Place, to: Place) {
   await page.mouse.move(...from)
