@@ -18,7 +18,7 @@ const momentOn = (world: World, day: Day, minutes: number | null): string =>
 
 /** A text the way the database takes it: not too long, and without the one character that it can't keep. */
 const cut = (text: string, most: number) => text.replaceAll('\u0000', '').slice(0, most).toWellFormed()
-const oneLine = (text: string) => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), LONGEST.title)
+export const oneLine = (text: string, most = LONGEST.title) => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), most)
 
 // ---------------------------------------------------------------------------
 // Items

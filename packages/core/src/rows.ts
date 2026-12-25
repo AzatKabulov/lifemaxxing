@@ -139,6 +139,7 @@ export type Profile = Rows['profiles']
 export type Metric = Rows['metrics']
 export type Log = Rows['logs']
 export type Item = Rows['items']
+export type Project = Rows['projects']
 
 const OWN: Own = { id: '', user_id: '', created_at: '', updated_at: '' }
 
