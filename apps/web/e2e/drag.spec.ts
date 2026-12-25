@@ -186,11 +186,13 @@ test('a slow press with a small move picks it up too', async ({ page }) => {
   expect(await dayList(page)).toEqual(FRIDAY)
 })
 
-test('Esc takes it back, and letting go is then no click', async ({ page }) => {
+test('Esc takes it back and does nothing else, and letting go is then no click', async ({ page }) => {
   await openStill(page)
+  await page.evaluate(() => document.addEventListener('keydown', ({ defaultPrevented }) => Object.assign(window, { isTaken: defaultPrevented })))
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Read 20 pages'), 0.4, 0.2))
   await expect.poll(async () => (await dayList(page)).Anytime).toHaveLength(2)
   await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => (window as unknown as { isTaken: boolean }).isTaken)).toBe(true)
   await expect(page.locator('.in-hand')).toHaveCount(0)
   expect(await dayList(page)).toEqual(FRIDAY)
   await page.mouse.up()
