@@ -1,13 +1,11 @@
-import { addItem, clockWords, linesOf, rowId, suggestionsOf, understand, type Day, type Suggestion, type World } from '@lifemaxxing/core'
-import type { Step } from '@lifemaxxing/data'
-import { ArrowUp, Check, PenLine, Plus } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
-import { TICK_WAIT } from '../look/timing.ts'
+import { addItem, clockWords, linesOf, suggestionsOf, understand, type Day, type World } from '@lifemaxxing/core'
+import { ArrowUp, PenLine } from 'lucide-react'
+import { useId, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
-import { hush, say } from '../parts/messages.ts'
+import { say } from '../parts/messages.ts'
+import { Suggestions, type Offer } from '../parts/Suggestions.tsx'
 import { useAct } from '../planner/useAct.ts'
-import { usePlanner } from '../planner/usePlanner.ts'
 
 const MOST_LINES = 5
 
@@ -26,6 +24,15 @@ export function TellDay({ world, day, field }: TellDayProps) {
   /** Enter was pressed, but it is not clear what is meant. */
   const [isAsked, setAsked] = useState(false)
   const { lines, problem } = useMemo(() => understand(world, { text, day }), [world, text, day])
+  /** What was done most often lately. */
+  const offers = useMemo(
+    () =>
+      suggestionsOf(world, day).map((one): Offer => {
+        const small = typeof one.start_min === 'number' ? clockWords(world.rows, one.start_min) : undefined
+        return { title: one.title, small, make: (now) => addItem(now, { ...one, day }) }
+      }),
+    [world, day],
+  )
   const hasGym = useMemo(() => linesOf(world.rows, day).some(({ title, status }) => title === 'Gym' && status === 'open'), [world.rows, day])
 
   const send = () => {
@@ -85,7 +92,7 @@ export function TellDay({ world, day, field }: TellDayProps) {
         </RoundButton>
       </div>
       <div className="tell-below">
-        <Suggestions key={day} world={world} day={day} hidden={text.trim() !== ''} />
+        <Suggestions key={day} world={world} offers={offers} hidden={text.trim() !== ''} />
         <div id={`${id}-meant`} className="meant" data-asked={isAsked ? '' : undefined} aria-live="polite">
           {problem ? (
             <p>{problem}</p>
@@ -99,76 +106,5 @@ export function TellDay({ world, day, field }: TellDayProps) {
         </div>
       </div>
     </Card>
-  )
-}
-
-interface Kept {
-  list: readonly Suggestion[]
-  /** What was added from here, by its title. */
-  steps: ReadonlyMap<string, Step>
-}
-
-/**
- * Things to add with one click: what was done most often lately. As long as the mouse is on them they stay where they
- * are, so the next click never hits another one. A second click takes it back.
- */
-function Suggestions({ world, day, hidden }: { world: World; day: Day; hidden: boolean }) {
-  const { tell } = useAct()
-  const planner = usePlanner()
-  const fresh = useMemo(() => suggestionsOf(world, day), [world, day])
-  const [kept, setKept] = useState<Kept | null>(null)
-  const { list, steps } = kept ?? { list: fresh, steps: new Map<string, Step>() }
-
-  /** The mouse or the keys are on them. */
-  const [isInside, setInside] = useState(false)
-  useEffect(() => {
-    if (isInside || !kept) return
-    const timer = setTimeout(() => setKept(null), TICK_WAIT)
-    return () => clearTimeout(timer)
-  }, [isInside, kept])
-
-  /** Undo or another tab can take it away again. */
-  const isThere = (step: Step | undefined) => {
-    const item = step && world.rows.items.get(rowId(step.changes[0]!))
-    return Boolean(item && !item.deleted_at)
-  }
-
-  const pick = (one: Suggestion) => {
-    const next = new Map(steps)
-    const step = steps.get(one.title)
-    if (step && isThere(step)) {
-      planner.undo(step)
-      hush()
-      next.delete(one.title)
-    } else {
-      const made = tell(`${one.title} added`, (now) => addItem(now, { ...one, day }))
-      if (made) next.set(one.title, made)
-    }
-    setKept({ list, steps: next })
-  }
-
-  return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only looks if somebody is there
-    <div
-      role="group"
-      aria-label="Suggestions"
-      className="suggestions"
-      data-hidden={hidden ? '' : undefined}
-      onPointerEnter={() => setInside(true)}
-      onPointerLeave={() => setInside(false)}
-      onFocus={() => setInside(true)}
-      onBlur={(event: FocusEvent) => setInside(event.currentTarget.contains(event.relatedTarget))}
-    >
-      {list.map((one) => {
-        const isAdded = isThere(steps.get(one.title))
-        return (
-          <button key={one.title} type="button" className="pill" aria-pressed={isAdded} aria-label={`Add ${one.title}`} onClick={() => pick(one)}>
-            {isAdded ? <Check className="size-4" /> : <Plus className="size-4" />}
-            {one.title}
-            {typeof one.start_min === 'number' && <small>{clockWords(world.rows, one.start_min)}</small>}
-          </button>
-        )
-      })}
-    </div>
   )
 }
