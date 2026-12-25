@@ -216,7 +216,11 @@ const startClock = () => {
   }
 }
 
-const server = spawn(process.execPath, [join(import.meta.dirname, 'serve.mjs')], { stdio: 'ignore' })
+const server = spawn(process.execPath, [join(import.meta.dirname, 'serve.mjs')], { stdio: ['ignore', 'ignore', 'inherit'] })
+// Is the port in use, it can't start. Then the numbers would be those of another copy of the project.
+server.on('exit', (code) => {
+  if (code) process.exit(1)
+})
 const browser = await chromium.launch({ channel: 'chromium', args: GPU })
 const page = await browser.newPage({ viewport: { width: 1920, height: 950 } })
 await page.addInitScript(sameDay)
