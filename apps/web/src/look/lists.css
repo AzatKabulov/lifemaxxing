@@ -174,7 +174,7 @@
 .list-card .line-words > :is(.supplement-pill, .habit-icon) ~ * {
   grid-column: 2;
 }
-/* On a narrow card the number is enough, and on a very narrow one there is no room for the icon. */
+/* On a narrow card there is no room for the icon, and on a very narrow one the number is enough. */
 .list-card .card-head > svg {
   flex: none;
 }
@@ -186,7 +186,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@container (width < 26rem) {
+@container (width < 20rem) {
   .supplements-taken {
     display: none;
   }

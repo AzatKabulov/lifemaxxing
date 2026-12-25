@@ -42,7 +42,7 @@ export function SupplementsCard(props: CardProps) {
         <>
           {due.length > 0 && (
             <Chip>
-              {taken} of {due.length}
+              {taken} of {due.length}{' '}
               <span className="supplements-taken">taken</span>
             </Chip>
           )}
