@@ -419,6 +419,19 @@ test('a line can be removed, and comes back with Undo', async ({ page }) => {
   await expect.poll(() => dayList(page)).toEqual(FRIDAY)
 })
 
+test('Undo in a message takes back what it says, not what came after it', async ({ page }) => {
+  await openDay(page)
+  await check(page, 'Gym').focus()
+  await page.keyboard.press('Delete')
+  await expect(message(page)).toContainText('Gym removed')
+  // A tick says nothing, so the message stays.
+  await check(page, 'Call Mum').click()
+  await expect(page.getByRole('button', { name: 'Done (4)' })).toBeVisible()
+  await undo(page)
+  await expect.poll(() => dayList(page)).toMatchObject({ Afternoon: ['14:00 Gym, flexible, 12:00 to 18:00'] })
+  await expect(page.getByRole('button', { name: 'Done (4)' })).toBeVisible()
+})
+
 test('every day has its own address', async ({ page }) => {
   await openDay(page)
   await day(page, /^Thursday, 9/).click()
