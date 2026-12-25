@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
+import { check, dayList, message, openDay, sheet, field as typing, undo, words } from './day.ts'
 import { carry, clickFast, finger, flick, spot } from './hand.ts'
 import { still } from './still.ts'
 
@@ -438,6 +438,23 @@ test.describe('the sheet of a quick task', () => {
     await expect(message(page)).toContainText('Buy milk moved to today 13:15')
     await expect(page.locator('.next')).toContainText('13:15 Buy milk')
     await expect(cards(page)).toHaveText(REST)
+  })
+
+  test('"No day" and back again: a line of another day is still on its own day', async ({ page }) => {
+    await openStill(page)
+    await typing(page).fill('tomorrow swim')
+    await page.keyboard.press('Enter')
+    await expect(message(page)).toContainText('Swim')
+    await page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Saturday, 11/ }).click()
+    await words(page, 'Swim').click()
+    await pill(page, 'Fixed').click()
+    const time = await sheet(page).getByLabel('Time', { exact: true }).inputValue()
+    await pill(page, 'No day').click()
+    await expect(pickedDay(page)).toHaveCount(0)
+    await pill(page, 'Fixed').click()
+    await expect(sheet(page).getByRole('radio', { name: /^Saturday, 11/ })).toBeChecked()
+    // It is the first free time of Saturday, and not of today.
+    await expect(sheet(page).getByLabel('Time', { exact: true })).toHaveValue(time)
   })
 
   test('a line of the day can lose its day and wait with the quick tasks', async ({ page }) => {
