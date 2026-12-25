@@ -1,6 +1,6 @@
 import type { ItemFields } from './actions.ts'
 import type { World } from './changes.ts'
-import { clockTime, dayStartOf, EASY, freeStart, lengthOf, nowOf, QUARTER, todayOf } from './day.ts'
+import { dayStartOf, EASY, freeStart, lengthOf, nowOf, QUARTER, todayOf } from './day.ts'
 import type { Item, Timing } from './rows.ts'
 import { MINUTES_PER_DAY, partOfDay } from './time.ts'
 import { PARTS } from './when.ts'
@@ -12,7 +12,7 @@ export function otherTiming(world: World, item: Item, timing: Timing): ItemField
   if (timing === 'anytime') return { timing }
   const start = dayStartOf(world.rows)
   const day = item.day ?? todayOf(world)
-  const from = item.start_min ?? (day === todayOf(world) ? clockTime(nowOf(world)) : start)
+  const from = item.start_min ?? (day === todayOf(world) ? nowOf(world) : start)
   const window = PARTS[partOfDay(from, start)]
   if (timing === 'flexible') return { timing, ...window }
   return { timing, start_min: item.start_min ?? freeStart(world, day, item, window) }
