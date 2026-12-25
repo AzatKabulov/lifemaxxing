@@ -1,4 +1,4 @@
-import type { CardKey } from '@lifemaxxing/core'
+import { CARDS, type CardKey } from '@lifemaxxing/core'
 import {
   BookOpen,
   CalendarCheck,
@@ -30,3 +30,5 @@ export const CARD_ICONS: Record<CardKey, LucideIcon> = {
   projects: FolderKanban,
   quote: Quote,
 }
+
+export const cardName = (key: CardKey): string => CARDS.find((card) => card.key === key)!.name
