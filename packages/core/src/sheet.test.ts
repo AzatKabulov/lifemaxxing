@@ -26,6 +26,8 @@ describe('picking another timing', () => {
   test('flexible keeps its time and may move in that part of the day', () => {
     expect(changed(withLine({ start_min: h(14), length_min: 60 }), 'flexible')).toEqual(['flexible', h(14), h(12), h(18)])
     expect(changed(withLine({ start_min: h(19) }), 'flexible')).toEqual(['flexible', h(19), h(18), 0])
+    // One at night belongs to the evening before, and that ends at midnight.
+    expect(changed(withLine({ start_min: h(1) }), 'flexible')).toEqual(['flexible', h(18), h(18), 0])
   })
 
   test('fixed keeps the time of a flexible line', () => {
@@ -64,6 +66,7 @@ const walk = (step: (value: number | null, by: 1 | -1) => number, from: number |
 describe('one step more or less', () => {
   test('a time goes by quarters of an hour, and on around the clock', () => {
     expect(walk(stepClock, h(14, 7), 1, 2)).toEqual([h(14, 15), h(14, 30)])
+    expect(walk(stepClock, h(14, 10), 1, 1)).toEqual([h(14, 15)])
     expect(walk(stepClock, h(14, 7), -1, 2)).toEqual([h(14), h(13, 45)])
     expect(walk(stepClock, h(23, 45), 1, 2)).toEqual([0, 15])
     expect(walk(stepClock, 15, -1, 2)).toEqual([0, h(23, 45)])
