@@ -39,7 +39,8 @@ export function usePicked<List extends HTMLElement>(picked: string) {
   const list = useRef<List>(null)
   const shape = useRef<HTMLDivElement>(null)
   const move = useRef<Animation | null>(null)
-  const shown = useRef(false)
+  /** Where the shape lies, or is on its way to. Null while nothing is picked. */
+  const goal = useRef<string | null>(null)
 
   useLayoutEffect(() => {
     const box = list.current
@@ -48,24 +49,26 @@ export function usePicked<List extends HTMLElement>(picked: string) {
 
     const place = (moving: boolean) => {
       const child = box.querySelector<HTMLElement>(`:scope > [data-key="${CSS.escape(picked)}"]`)
-      const from = moving && shown.current && !lessMotion() ? readCut(copy) : null
-      move.current?.cancel()
       copy.hidden = !child
-      shown.current = Boolean(child)
-      if (!child) return
+      if (!child) {
+        goal.current = null
+        return
+      }
       const { offsetTop: top, offsetLeft: left, offsetWidth: width, offsetHeight: height } = child
       // Half a pixel more on the right, because these numbers are rounded.
       const to: Edges = [top, box.clientWidth - left - width - 0.5, box.clientHeight - top - height, left]
-      copy.style.clipPath = cut(to)
+      const next = cut(to)
+      if (next === goal.current) return
+      const from = moving && goal.current && !lessMotion() ? readCut(copy) : null
+      move.current?.cancel()
+      goal.current = next
+      copy.style.clipPath = next
       if (from) move.current = copy.animate(stretch(from, to), { duration: BACK })
     }
 
     place(true)
-    let first = true
-    const watcher = new ResizeObserver(() => {
-      if (!first) place(false)
-      first = false
-    })
+    // The browser tells the first size with the next picture. In a tab that nobody looks at, that can be much later.
+    const watcher = new ResizeObserver(() => place(false))
     watcher.observe(box)
     return () => watcher.disconnect()
   }, [picked])

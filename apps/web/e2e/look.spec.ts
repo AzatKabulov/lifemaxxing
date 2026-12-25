@@ -107,6 +107,37 @@ test('the picked pill is round from the first paint', async ({ page }) => {
   expect(await brightness(corner)).toBeLessThan(140)
 })
 
+test('the white shape lies on what is picked, also when the window changed before the first picture', async ({ page }) => {
+  // A tab that nobody has looked at yet is built but not drawn, and the browser only tells sizes when it draws.
+  await page.addInitScript(() => {
+    window.ResizeObserver = class extends ResizeObserver {
+      override observe(...what: Parameters<ResizeObserver['observe']>) {
+        window.addEventListener('first-picture', () => super.observe(...what), { once: true })
+      }
+    }
+  })
+  await page.setViewportSize({ width: 1280, height: 850 })
+  await openIn(page, 'phthalo', '/')
+  const shapes = page.locator('.picked')
+  await expect(shapes).toHaveCount(2)
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await page.evaluate(() => window.dispatchEvent(new Event('first-picture')))
+
+  const offBy = () =>
+    shapes.evaluateAll((copies) => {
+      const distances = copies.flatMap((copy) => {
+        const box = copy.getBoundingClientRect()
+        const picked = copy.parentElement!.querySelector(':scope > :is([aria-current="page"], [aria-checked="true"])')!
+        const below = picked.getBoundingClientRect()
+        const cut = /^inset\(([^)]*?) round/.exec(getComputedStyle(copy).clipPath)![1]!
+        const [top = 0, right = top, bottom = top, left = right] = cut.split(' ').map(Number.parseFloat)
+        return [box.top + top - below.top, box.right - right - below.right, box.bottom - bottom - below.bottom, box.left + left - below.left]
+      })
+      return Math.max(...distances.map(Math.abs))
+    })
+  await expect.poll(offBy).toBeLessThan(2)
+})
+
 test('the white shape slides all the way, also when the browser tells the size in between', async ({ page }) => {
   await openIn(page, 'phthalo', '/parts')
   const slide = await page.getByRole('radio', { name: 'Deep 50/10' }).evaluate(async (pill: HTMLElement) => {
