@@ -84,7 +84,7 @@ export interface Settings {
 
 const START: Settings = { food: { glass: 250, bottle: 500 }, quote: { list: null } }
 
-const isAmount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0
+const isAmount = (value: unknown) => typeof value === 'number' && value > 0
 const isList = (value: unknown) => Array.isArray(value) && value.every((one) => typeof one === 'string')
 
 /** The settings of a card: the start values, with what the owner changed on top. */

@@ -48,6 +48,7 @@ describe('a new goal', () => {
       targetOn(after(world, setGoal(world, { metric: 'sleep_min', value, value_to })).rows, 'sleep_min', TODAY)
     expect(night(450, 510)).toMatchObject({ value: 450, value_to: 510 })
     expect(night(510, 450)).toMatchObject({ value: 450, value_to: 510 })
+    expect(night(420, 600)).toMatchObject({ value: 420, value_to: 600 })
   })
 
   test('is the first one for something that had none', () => {
@@ -57,7 +58,8 @@ describe('a new goal', () => {
 
   test('that says the same, or nothing sensible, changes nothing', () => {
     const world = startedWorld()
-    for (const value of [1500, 0, -5, Number.NaN, Number.POSITIVE_INFINITY]) expect(setGoal(world, { metric: 'water_ml', value })).toEqual([])
+    for (const value of [1500, 0, -5, Number.NaN, 9_999_999]) expect(setGoal(world, { metric: 'water_ml', value })).toEqual([])
+    for (const value_to of [0, Number.NaN]) expect(setGoal(world, { metric: 'sleep_min', value: 450, value_to })).toEqual([])
     expect(setGoal(world, { metric: 'sleep_min', value: 420, value_to: 540 })).toEqual([])
   })
 

@@ -25,6 +25,13 @@ describe('the order of the cards', () => {
     expect(keys).not.toContain('sleep')
   })
 
+  test('is the same on every laptop when two cards have the same place', () => {
+    const { rows } = startedWorld()
+    const same = [...rows.cards].map(([id, card]) => [id, { ...card, sort: 10 }] as const)
+    const keys = [same, same.toReversed()].map((cards) => cardsOf({ ...rows, cards: new Map(cards) }).map(({ key }) => key))
+    expect(keys[0]).toEqual(keys[1])
+  })
+
   test('has room between two cards, and a card that is new comes with the next visit', () => {
     const { rows } = startedWorld()
     const sorts = [...rows.cards.values()].map(({ sort }) => sort)
@@ -95,9 +102,16 @@ describe('the settings of a card', () => {
 
   test('that make no sense are read as the start values', () => {
     const { rows } = startedWorld()
-    const cards = new Map([...rows.cards].map(([id, card]) => [id, { ...card, settings: { glass: 'big', bottle: 0, list: 5 } }]))
+    const cards = new Map([...rows.cards].map(([id, card]) => [id, { ...card, settings: { glass: 'big', bottle: 0, list: ['One thing', 5] } }]))
     expect(settingsOf({ ...rows, cards }, 'food')).toEqual({ glass: 250, bottle: 500 })
     expect(settingsOf({ ...rows, cards }, 'quote')).toEqual({ list: null })
+  })
+
+  test('are kept when another one changes', () => {
+    const world = startedWorld()
+    const first = after(world, changeSettings(world, { key: 'food', settings: { glass: 300 } }))
+    const next = after(first, changeSettings(first, { key: 'food', settings: { bottle: 750 } }))
+    expect(settingsOf(next.rows, 'food')).toEqual({ glass: 300, bottle: 750 })
   })
 
   test('the size of the glass counts for the water ring too', () => {

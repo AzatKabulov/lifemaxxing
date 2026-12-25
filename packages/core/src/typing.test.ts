@@ -441,6 +441,6 @@ describe('when it is not clear', () => {
 test('a glass and a bottle are as big as the owner says', () => {
   const world = startedWorld()
   const own = after(world, changeSettings(world, { key: 'food', settings: { glass: 300, bottle: 750 } }))
-  expect(read('2 glasses, a bottle of water', own)).toEqual(['Water, 2 glasses', 'Water, 750 ml'])
+  expect(read('2 glasses, a bottle of water, 2 cups of water', own)).toEqual(['Water, 2 glasses', 'Water, 750 ml', 'Water, 2 glasses'])
   expect(logs(typed('2 glasses, a bottle of water', own)).map(({ value }) => value)).toEqual([600, 750])
 })
