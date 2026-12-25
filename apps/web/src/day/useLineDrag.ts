@@ -22,25 +22,24 @@ interface Slot {
 function slotsFor(lists: HTMLElement, id: string, isOpen: (id: string) => boolean): Slot[] {
   const from = restOf(lists)
   const slots: Slot[] = []
-  const height = lists.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]`)?.offsetHeight ?? 0
+  const own = lists.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]`)?.offsetHeight ?? 0
   for (const column of lists.querySelectorAll('.day-list > *')) {
+    /** So much higher is everything in this column that stands below it. */
     let gone = 0
     for (const part of column.querySelectorAll<HTMLElement>('[data-group]')) {
       const list = part.querySelector('ul')!
       const place = restOf(list)
-      const [left, top] = [place.left - from.left, place.top - from.top]
-      const add = (at: number, before: string | null) =>
-        slots.push({
-          to: { group: part.dataset.group as Group, before },
-          left,
-          right: left + list.offsetWidth,
-          middle: top + at - gone + height / 2,
-        })
+      const [left, top] = [place.left - from.left, place.top - from.top - gone]
+      let height = 0
+      const add = (before: string | null) =>
+        slots.push({ to: { group: part.dataset.group as Group, before }, left, right: left + list.offsetWidth, middle: top + height + own / 2 })
       for (const line of list.querySelectorAll<HTMLElement>('[data-line]:not([inert])')) {
-        if (line.dataset.line !== id && isOpen(line.dataset.line!)) add(line.offsetTop, line.dataset.line!)
-        else gone += line.offsetHeight
+        if (line.dataset.line === id || !isOpen(line.dataset.line!)) continue
+        add(line.dataset.line!)
+        height += line.offsetHeight
       }
-      add(list.offsetHeight, null)
+      add(null)
+      gone += list.offsetHeight - Math.max(height, Number.parseFloat(getComputedStyle(list).minHeight))
     }
   }
   return slots

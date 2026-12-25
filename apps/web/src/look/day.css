@@ -150,7 +150,12 @@
 .group + .group h3 {
   padding-top: 0.875rem;
 }
+/* Without lines, a word stands in the place of the list. */
+.group > ul {
+  min-height: 2.5rem;
+}
 .group > p {
+  margin-top: -2.5rem;
   padding: 0.4rem 0 0.6rem;
   font-size: 1.0625rem;
   line-height: 1.5rem;
