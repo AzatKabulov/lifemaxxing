@@ -85,3 +85,24 @@ test('Esc takes it back, and letting go is then no click', async ({ page }) => {
   await expect(sheet(page)).toHaveCount(0)
   expect(await dayList(page)).toEqual(FRIDAY)
 })
+
+for (const [where, find] of Object.entries({
+  'far from the list': (page: Page) => spot(page.getByRole('region', { name: 'Rings' })),
+  'above the list': (page: Page) => spot(next(page)),
+  'on its own place': (page: Page) => spot(line(page, 'Call Mum'), 0.6, 0.6),
+  'on the open day': (page: Page) => spot(day(page, /^Friday, 10/)),
+})) {
+  test(`let go ${where}, it goes back and nothing is said`, async ({ page }) => {
+    await openStill(page)
+    const place = await find(page)
+    await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Read 20 pages'), 0.4, 0.2))
+    await expect.poll(async () => (await dayList(page)).Anytime).toHaveLength(2)
+    await page.mouse.move(...place, { steps: 5 })
+    await expect.poll(() => dayList(page)).toEqual(FRIDAY)
+    await page.mouse.up()
+    await expect(page.locator('.in-hand')).toHaveCount(0)
+    expect(await dayList(page)).toEqual(FRIDAY)
+    await expect(message(page)).toBeEmpty()
+    await expect(sheet(page)).toHaveCount(0)
+  })
+}
