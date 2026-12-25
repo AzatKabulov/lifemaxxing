@@ -26,11 +26,14 @@ export interface State {
   readonly kept: boolean
 }
 
+/** What a step did, for messages. It can look at the planner before and after it. */
+export type Words = string | ((before: World, after: World) => string)
+
 export interface Store {
   read: () => State
   subscribe: (tell: () => void) => () => void
   /** Does something. It shows at once, gets saved in the background, and Undo can take it back. */
-  act: (make: (world: World) => Change[], words?: string) => Step | null
+  act: (make: (world: World) => Change[], words?: Words) => Step | null
   /** The same for things the owner didn't do, so Undo doesn't touch them. */
   quietly: (make: (world: World) => Change[]) => Step | null
   /** Takes back this step, or the last one of this tab. Gives back its words, or null when there was nothing to undo. */
@@ -419,8 +422,13 @@ export function openStore({
       return () => listeners.delete(tell)
     },
     act(make, words = '') {
-      const step = state.rows && take(make(world(state.rows)))
-      if (step) done = [...done, { step, words }].slice(-MOST_UNDO)
+      if (!state.rows) return null
+      const before = world(state.rows)
+      const step = take(make(before))
+      if (step) {
+        const said = typeof words === 'string' ? words : words(before, { ...before, rows: state.rows })
+        done = [...done, { step, words: said }].slice(-MOST_UNDO)
+      }
       return step
     },
     quietly: (make) => state.rows && take(make(world(state.rows))),

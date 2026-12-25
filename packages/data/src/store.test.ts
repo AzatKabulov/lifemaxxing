@@ -312,6 +312,12 @@ describe('sending', () => {
 })
 
 describe('undo', () => {
+  test('the words can say what came out of it', async () => {
+    const store = await opened()
+    store.act(add('Gym'), (before, after) => `From ${before.rows.items.size} to ${after.rows.items.size}`)
+    expect(store.undo()).toBe('From 0 to 1')
+  })
+
   test('takes back one step after the other, and says which one', async () => {
     const store = await opened()
     store.act(add('Gym'), 'Gym, today')
