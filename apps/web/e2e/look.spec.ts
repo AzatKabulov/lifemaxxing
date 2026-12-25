@@ -4,6 +4,9 @@ import { weakText } from './contrast.ts'
 import { check, field, openDay, sheet, words } from './day.ts'
 import { still } from './still.ts'
 
+// Contrast is measured behind every word, pixel by pixel. That takes a busy computer a while.
+test.describe.configure({ timeout: 40_000 })
+
 const openIn = async (page: Page, color: string, path: string) => {
   await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color, sound: false })
   await page.goto(path)
@@ -41,6 +44,8 @@ test.describe('on the Today page', () => {
       await read()
       await field(page).fill('move swimming to 6pm')
       await page.keyboard.press('Enter')
+      const quick = page.getByRole('region', { name: 'Quick tasks' })
+      await quick.getByRole('button', { name: 'New quick task' }).click()
       await read()
       await field(page).fill('gym to 6pm')
       await read(page.getByRole('region', { name: 'Tell me your day' }))
@@ -54,6 +59,8 @@ test.describe('on the Today page', () => {
       await page.getByRole('button', { name: 'Add Walk' }).click()
       for (const title of ['Walk', 'Gym', 'Call Mum', 'Evening close', 'Read 20 pages']) await check(page, title).click()
       await expect(page.getByRole('button', { name: 'Done (8)' })).toBeVisible()
+      for (let i = 0; i < 3; i += 1) await quick.getByRole('button', { name: /^Done/ }).click()
+      await expect(quick).toContainText('All clear')
       await read()
       await page.getByRole('radio', { name: /^Saturday, 11/ }).click()
       await expect(page.getByText('Nothing planned yet.')).toBeVisible()
