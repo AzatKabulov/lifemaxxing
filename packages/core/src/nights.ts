@@ -1,3 +1,4 @@
+import { onClock } from './actions.ts'
 import type { Action, Tables } from './changes.ts'
 import { todayOf } from './day.ts'
 import { lengthFrom } from './fields.ts'
@@ -5,15 +6,13 @@ import { setMetric } from './goals.ts'
 import { daysWith, lastLogOn, logsOn, targetOn } from './logged.ts'
 import type { Log } from './rows.ts'
 import type { SleepGoal } from './sleep.ts'
-import { MINUTES_PER_DAY, type Day } from './time.ts'
+import type { Day } from './time.ts'
 
 // A night belongs to the day on which the owner wakes up. Its length is always there, its two times only when somebody
 // said them: bedtime is used for the patterns later, so it is never made up.
 
 /** More than this is a slip of the hand, like 11:00 instead of 23:00. */
 export const LONGEST_NIGHT = 16 * 60
-
-const onClock = (minutes: number) => ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
 
 /** From 23:30 to 07:00 is 7 and a half hours. Midnight lies in between. */
 export const nightLength = ({ from, to }: { from: number; to: number }): number => onClock(to - from)
