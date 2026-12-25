@@ -400,6 +400,23 @@ test.describe('with a finger on a phone', () => {
     await expect(message(page)).toBeEmpty()
   })
 
+  test('a mouse that picks up another line while a finger holds one: only the new one is held', async ({ page }) => {
+    await openStill(page)
+    const saturday = day(page, /^Saturday, 11/)
+    const hand = await finger(page)
+    await hand.down(await spot(line(page, 'Read 20 pages'), 0.4))
+    await expect(page.locator('.in-hand')).toHaveCount(1)
+    await hand.move(await spot(saturday))
+    await expect(saturday).toHaveAttribute('data-drop')
+    await page.mouse.move(...(await spot(line(page, 'Read 20 pages'), 0.4)))
+    await page.mouse.down()
+    await expect(page.locator('.in-hand')).toHaveCount(0)
+    await expect(saturday).not.toHaveAttribute('data-drop')
+    await hand.up()
+    await page.mouse.up()
+    expect(await dayList(page)).toEqual(FRIDAY)
+  })
+
   test('a finger that moves at once scrolls the page', async ({ page }) => {
     await openStill(page)
     const hand = await finger(page)
