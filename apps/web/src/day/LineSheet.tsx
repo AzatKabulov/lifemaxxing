@@ -135,6 +135,8 @@ const TIMINGS = [
   { key: 'flexible', name: 'Flexible' },
   { key: 'anytime', name: 'Anytime' },
 ] as const
+/** Without a day it waits with the quick tasks. */
+const NO_DAY = { key: 'none', name: 'No day' } as const
 
 const COUNTS = [
   { key: 'nothing', name: 'Nothing' },
@@ -158,14 +160,19 @@ interface LineFieldsProps {
 function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
   const { rows } = world
   const set = (more: ItemFields) => onChange({ ...fields, ...more })
-  /** The line as it would be saved, worked out by the same rules. */
-  const shown = apply(rows, changeItem(world, { id: item.id, ...fields })).items.get(item.id) ?? item
+  /** The line as it would be saved with these changes, worked out by the same rules. */
+  const lineWith = (changes: ItemFields) => apply(rows, changeItem(world, { id: item.id, ...changes })).items.get(item.id) ?? item
+  const shown = lineWith(fields)
   const day = shown.day ?? todayOf(world)
 
-  const pickTiming = (timing: Timing) => {
-    const { timing: _timing, start_min: _start, window_from: _from, window_to: _to, ...rest } = fields
+  const pickWhen = (when: Timing | 'none') => {
+    const { timing: _timing, start_min: _start, window_from: _from, window_to: _to, day: _day, ...others } = fields
+    if (when === 'none') return onChange(item.day ? { ...others, day: null } : others)
+    // A time needs a day: the one it had, or today.
+    const planned = fields.day ?? item.day ?? day
+    const rest = planned === item.day ? others : { ...others, day: planned }
     // Going back to what it was brings back its old times too.
-    onChange(timing === item.timing ? rest : { ...rest, ...otherTiming(world, shown, timing) })
+    onChange(when === item.timing ? rest : { ...rest, ...otherTiming(world, shown.day ? shown : lineWith(rest), when) })
   }
 
   const clock = (label: string, name: 'start_min' | 'window_from' | 'window_to') => {
@@ -219,7 +226,12 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
       />
       <div>
         <Caption aria-hidden="true">When</Caption>
-        <Pills label="When" options={TIMINGS} value={fields.timing ?? item.timing} onChange={pickTiming} />
+        <Pills
+          label="When"
+          options={item.status === 'done' ? TIMINGS : [...TIMINGS, NO_DAY]}
+          value={shown.day ? (fields.timing ?? item.timing) : 'none'}
+          onChange={pickWhen}
+        />
         <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3">
           {shown.timing === 'fixed' && clock('Time', 'start_min')}
           {shown.timing === 'flexible' && [clock('From', 'window_from'), clock('To', 'window_to')]}
@@ -242,7 +254,7 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
       </div>
       <div>
         <Caption aria-hidden="true">Day</Caption>
-        <WeekStrip label="Day" day={day} today={todayOf(world)} weekStart={profileOf(rows)?.week_start} onPick={(next) => set({ day: next })} />
+        <WeekStrip label="Day" day={shown.day} today={todayOf(world)} weekStart={profileOf(rows)?.week_start} onPick={(next) => set({ day: next })} />
       </div>
       <div>
         <Caption aria-hidden="true">Life area</Caption>
