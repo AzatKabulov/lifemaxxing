@@ -1,6 +1,8 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
+import { carry, spot } from './hand.ts'
+import { still } from './still.ts'
 import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 test.use({ timezoneId: 'UTC' })
@@ -37,6 +39,16 @@ test('a day is planned and finished with the mouse only', async ({ page }) => {
   expect(await dayList(page)).toEqual({
     Morning: ['08:00 Walk, flexible, 08:00 to 12:00', '08:45 Gym, fixed, 75 min'],
     Anytime: ['any Deep work, 90 min', 'any Read 20 pages'],
+  })
+
+  // The block of deep work goes in after the gym.
+  await still(page)
+  await carry(page, await spot(words(page, 'Deep work')), await spot(words(page, 'Gym'), 0.5, 1.3))
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Deep work moved to 10:00')
+  expect(await dayList(page)).toEqual({
+    Morning: ['08:00 Walk, flexible, 08:00 to 12:00', '08:45 Gym, fixed, 75 min', '10:00 Deep work, fixed, 90 min'],
+    Anytime: ['any Read 20 pages'],
   })
 
   await page.getByRole('button', { name: 'Walk done' }).click()
