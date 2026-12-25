@@ -101,3 +101,14 @@ test('a card follows the hand, and the button on that side lights up when lettin
   await expect(message(page)).toContainText('Water the plants comes back tomorrow')
   await expect(cards(page)).toHaveText(['Call the dentist'])
 })
+
+test('pulled only a little, it goes back and nothing is said', async ({ page }) => {
+  await openStill(page)
+  const [x] = await spot(top(page))
+  await pull(page, 80)
+  await page.waitForTimeout(120)
+  await page.mouse.up()
+  await isAt(page, x)
+  await expect(cards(page)).toHaveText(ALL)
+  await expect(message(page)).toBeEmpty()
+})
