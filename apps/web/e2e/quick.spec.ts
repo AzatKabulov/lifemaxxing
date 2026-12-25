@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dayList, message, openDay, sheet, undo } from './day.ts'
+import { dayList, message, openDay, sheet, undo, words } from './day.ts'
 import { carry, clickFast, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 
@@ -368,6 +368,32 @@ test.describe('the sheet of a quick task', () => {
     await expect(message(page)).toContainText('Buy milk moved to today 13:15')
     await expect(page.locator('.next')).toContainText('13:15 Buy milk')
     await expect(cards(page)).toHaveText(REST)
+  })
+
+  test('a line of the day can lose its day and wait with the quick tasks', async ({ page }) => {
+    await openStill(page)
+    const before = await dayList(page)
+    await words(page, 'Gym').click()
+    await pill(page, 'No day').click()
+    await expect(pickedDay(page)).toHaveCount(0)
+    // Its old times are not forgotten while the sheet is open.
+    await pill(page, 'Flexible').click()
+    await expect(sheet(page).getByRole('radio', { name: /, today$/ })).toBeChecked()
+    await expect(sheet(page).getByLabel('From', { exact: true })).toHaveValue('12:00')
+    await expect(sheet(page).getByText('Planned at 14:00')).toBeVisible()
+    await pill(page, 'No day').click()
+    await page.keyboard.press('Escape')
+    await expect(message(page)).toContainText('Gym is a quick task now')
+    await expect(rings(page)).toContainText('3 of 6 done')
+    await expect(quick(page).locator('.card-head small')).toHaveText('4')
+    await undo(page)
+    await expect.poll(() => dayList(page)).toEqual(before)
+
+    // What is done belongs to its day.
+    await page.getByRole('button', { name: 'Done (3)' }).click()
+    await words(page, 'Deep work').click()
+    await expect(pill(page, 'Anytime')).toBeVisible()
+    await expect(pill(page, 'No day')).toHaveCount(0)
   })
 })
 
