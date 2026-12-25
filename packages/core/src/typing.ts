@@ -65,6 +65,8 @@ function readRest(world: World, part: string, open: Day): Thing {
   const done = /^(?:done|finished) (.+)$|^(.+) (?:done|finished)$/i.exec(typed.text)
   const known = done && readDone(world, (done[1] ?? done[2])!, day, when)
   if (known) return known
+  // "yoga to 6pm" without a yoga that could be moved.
+  if (days.length > 0 || when.start !== null) typed.text = typed.text.replace(/ to$/i, '')
   if (!typed.text) return when.start === null ? 'What do you want to do?' : `What do you want to do at ${clockWords(world.rows, when.start)}?`
   return planned(world, typed.text, days.length > 0 ? days : [open], when)
 }
@@ -136,10 +138,12 @@ function findOne(world: World, text: string, day: Day): Item | string | null {
 }
 
 const MOVE = /^(?:move|shift|put|reschedule) (.+?) (?:to|on|at|until) (.+)$/i
+const SHORT_MOVE = /^(.+?) to (.+)$/i
 
-/** "move gym to 6 pm". It is only meant like that when a time or a day follows. */
+/** "move gym to 6 pm", or "gym to 6 pm" when there is a gym. It is only meant like that when a time or a day follows. */
 function readMove(world: World, part: string, open: Day): Thing | null {
-  const [, what, where] = MOVE.exec(part) ?? []
+  const full = MOVE.exec(part)
+  const [, what, where] = full ?? SHORT_MOVE.exec(part) ?? []
   if (!what || !where) return null
   const typed: Typed = { text: where.replace(/^(?=\d)/, 'at ').replace(/^(?:the )?(?=(?:morning|afternoon|evening)$)/i, 'in the ') }
   const anytime = /^any ?time$/i.test(where)
@@ -149,7 +153,7 @@ function readMove(world: World, part: string, open: Day): Thing | null {
   if (typed.text && !anytime) return null
 
   const item = findOne(world, what, open)
-  if (!item) return `There is no "${what}" on this day.`
+  if (!item) return full && `There is no "${what}" on this day.`
   if (typeof item === 'string') return item
   const day = days[0] ?? open
   const changes = changeItem(world, { id: item.id, day, ...fieldsOf(when), ...(anytime && { timing: 'anytime' }) })

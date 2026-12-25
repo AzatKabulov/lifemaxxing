@@ -1,3 +1,4 @@
+import { amountOf } from './actions.ts'
 import type { Tables, World } from './changes.ts'
 import { profileOf, todayOf } from './day.ts'
 import type { Item } from './rows.ts'
@@ -27,6 +28,14 @@ export function lineWords(rows: Tables, { timing, length_min, window_from, windo
     return `flexible, ${clockWords(rows, window_from)} to ${clockWords(rows, window_to)}`
   }
   return [timing === 'fixed' && 'fixed', length_min !== null && lengthWords(length_min)].filter(Boolean).join(', ')
+}
+
+/** What ticking a line counts: "60 min workout" or "20 pages". Null when it counts nothing. */
+export function countWords(rows: Tables, item: Item): string | null {
+  const metric = item.metric_id ? rows.metrics.get(item.metric_id) : undefined
+  const amount = amountOf(rows, item)
+  if (!metric || !amount) return null
+  return `${metric.unit === 'min' ? lengthWords(amount) : amount} ${metric.name.toLowerCase()}`
 }
 
 /** What a change did to a line, for a message: "Gym moved to 15:00". */

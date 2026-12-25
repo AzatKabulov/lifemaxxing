@@ -345,6 +345,8 @@ describe('changing something', () => {
     ['move gym to anytime', 'Gym moves to today'],
     ['move mum to 5pm', 'Call mum moves to today 17:00'],
     ['move buy milk to friday', 'Buy milk moves to Fri 12 Mar'],
+    ['gym to 6pm', 'Gym moves to today 18:00'],
+    ['mum to friday', 'Call mum moves to Fri 12 Mar'],
     ['gym done', 'Gym, done'],
     ['done gym', 'Gym, done'],
     ['call mum done', 'Call mum, done'],
@@ -362,6 +364,13 @@ describe('changing something', () => {
   test('that is not there says so', () => {
     expect(problem('move yoga to 6pm', world)).toBe('There is no "yoga" on this day.')
     expect(problem('move gym to 6pm', world, FRIDAY)).toBe('There is no "gym" on this day.')
+  })
+
+  test('without the word "move" is only meant when it is there', () => {
+    expect(read('yoga to 6pm', world)).toEqual(['Yoga, today 18:00, 30 min workout'])
+    expect(read('yoga to friday', world)).toEqual(['Yoga, Fri 12 Mar, 30 min workout'])
+    expect(read('gym to', world)).toEqual(['Gym to, today, 60 min workout'])
+    expect(read('gym 14:00 to 15:30', world)).toEqual(['Gym, today 14:00, 90 min'])
   })
 
   test('that could be two things asks which one', () => {
