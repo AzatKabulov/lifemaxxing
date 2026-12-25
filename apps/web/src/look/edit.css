@@ -1,0 +1,162 @@
+/* The Edit page. It is loaded together with the page, so it puts itself below Tailwind like the other parts. */
+@layer components {
+  .cards-edit {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+    max-width: 104rem;
+  }
+  /* It stays in sight while the list scrolls. */
+  .edit-look {
+    position: sticky;
+    top: 0;
+  }
+  @media (width < 1100px) {
+    .cards-edit {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .edit-look {
+      position: relative;
+      order: -1;
+    }
+  }
+
+  /* The list ---------------------------------------------------------------- */
+  .edit-rows {
+    margin-top: 0.75rem;
+    container-type: inline-size;
+    user-select: none;
+  }
+  .edit-rows > ul {
+    position: relative;
+  }
+  .edit-rows [data-line] {
+    border-bottom: 1px solid var(--line);
+  }
+  .edit-rows [data-line]:last-child {
+    border-bottom-color: transparent;
+  }
+  .edit-row {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    min-height: 3.875rem;
+    padding: 0.5rem 0;
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+    cursor: grab;
+  }
+  [data-holding] .edit-row {
+    cursor: grabbing;
+  }
+  .edit-hand {
+    width: 1.375rem;
+    height: 1.375rem;
+    margin-right: -0.5rem;
+    color: rgb(255 255 255 / 0.55);
+  }
+  .edit-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--a);
+  }
+  .edit-name {
+    overflow-wrap: anywhere;
+  }
+  small.edit-sizes {
+    font-size: 1rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .edit-sizes {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+  .edit-sizes .pill {
+    padding: 0.4rem 0.85rem;
+    line-height: 1.35rem;
+  }
+  /* A hidden card stays in its place, only paler. */
+  .edit-row[data-hidden] .edit-name {
+    color: rgb(255 255 255 / 0.76);
+  }
+  .edit-row[data-hidden] .edit-icon {
+    color: rgb(255 255 255 / 0.5);
+  }
+  .edit-row[data-hidden] .pills-picked {
+    background: rgb(255 255 255 / 0.16);
+  }
+  .edit-row[data-hidden] .pills-picked .pill {
+    color: #fff;
+  }
+  @container (width < 27rem) {
+    .edit-row {
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+    }
+    .edit-sizes {
+      grid-area: 2 / 3;
+    }
+    .edit-row .switch {
+      grid-area: 1 / 4 / span 2;
+    }
+  }
+
+  /* The small Today ---------------------------------------------------------- */
+  .small-today {
+    margin-top: 1rem;
+  }
+  .small-cards {
+    position: relative;
+    display: grid;
+    gap: 0.625rem;
+  }
+  .small-cards + .small-cards {
+    margin-top: 0.625rem;
+  }
+  .small-cards .stack {
+    gap: 0.625rem;
+  }
+  .small-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 3.5rem;
+    border-radius: 0.875rem;
+    border: 1.2px solid var(--line);
+    background: rgb(255 255 255 / 0.1);
+    padding: 0.375rem 0.5rem;
+    font-size: 1.0625rem;
+    line-height: 1.3rem;
+    text-align: center;
+  }
+  .small-box[data-fixed] {
+    gap: 0.5rem;
+    border-style: dashed;
+    background: none;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .small-box > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .small-box svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .small-box[data-small='quick_tasks'] {
+    min-height: 2.75rem;
+  }
+  /* The one in the hand. */
+  .small-box[data-lit] {
+    border-color: var(--a);
+    background: color-mix(in srgb, var(--a) 26%, transparent);
+  }
+  @media (width < 700px) {
+    .small-box {
+      min-height: 2.25rem;
+    }
+  }
+}

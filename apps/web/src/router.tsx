@@ -32,7 +32,8 @@ const pages = [
   page('/goals', soon('Goals', 'Phase 3', 'Your top 10 for the year, the life wheel, your habits and 365 dots, one for each day.')),
   page('/notes', soon('Notes', 'Phase 2', 'Write something down, find it again, or tie it to a day.')),
   page('/coaches', soon('Coaches', 'Phase 4', 'Four coaches for sleep, food, movement and planning. They look at your real numbers.')),
-  page('/edit', soon('Edit', 'Later in phase 1', 'Pick which cards you see on Today, and where they stand.')),
+  // Rarely opened, so the first page doesn't wait for it.
+  page('/edit', lazyRouteComponent(() => import('./pages/EditPage.tsx'), 'EditPage')),
   page('/me', MePage),
 ]
 
