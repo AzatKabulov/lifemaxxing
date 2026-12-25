@@ -475,6 +475,8 @@ test.describe('the sheet of a quick task', () => {
     await page.keyboard.press('ArrowRight')
     await expect(sheet(page).getByRole('radio', { name: /^Saturday, 11/ })).toBeFocused()
     await expect(sheet(page).getByRole('radio', { name: /^Saturday, 11/ })).toBeChecked()
+    // A key in the sheet is not meant for the cards.
+    await expect(message(page)).toBeEmpty()
     await page.keyboard.press('Escape')
     await expect(message(page)).toContainText('Buy milk moved to tomorrow')
     await expect(top(page)).toHaveText('Water the plants')
