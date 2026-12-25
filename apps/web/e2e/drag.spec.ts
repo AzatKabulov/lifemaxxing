@@ -157,3 +157,16 @@ test('a line that is removed while it is held is gone when it is let go', async 
   await undo(page)
   await expect.poll(() => dayList(page)).toEqual(FRIDAY)
 })
+
+test('with less motion it still follows the mouse, but it does not fly', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('look', JSON.stringify({ color: 'phthalo', sound: false, lessMotion: true })))
+  await openStill(page)
+  const from = await spot(line(page, 'Call Mum'), 0.4)
+  const to = await spot(line(page, 'Read 20 pages'), 0.4, 0.4)
+  const before = (await line(page, 'Call Mum').boundingBox())!
+  await carry(page, from, to)
+  await expect.poll(async () => (await page.locator('.in-hand').boundingBox())!.x).toBeCloseTo(before.x + to[0] - from[0], 0)
+  await page.mouse.up()
+  expect(await page.locator('.in-hand').count()).toBe(0)
+  expect((await dayList(page)).Anytime).toEqual(['any Call Mum, 20 min', 'any Read 20 pages'])
+})
