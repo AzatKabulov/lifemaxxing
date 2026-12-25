@@ -401,6 +401,16 @@ describe('changing something', () => {
     expect(items(typed('walk done', one)).map(({ status }) => status)).toEqual(['done', 'done'])
   })
 
+  test('that waited with the quick tasks was done on the day that is open', () => {
+    for (const [day, done_at] of [
+      [TODAY, '2027-03-10T09:00:00.000Z'],
+      ['2027-03-08', '2027-03-08T12:00:00.000Z'],
+    ] as const) {
+      const milk = items(typed('buy milk done', world, day)).find(({ title }) => title === 'Buy milk')
+      expect(milk).toMatchObject({ status: 'done', day, done_at })
+    }
+  })
+
   test('that was never planned but done is added and ticked', () => {
     expect(read('gym 45 min done')).toEqual(['Gym, today, 45 min workout, done'])
     expect(logs(typed('gym 45 min done'))).toMatchObject([{ value: 45, source: 'item' }])

@@ -38,9 +38,9 @@ export function understand(world: World, { text, day }: { text: string; day: Day
 }
 
 /** What one part means, or a sentence that says what is missing. */
-type Thing = Pick<Understood, 'lines' | 'changes'> | string
+export type Thing = Pick<Understood, 'lines' | 'changes'> | string
 
-const NOT_YET = 'That day has not come yet.'
+export const NOT_YET = 'That day has not come yet.'
 const NO_REPEAT = 'Repeating comes later. For now, write the days, like "gym mon, wed, fri".'
 const EVERY = /\b(?:every|each) (?:day|morning|afternoon|evening|night|week|weekday|month|mon|tue|wed|thu|fri|sat|sun)/i
 
@@ -120,19 +120,26 @@ function planned(world: World, text: string, days: readonly Day[], when: Time, d
 // ---------------------------------------------------------------------------
 const wordsOf = (text: string) => text.toLowerCase().replace(/^(?:the|my) /, '').split(' ')
 
+export interface Named {
+  text: string
+  day: Day
+  /** Which ones can be meant when none has exactly this title. All of them, if nothing is said. */
+  fits?: (item: Item) => boolean
+}
+
 /** What is meant by some words: the same title, else titles with all of these words. Open ones come first. */
-function findByWords(world: World, text: string, day: Day): Item[] {
+function findByWords(world: World, { text, day, fits = () => true }: Named): Item[] {
   const words = wordsOf(text)
   const all = [...linesOf(world.rows, day), ...quickTasksOf(world.rows, todayOf(world))]
   const same = all.filter((item) => wordsOf(item.title).join(' ') === words.join(' '))
-  const near = same.length > 0 ? same : all.filter((item) => words.every((word) => wordsOf(item.title).includes(word)))
+  const near = same.length > 0 ? same : all.filter((item) => words.every((word) => wordsOf(item.title).includes(word)) && fits(item))
   const open = near.filter((item) => item.status === 'open')
   return open.length > 0 ? open : near
 }
 
 /** The one that is meant, a question when it could be two, or nothing. */
-function findOne(world: World, text: string, day: Day): Item | string | null {
-  const [first, ...others] = findByWords(world, text, day)
+export function findNamed(world: World, named: Named): Item | string | null {
+  const [first, ...others] = findByWords(world, named)
   const other = others.find((item) => item.title !== first?.title)
   return first && other ? `Which one: "${first.title}" or "${other.title}"?` : (first ?? null)
 }
@@ -152,7 +159,7 @@ function readMove(world: World, part: string, open: Day): Thing | null {
   const when = { ...readTime(typed, said, casual(world)), ...(length !== null && { length }) }
   if (typed.text && !anytime) return null
 
-  const item = findOne(world, what, open)
+  const item = findNamed(world, { text: what, day: open })
   if (!item) return full && `There is no "${what}" on this day.`
   if (typeof item === 'string') return item
   const day = days[0] ?? open
@@ -163,11 +170,17 @@ function readMove(world: World, part: string, open: Day): Thing | null {
 
 /** "gym done". Something that was not planned is added and ticked, if it is clear that it is something that counts. */
 function readDone(world: World, text: string, day: Day, when: Time): Thing | null {
-  const item = findOne(world, text, day)
-  if (typeof item === 'string') return item
-  if (!item) return usualOf(world.rows, withCapital(text)).metric_id ? planned(world, text, [day], when, true) : null
+  const counts = () => usualOf(world.rows, withCapital(text)).metric_id !== null
+  return tickNamed(world, { text, day }, when) ?? (counts() ? planned(world, text, [day], when, true) : null)
+}
+
+/** Ticks what has this name. Null when there is nothing like it. */
+export function tickNamed(world: World, named: Named, when?: Time): Thing | null {
+  const item = findNamed(world, named)
+  if (item === null || typeof item === 'string') return item
   if (item.status === 'done') return `"${item.title}" is done already.`
-  const changes = changeItem(world, { id: item.id, ...fieldsOf(when) })
+  // What waited with the quick tasks was done on the day it is about.
+  const changes = changeItem(world, { id: item.id, day: item.day ?? named.day, ...(when && fieldsOf(when)) })
   changes.push(...finishItem({ ...world, rows: apply(world.rows, changes) }, { id: item.id }))
   return { lines: [`${item.title}, done`], changes }
 }
