@@ -14,6 +14,8 @@ const SHAKES = 10
 /** This close to the upper or lower edge the page scrolls along, the closer the faster. (px, px per ms) */
 const EDGE = 72
 const FASTEST = 1.2
+/** It stops when so much can be seen behind the end of the card. (px) */
+const BEHIND = 16
 
 export interface Spot {
   /** Where the pointer is. */
@@ -59,11 +61,15 @@ export function restOf(element: Element) {
 /** From 0, far from the edge, to 1. */
 const near = (away: number) => Math.min(1, Math.max(0, 1 - away / EDGE))
 
-function scrollNear(page: Element | null, y: number, passed: number) {
-  if (!page) return
+/** Scrolls the page when the pointer is near its edge, but only until the end of the card can be seen. */
+function scrollNear(thing: Element, y: number, passed: number) {
+  const page = thing.closest('.page')
+  const card = thing.closest('.card')?.getBoundingClientRect()
+  if (!page || !card) return
   const { top, bottom } = page.getBoundingClientRect()
-  const push = near(bottom - y) - near(y - top)
-  if (push !== 0) page.scrollTop += push * FASTEST * passed
+  const down = Math.min(near(bottom - y) * FASTEST * passed, Math.max(0, card.bottom + BEHIND - bottom))
+  const up = Math.min(near(y - top) * FASTEST * passed, Math.max(0, top + BEHIND - card.top))
+  if (down !== up) page.scrollTop += down - up
 }
 
 /**
@@ -101,7 +107,6 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
     const { pointerId, pointerType, timeStamp } = press
     const pressed = press.target as Element
     const isKnob = pressed.closest('[role="checkbox"]') !== null
-    const page = thing.closest('.page')
     const from = { x: press.clientX, y: press.clientY }
     const ears = new AbortController()
     let at = from
@@ -132,7 +137,7 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
     }
 
     const look = (now: number) => {
-      scrollNear(page, at.y, Math.min(50, now - last))
+      if (holder.current) scrollNear(holder.current, at.y, Math.min(50, now - last))
       last = now
       latest.current.over(id, spot())
       frame = requestAnimationFrame(look)

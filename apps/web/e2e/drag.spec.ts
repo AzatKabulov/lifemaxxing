@@ -170,3 +170,25 @@ test('with less motion it still follows the mouse, but it does not fly', async (
   expect(await page.locator('.in-hand').count()).toBe(0)
   expect((await dayList(page)).Anytime).toEqual(['any Call Mum, 20 min', 'any Read 20 pages'])
 })
+
+test('held at the edge of a narrow window, the page scrolls along as far as the card goes', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 740 })
+  await openStill(page)
+  const [x, y] = await spot(line(page, 'Read 20 pages'), 0.4)
+  await expect(line(page, 'Evening close')).not.toBeInViewport()
+  await carry(page, [x, y], [x + 270, 730])
+  // It scrolls below the resting hand, so the line goes on into the evening.
+  await expect.poll(async () => (await dayList(page)).Evening).toHaveLength(2)
+  await page.waitForTimeout(500)
+  await expect(line(page, 'Evening close')).toBeInViewport({ ratio: 1 })
+  // Up again, until the whole week can be seen.
+  await page.mouse.move(x, 90, { steps: 4 })
+  await expect(day(page, /^Friday, 10/)).toBeInViewport({ ratio: 1 })
+  // Away from the edge it stands still.
+  await page.mouse.move(x, 400, { steps: 4 })
+  const scrolled = () => page.locator('.page').evaluate((element) => element.scrollTop)
+  const before = await scrolled()
+  await page.waitForTimeout(200)
+  expect(await scrolled()).toBe(before)
+  await page.mouse.up()
+})
