@@ -32,6 +32,14 @@ test('the day stands in four parts, with what comes next, the rings and the scor
   expect((await dayList(page)).Done).toEqual(['07:00 Morning start *', '07:30 Vitamin D, Omega-3 *', '09:00 Deep work *'])
 })
 
+test('on a phone every ring has its words in one line', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openDay(page)
+  const lines = rings(page).locator('small')
+  await expect(lines).toHaveText(['3 of 7 done', '4 of 6 glasses'])
+  for (const line of await lines.all()) expect((await line.boundingBox())!.height).toBeLessThan(30)
+})
+
 test('one tick, and everything that depends on it follows', async ({ page }) => {
   await openDay(page)
   await check(page, 'Gym').click()

@@ -51,7 +51,7 @@ const WIDTH = 13
 export function Rings({ rings }: { rings: readonly (Ring | null)[] }) {
   const draw = useDraw<SVGSVGElement>()
   return (
-    <svg {...draw} viewBox="0 0 160 160" className="size-[10.25rem] flex-none overflow-visible" aria-hidden="true">
+    <svg {...draw} viewBox="0 0 160 160" className="rings" aria-hidden="true">
       {RADII.map((radius, i) => {
         const ring = rings[i]
         return (

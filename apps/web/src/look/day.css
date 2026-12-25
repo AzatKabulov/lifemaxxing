@@ -384,6 +384,12 @@
   /* It is as high as the list beside it, but not on a day with very many lines. */
   max-height: 24rem;
 }
+.rings {
+  flex: none;
+  width: 10.25rem;
+  height: 10.25rem;
+  overflow: visible;
+}
 .legend {
   flex: 1;
   display: grid;
@@ -412,7 +418,7 @@
   .rings-card {
     gap: 1rem;
   }
-  .rings-card > svg {
+  .rings {
     width: 7rem;
     height: 7rem;
   }
