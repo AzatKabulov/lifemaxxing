@@ -158,9 +158,28 @@
     border-color: var(--a);
     background: color-mix(in srgb, var(--a) 26%, transparent);
   }
+  /* Where it stands above the list it is lower, so the list begins on the first screen. */
+  @media (width < 1100px) {
+    .small-cards,
+    .small-cards .stack {
+      gap: 0.45rem;
+    }
+    .small-cards + .small-cards {
+      margin-top: 0.45rem;
+    }
+    .small-box.small-box {
+      min-height: 2.125rem;
+      padding-block: 0.125rem;
+    }
+  }
   @media (width < 700px) {
-    .small-box {
-      min-height: 2.25rem;
+    .small-box.small-box {
+      min-height: 1.625rem;
+      font-size: 0.9375rem;
+    }
+    .small-box svg {
+      width: 1rem;
+      height: 1rem;
     }
   }
 }
