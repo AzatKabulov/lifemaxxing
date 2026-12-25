@@ -58,6 +58,7 @@ test('done goes into the day, later comes back tomorrow, and Undo brings both ba
   await expect(rings(page)).toContainText('3 of 7 done')
 
   await done(page).click()
+  await expect(page.locator('.effect-pop')).toHaveText('+1')
   await expect(message(page)).toContainText('Buy milk done')
   await expect(cards(page)).toHaveText(REST)
   await expect(rings(page)).toContainText('4 of 8 done')
