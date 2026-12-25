@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
+import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
 import { carry, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 
