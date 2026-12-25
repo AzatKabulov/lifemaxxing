@@ -320,3 +320,17 @@ test('a message never lies over the buttons, not even at the end of the page', a
     await expect(cards(page)).toHaveText(ALL)
   }
 })
+
+test('a card that another tab takes away while it is held never takes the next one with it', async ({ page, context }) => {
+  await openStill(page)
+  const other = await context.newPage()
+  await openStill(other)
+  await page.bringToFront()
+  await pull(page, 160)
+  await done(other).click()
+  await expect(cards(page)).toHaveText(REST)
+  await page.mouse.up()
+  await page.waitForTimeout(200)
+  await expect(cards(page)).toHaveText(REST)
+  await expect(message(page)).toBeEmpty()
+})
