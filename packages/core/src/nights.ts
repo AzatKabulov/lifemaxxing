@@ -2,10 +2,9 @@ import type { Action, Tables } from './changes.ts'
 import { todayOf } from './day.ts'
 import { lengthFrom } from './fields.ts'
 import { setMetric } from './goals.ts'
-import { lastLogOn, targetOn } from './rings.ts'
+import { daysWith, lastLogOn, logsOn, targetOn } from './logged.ts'
 import type { Log } from './rows.ts'
 import type { SleepGoal } from './sleep.ts'
-import { findMetric } from './start.ts'
 import { MINUTES_PER_DAY, type Day } from './time.ts'
 
 // A night belongs to the day on which the owner wakes up. Its length is always there, its two times only when somebody
@@ -31,13 +30,11 @@ const timesOf = ({ value, meta: { from, to } }: Log) => (from === undefined || t
 
 /** When the owner got up on the last day before this one, if it was ever said. */
 function usualEnd(rows: Tables, day: Day): number | null {
-  const metric = findMetric(rows, 'sleep_min')
-  let last: Log | undefined
-  for (const log of rows.logs.values()) {
-    if (log.metric_id !== metric?.id || log.deleted_at || log.day >= day || !timesOf(log)) continue
-    if (!last || last.day < log.day || (last.day === log.day && last.created_at < log.created_at)) last = log
+  for (const before of daysWith(rows, 'sleep_min').toReversed()) {
+    const log = before < day && logsOn(rows, 'sleep_min', before).findLast(timesOf)
+    if (log) return log.meta.to ?? null
   }
-  return last?.meta.to ?? null
+  return null
 }
 
 export interface SaidNight {
