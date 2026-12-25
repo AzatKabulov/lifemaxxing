@@ -20,7 +20,7 @@ export function useWalk(box: RefObject<HTMLElement | null>, open: readonly strin
   const [last, setLast] = useState<string | null>(null)
 
   const focus = (id: string, options?: FocusOptions) =>
-    box.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]:not([inert]) [role="checkbox"]`)?.focus(options)
+    box.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]:not([inert]) :is([role="checkbox"], [role="switch"])`)?.focus(options)
 
   // After every change: is the line with the focus still there?
   useLayoutEffect(() => {
