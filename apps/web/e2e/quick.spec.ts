@@ -259,6 +259,19 @@ test('a quick flick is enough, and the card flies on with that speed', async ({ 
   await expect(flying).toHaveCount(0)
 })
 
+test('while a card flies away, the hand already takes the next one', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(top(page))
+  await freeze(page)
+  await page.mouse.click(...(await spot(done(page))))
+  // The first one has just begun to fly, so it still lies over the others.
+  await expect(quick(page).locator('[data-gone]')).toHaveText('Buy milk')
+  await flick(page, [[x, y, 0], [x - 75, y, 10], [x - 150, y, 20], [x - 150, y, 25]])
+  await page.clock.resume()
+  await expect(message(page)).toContainText('Water the plants comes back tomorrow')
+  await expect(cards(page)).toHaveText(['Call the dentist'])
+})
+
 test('a swipe counts also when a busy browser draws nothing in the meantime', async ({ page }) => {
   await page.addInitScript(() => {
     const real = window.requestAnimationFrame.bind(window)
