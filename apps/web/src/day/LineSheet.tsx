@@ -232,7 +232,8 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
           value={shown.day ? (fields.timing ?? item.timing) : 'none'}
           onChange={pickWhen}
         />
-        <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3">
+        {/* Side by side where there is room, on a phone below each other. */}
+        <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-5 gap-y-3">
           {shown.timing === 'fixed' && clock('Time', 'start_min')}
           {shown.timing === 'flexible' && [clock('From', 'window_from'), clock('To', 'window_to')]}
           <StepField
