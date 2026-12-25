@@ -304,3 +304,19 @@ test('7 fast clicks and swipes all count', async ({ page }) => {
   // Five were done, and two wait until tomorrow.
   await expect(rings(page)).toContainText('8 of 12 done')
 })
+
+test('a message never lies over the buttons, not even at the end of the page', async ({ page }) => {
+  for (const [width, height] of [[1920, 950], [1280, 720], [1024, 768], [390, 844]] as const) {
+    await page.setViewportSize({ width, height })
+    await openStill(page)
+    await page.locator('.page').evaluate((element) => element.scrollTo(0, element.scrollHeight))
+    await done(page).click()
+    const bubble = (await message(page).locator('.message').last().boundingBox())!
+    for (const button of [done(page), later(page)]) {
+      const { y, height: high } = (await button.boundingBox())!
+      expect(y + high, `${width} wide`).toBeLessThanOrEqual(bubble.y)
+    }
+    await undo(page)
+    await expect(cards(page)).toHaveText(ALL)
+  }
+})
