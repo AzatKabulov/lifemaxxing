@@ -7,6 +7,8 @@ import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 test.use({ timezoneId: 'UTC' })
 
+const quick = (page: Page) => page.getByRole('region', { name: 'Quick tasks' })
+
 /** What was counted today, by what it counts. */
 const counted = async (page: Page) => {
   const logs = (await onTwin(page, 'logs')) as Rows['logs'][]
@@ -106,6 +108,20 @@ test('a day is planned and finished with the keyboard only', async ({ page }) =>
   // The list is empty now, so the keys are on the button that shows what is done.
   await expect(page.getByRole('button', { name: 'Done (3)' })).toBeFocused()
   await expect.poll(() => counted(page)).toEqual({ workout_min: 75, focus_min: 90, pages: 20 })
+
+  // Two small things without a time: one is done, and the other one waits until tomorrow.
+  await tabTo(quick(page).getByRole('button', { name: 'New quick task' }))
+  await press('Enter')
+  await page.keyboard.type('Buy stamps')
+  await press('Enter')
+  await page.keyboard.type('Sort the photos')
+  await press('Enter', 'Escape')
+  await tabTo(quick(page).getByRole('button', { name: 'Buy stamps', exact: true }))
+  await press('ArrowRight')
+  await expect(quick(page).getByRole('button', { name: 'Sort the photos', exact: true })).toBeFocused()
+  await press('ArrowLeft')
+  await expect(quick(page)).toContainText('All clear')
+  await expect(page.getByRole('region', { name: 'Rings' })).toContainText('4 of 4 done')
 })
 
 test('a minute without a connection, many clicks and a reload in between: nothing is lost', async ({ page }) => {
