@@ -93,21 +93,41 @@ const watch = (page: Page) =>
   })
 const watched = (page: Page) => page.evaluate(() => (window as unknown as { seen: { x: number; y: number }[] }).seen)
 
-test('it keeps the speed of the hand at first, and then lands exactly on its place', async ({ page }) => {
+/** Moves what is held as fast as a hand that throws it. */
+async function sweep(page: Page, from: readonly [number, number], to: readonly [number, number]) {
+  for (let step = 1; step <= 10; step += 1) {
+    await page.mouse.move(from[0] + ((to[0] - from[0]) * step) / 10, from[1] + ((to[1] - from[1]) * step) / 10)
+    await page.waitForTimeout(8)
+  }
+}
+
+test('let go, it flies on with the speed of the hand before it turns back to its place', async ({ page }) => {
   await openStill(page)
   const start = (await line(page, 'Gym').boundingBox())!
-  const from = await spot(line(page, 'Gym'), 0.4)
-  const [x, y] = await spot(line(page, 'Evening close'), 0.4, 1.5)
-  await carry(page, from, [x, y])
+  const [x, y] = await spot(line(page, 'Gym'), 0.4)
+  await carry(page, [x, y], [x + 260, y])
   await watch(page)
-  // Thrown to the right. Without Gym the evening moves up, so its place moves while it flies there.
-  await page.mouse.move(x + 150, y + 30, { steps: 4 })
+  await sweep(page, [x + 260, y], [x, y])
+  await page.mouse.up()
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  const seen = await watched(page)
+  expect(Math.min(...seen.map((copy) => copy.x))).toBeLessThan(start.x - 8)
+  expect(seen.at(-1)!.x - start.x).toBeCloseTo(0, 0)
+  await expect(message(page)).toBeEmpty()
+})
+
+test('it lands exactly, also when its place is still on the way there', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(line(page, 'Gym'), 0.4)
+  const [, evening] = await spot(line(page, 'Evening close'), 0.4, 1.5)
+  await carry(page, [x, y], [x + 10, y + 10])
+  await watch(page)
+  // Without Gym the evening moves up.
+  await sweep(page, [x + 10, y + 10], [x + 60, evening])
   await page.mouse.up()
   await expect(page.locator('.in-hand')).toHaveCount(0)
   await still(page)
-  const seen = await watched(page)
-  expect(Math.max(...seen.map((copy) => copy.x))).toBeGreaterThan(start.x + x + 150 - from[0] + 3)
-  const [place, last] = [(await line(page, 'Gym').boundingBox())!, seen.at(-1)!]
+  const [place, last] = [(await line(page, 'Gym').boundingBox())!, (await watched(page)).at(-1)!]
   expect(Math.hypot(last.x - place.x, last.y - place.y)).toBeLessThan(2)
 })
 
