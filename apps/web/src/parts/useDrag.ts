@@ -88,7 +88,8 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
   })
   useEffect(() => () => end.current(), [])
 
-  // As long as a finger holds something, the page must not scroll away below it.
+  // As long as a finger holds something, the page must not scroll away below it. Safari only asks what was listening
+  // before the finger came.
   const stay = useRef((event: Event) => {
     if (isHolding.current) event.preventDefault()
   })
@@ -201,7 +202,6 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
     hear('keydown', (event) => {
       if (event.key !== 'Escape' || !isHolding.current) return
       event.preventDefault()
-      event.stopPropagation()
       takeBack()
     })
     if (pointerType === 'touch') wait = window.setTimeout(lift, REST)
