@@ -316,6 +316,19 @@ test('the sheet keeps what was changed, however it is closed', async ({ page }) 
   }
 })
 
+test('picking another timing and going back brings the old times back', async ({ page }) => {
+  await openDay(page)
+  await words(page, 'Gym').click()
+  await sheet(page).getByLabel('From', { exact: true }).fill('13:30')
+  await page.keyboard.press('Escape')
+  await words(page, 'Gym').click()
+  await sheet(page).getByRole('radio', { name: 'Anytime' }).click()
+  await expect(sheet(page).getByLabel('From', { exact: true })).toHaveCount(0)
+  await sheet(page).getByRole('radio', { name: 'Flexible' }).click()
+  await expect(sheet(page).getByLabel('From', { exact: true })).toHaveValue('13:30')
+  await expect(sheet(page).getByText('Planned at 14:00')).toBeVisible()
+})
+
 test('a time that is not clear is said in the sheet, and never saved', async ({ page }) => {
   await openDay(page)
   await words(page, 'Call Mum').click()
