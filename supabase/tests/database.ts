@@ -27,6 +27,8 @@ export interface TestDatabase {
   admin: (sql: string, values?: unknown[]) => Promise<Row[]>
   /** Runs SQL the way the website does: as a signed-in person or logged out. */
   as: (who: Someone, sql: string, values?: unknown[]) => Promise<Row[]>
+  /** The same, but nothing of it stays: only to see what the database says. */
+  tryAs: (who: Someone, sql: string, values?: unknown[]) => Promise<Row[]>
 }
 
 export async function openDatabase(): Promise<TestDatabase> {
@@ -35,15 +37,19 @@ export async function openDatabase(): Promise<TestDatabase> {
   for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).toSorted()) {
     await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'))
   }
+  const run = (who: Someone, sql: string, values: unknown[] | undefined, keep: boolean) =>
+    db.transaction(async (tx) => {
+      const role = who === 'logged out' ? 'anon' : 'authenticated'
+      const claims = who === 'logged out' ? '' : JSON.stringify({ sub: who.sub, role })
+      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [claims])
+      await tx.exec(`set local role ${role}`)
+      const { rows } = await tx.query<Row>(sql, values)
+      if (!keep) await tx.rollback()
+      return rows
+    })
   return {
     admin: async (sql, values) => (await db.query<Row>(sql, values)).rows,
-    as: (who, sql, values) =>
-      db.transaction(async (tx) => {
-        const role = who === 'logged out' ? 'anon' : 'authenticated'
-        const claims = who === 'logged out' ? '' : JSON.stringify({ sub: who.sub, role })
-        await tx.query(`select set_config('request.jwt.claims', $1, true)`, [claims])
-        await tx.exec(`set local role ${role}`)
-        return (await tx.query<Row>(sql, values)).rows
-      }),
+    as: (who, sql, values) => run(who, sql, values, true),
+    tryAs: (who, sql, values) => run(who, sql, values, false),
   }
 }

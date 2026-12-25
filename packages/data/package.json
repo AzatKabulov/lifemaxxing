@@ -3,10 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts", "./twin": "./src/twin.ts" },
   "scripts": { "types": "tsc -p tsconfig.json" },
   "dependencies": {
     "@lifemaxxing/core": "workspace:*",
-    "@supabase/supabase-js": "catalog:"
+    "@supabase/supabase-js": "catalog:",
+    "idb": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "catalog:"
   }
 }
