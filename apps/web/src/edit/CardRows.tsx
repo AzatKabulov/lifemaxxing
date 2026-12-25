@@ -147,7 +147,7 @@ export function CardRows({ world, acts: { show, size, step, reset }, drag }: Car
         inHand >= 0 &&
         createPortal(
           <motion.div
-            className="in-hand"
+            className="in-hand edit-held"
             data-leaves={held.leaves}
             style={{ x, y, left: held.left, top: held.top, width: held.width }}
             aria-hidden="true"
