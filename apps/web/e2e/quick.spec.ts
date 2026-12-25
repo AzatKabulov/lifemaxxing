@@ -350,6 +350,8 @@ test('"+" adds one after the other, and Esc closes it', async ({ page }) => {
   await plus(page).click()
   await expect(message(page)).toContainText('Sort the photos added')
   await expect(quick(page)).toContainText('5')
+  // The pile never gets higher.
+  await expect(cards(page)).toHaveText(ALL)
   await undo(page)
   await expect(quick(page)).toContainText('4')
   // It was empty when the mouse went away.
