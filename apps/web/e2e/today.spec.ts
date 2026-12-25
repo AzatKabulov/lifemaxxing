@@ -71,11 +71,15 @@ test('"Done" of what comes next: a second click takes it back, and never ticks t
 
 test('nothing around the list moves while lines are ticked, one by one', async ({ page }) => {
   await openDay(page)
+  // Now the list is higher than the cards beside it.
+  await field(page).fill('milk\neggs\nbread\nrice\napples')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
   await still(page)
   const places = () =>
     page.locator('.card, .fold svg').evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())))
   const before = await places()
-  for (const title of ['Gym', 'Read 20 pages', 'Evening close', 'Call Mum']) {
+  for (const title of ['Gym', 'Milk', 'Read 20 pages', 'Eggs', 'Call Mum']) {
     await check(page, title).click()
     await page.waitForTimeout(700)
     expect(await places(), `after ${title}`).toEqual(before)
