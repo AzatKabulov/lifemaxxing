@@ -22,3 +22,11 @@ export async function clickFast(page: Page, spots: (readonly [number, number])[]
   }
   await Promise.all(sent)
 }
+
+/** Takes something with the mouse and carries it somewhere, on the way in steps like a hand. It is still held there. */
+export async function carry(page: Page, from: readonly [number, number], to: readonly [number, number]) {
+  await page.mouse.move(...from)
+  await page.mouse.down()
+  await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 6 })
+  await page.mouse.move(...to, { steps: 6 })
+}
