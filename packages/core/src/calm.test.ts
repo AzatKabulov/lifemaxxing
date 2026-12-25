@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { removeLog } from './actions.ts'
 import { BREATH_IN, BREATH_OUT, breathAt, goOnCalm, logCalm, pauseCalm, spentOn, startCalm, wholeMinutes } from './calm.ts'
 import { undo, type World } from './changes.ts'
-import { amountOn } from './rings.ts'
+import { amountOn } from './logged.ts'
 import { findMetric } from './start.ts'
 import { after, makeWorld, startedWorld } from './testing.ts'
 
