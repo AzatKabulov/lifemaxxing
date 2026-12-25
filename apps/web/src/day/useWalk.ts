@@ -4,6 +4,12 @@ import { isCovered } from '../parts/Layer.tsx'
 /** The line that something belongs to. */
 export const lineOf = (target: EventTarget): string | undefined => (target as Element).closest<HTMLElement>('[data-line]')?.dataset.line
 
+/** What had the keys has gone, and nothing else has taken them. */
+export function hasLostFocus(): boolean {
+  const active = document.activeElement
+  return !active || active === document.body || active.closest('[inert]') !== null
+}
+
 /**
  * The whole list is one stop for the Tab key, and the arrow keys go from line to line. When the line with the focus
  * goes away, the focus goes to the one that takes its place. A line that only moved keeps it.
@@ -20,10 +26,8 @@ export function useWalk(box: RefObject<HTMLElement | null>, open: readonly strin
   useLayoutEffect(() => {
     if (!here.current) return
     const { id, at, wasDone } = here.current
-    const active = document.activeElement
-    const isLost = !active || active === document.body || active.closest('[inert]') !== null
-    if (!isLost) {
-      if (lineOf(active) === id) here.current = { id, at: all.indexOf(id), wasDone: done.includes(id) }
+    if (!hasLostFocus()) {
+      if (lineOf(document.activeElement!) === id) here.current = { id, at: all.indexOf(id), wasDone: done.includes(id) }
       return
     }
     const others = wasDone ? all : open
