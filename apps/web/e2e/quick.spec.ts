@@ -603,6 +603,21 @@ test.describe('the sheet of a quick task', () => {
     await expect(sheet(page)).toHaveCount(0)
   })
 
+  test('opens with a quick click that slips a little, and nothing is thrown', async ({ page }) => {
+    await openStill(page)
+    const [x, y] = await spot(top(page))
+    await flick(page, [
+      [x, y, 0],
+      [x + 18, y, 20],
+    ])
+    await page.clock.resume()
+    await expect(sheet(page).getByRole('heading')).toHaveText('Buy milk')
+    await page.keyboard.press('Escape')
+    await isAt(page, x)
+    await expect(cards(page)).toHaveText(ALL)
+    await expect(message(page)).toBeEmpty()
+  })
+
   test('stays open after a double click, on a card and on a line', async ({ page }) => {
     await openStill(page)
     await top(page).dblclick()
