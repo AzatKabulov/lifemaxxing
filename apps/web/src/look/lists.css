@@ -1,0 +1,54 @@
+/* Supplements, habits, quitting, people, and the checks inside other cards. */
+
+/* A drawn pill ---------------------------------------------------------------- */
+.supplement-pill {
+  display: block;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pill-body,
+.pill-pale,
+.pill-side {
+  fill: var(--pill);
+  stroke: rgb(255 255 255 / 0.92);
+  stroke-width: 1.3;
+}
+/* The two halves of a capsule, and the edge of a tablet. */
+.pill-pale {
+  fill: color-mix(in srgb, var(--pill) 26%, #fff);
+  stroke: none;
+}
+.pill-side {
+  fill: color-mix(in srgb, var(--pill) 66%, #000);
+}
+.pill-shade {
+  fill: rgb(0 0 0 / 0.13);
+}
+.pill-glow {
+  fill: rgb(255 255 255 / 0.32);
+}
+.pill-cup {
+  fill: rgb(255 255 255 / 0.2);
+  stroke: rgb(255 255 255 / 0.92);
+  stroke-width: 1.3;
+}
+:is(.pill-edge, .pill-cut, .pill-shine, .pill-grains) {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.92);
+  stroke-width: 1.3;
+}
+.pill-cut {
+  stroke: rgb(0 0 0 / 0.28);
+}
+.pill-shine {
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 1.7;
+}
+.pill-grains {
+  stroke: rgb(0 0 0 / 0.24);
+  stroke-width: 1.5;
+}
