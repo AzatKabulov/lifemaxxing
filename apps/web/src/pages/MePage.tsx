@@ -10,6 +10,8 @@ import { auth } from '../session.ts'
 import { ColorPicker } from '../shell/ColorPicker.tsx'
 import { PageHead } from '../shell/PageHead.tsx'
 
+const COLUMN = 'grid min-w-0 content-start gap-[1.375rem]'
+
 /** Everything about the owner. The look and signing out work at once, the rest as soon as the rows are there. */
 export function MePage() {
   const look = useLook()
@@ -21,27 +23,31 @@ export function MePage() {
         <ColorPicker />
       </PageHead>
       <div className="cards max-w-[96rem] min-[1100px]:grid-cols-2">
-        {profile ? <You world={world} profile={profile} /> : <div className="card quiet" />}
-        {profile ? <Times world={world} profile={profile} /> : <div className="card quiet" />}
-        <Card title="Look and sound">
-          <Switch
-            label="Sounds"
-            help="Short and soft, when you tick or pour something"
-            on={look.sound}
-            onChange={(sound) => setLook({ sound })}
-          />
-          <Switch
-            label="Less motion"
-            help="Things fade instead of moving"
-            on={look.lessMotion}
-            onChange={(lessMotion) => setLook({ lessMotion })}
-          />
-        </Card>
-        {auth && (
-          <Card title="Your account">
-            <SignOut auth={auth} />
+        <div className={COLUMN}>
+          {profile ? <You world={world} profile={profile} /> : <div className="card quiet" />}
+          <Card title="Look and sound">
+            <Switch
+              label="Sounds"
+              help="Short and soft, when you tick or pour something"
+              on={look.sound}
+              onChange={(sound) => setLook({ sound })}
+            />
+            <Switch
+              label="Less motion"
+              help="Things fade instead of moving"
+              on={look.lessMotion}
+              onChange={(lessMotion) => setLook({ lessMotion })}
+            />
           </Card>
-        )}
+        </div>
+        <div className={COLUMN}>
+          {profile ? <Times world={world} profile={profile} /> : <div className="card quiet" />}
+          {auth && (
+            <Card title="Your account">
+              <SignOut auth={auth} />
+            </Card>
+          )}
+        </div>
       </div>
     </>
   )
