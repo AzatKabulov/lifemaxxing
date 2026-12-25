@@ -71,6 +71,33 @@ test('what was done without a connection survives a reload', async ({ page }) =>
   expect(await profile(page)).toMatchObject({ color: 'phthalo', sound: true })
   await plugIn(page)
   await expect.poll(() => profile(page)).toMatchObject({ color: 'red', sound: false })
+  // Being without a connection is normal, not a mistake of the page.
+  expect(await mistakes(page)).toEqual([])
+})
+
+test('when the browser can keep nothing itself, it asks before the page is closed too early', async ({ page }) => {
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new DOMException('Not allowed here', 'SecurityError')
+    }
+  })
+  await page.goto('/me')
+  await color(page, 'Gold').click()
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'gold' })
+  expect(await mistakes(page)).toMatchObject([{ message: 'SecurityError: Not allowed here' }])
+
+  let asked = 0
+  page.on('dialog', (dialog) => {
+    asked += 1
+    void dialog.accept()
+  })
+  await page.reload()
+  await expect(color(page, 'Gold')).toBeChecked()
+  expect(asked).toBe(0)
+  await unplug(page)
+  await color(page, 'Violet').click()
+  await page.reload()
+  expect(asked).toBe(1)
 })
 
 test('the very first start without a server says so, and goes on when it is there', async ({ page }) => {
