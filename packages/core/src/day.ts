@@ -39,8 +39,11 @@ export const GROUPS: readonly Group[] = ['morning', 'anytime', 'afternoon', 'eve
 export const groupOf = (rows: Tables, item: Pick<Item, 'start_min'>): Group =>
   item.start_min === null ? 'anytime' : partOfDay(item.start_min, dayStartOf(rows))
 
-const byText = (a: string, b: string) => Number(a > b) - Number(a < b)
-const byPlace = (a: Item, b: Item) => a.sort - b.sort || byText(a.created_at, b.created_at) || byText(a.id, b.id)
+export const byText = (a: string, b: string): number => Number(a > b) - Number(a < b)
+
+type Placed = Pick<Item, 'id' | 'sort' | 'created_at'>
+/** In the order of the owner. When two have the same place, every device still comes to the same order. */
+export const byPlace = (a: Placed, b: Placed): number => a.sort - b.sort || byText(a.created_at, b.created_at) || byText(a.id, b.id)
 
 const isThere = (item: Item) => !item.deleted_at && !item.parent_id && item.status !== 'dropped'
 

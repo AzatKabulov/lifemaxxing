@@ -1,4 +1,5 @@
 import type { Tables } from './changes.ts'
+import { byText } from './day.ts'
 import type { Log, Metric, Rows } from './rows.ts'
 import { findMetric, type MetricKey } from './start.ts'
 import type { Day } from './time.ts'
@@ -11,10 +12,8 @@ export type Counted = MetricKey | Metric
 const rowOf = (rows: Tables, metric: Counted): Metric | undefined =>
   typeof metric === 'string' ? findMetric(rows, metric) : metric
 
-const compare = (a: string, b: string) => Number(a > b) - Number(a < b)
-
 /** Entered later. At the same moment the id decides, so every device comes to the same answer. */
-const byEntry = (a: Log, b: Log) => compare(a.created_at, b.created_at) || compare(a.id, b.id)
+const byEntry = (a: Log, b: Log) => byText(a.created_at, b.created_at) || byText(a.id, b.id)
 
 type Index = ReadonlyMap<string, ReadonlyMap<Day, readonly Log[]>>
 
