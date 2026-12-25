@@ -99,11 +99,15 @@ test('a finished one goes straight into Done, and nothing on the page moves', as
 test('a card follows the hand, and the button on that side lights up when letting go counts', async ({ page }) => {
   await openStill(page)
   const [x] = await spot(top(page))
+  const height = async () => (await top(page).boundingBox())!.height
+  const flat = await height()
   await pull(page, 80)
   await isAt(page, x + 80)
   await expect(quick(page).locator('[data-lit]')).toHaveCount(0)
   await page.mouse.move(x + 160, (await spot(top(page)))[1], { steps: 4 })
   await isAt(page, x + 160)
+  // It tilts, so it needs more room.
+  expect(await height()).toBeGreaterThan(flat + 20)
   await expect(done(page)).toHaveAttribute('data-lit')
   // The card itself lights up too, because it can lie over the button.
   await expect(quick(page).locator('.quick-deck')).toHaveAttribute('data-lit', 'done')
