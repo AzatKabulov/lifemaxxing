@@ -57,6 +57,12 @@ describe('what a message says after a change', () => {
     expect(changed({}, { day: '2027-03-11', title: 'Swim' })).toBe('Swim moved to tomorrow')
   })
 
+  test('without a day it is a quick task', () => {
+    expect(changed({ start_min: h(14) }, { day: null })).toBe('Gym is a quick task now')
+    expect(changed({}, { day: null, title: 'Swim' })).toBe('Swim is a quick task now')
+    expect(changed({ day: null }, { title: 'Swim' })).toBe('Swim changed')
+  })
+
   test('only that it moved, when it has another place without a time', () => {
     let world = withLine({})
     world = after(world, addItem(world, { title: 'Read', day: TODAY }))

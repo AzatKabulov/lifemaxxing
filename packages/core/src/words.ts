@@ -40,6 +40,7 @@ export function countWords(rows: Tables, item: Item): string | null {
 
 /** What a change did to a line, for a message: "Gym moved to 15:00". */
 export function changeWords(world: World, before: Item, now: Item): string {
+  if (before.day && !now.day) return `${now.title} is a quick task now`
   const isTimeNew = before.start_min !== now.start_min
   const time = isTimeNew && now.start_min !== null && clockWords(world.rows, now.start_min)
   if (now.day && now.day !== before.day) return `${now.title} moved to ${[dayWords(world, now.day), time].filter(Boolean).join(' ')}`
