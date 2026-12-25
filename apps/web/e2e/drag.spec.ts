@@ -61,6 +61,9 @@ test('it goes onto another day, which lights up', async ({ page }) => {
   const saturday = day(page, /^Saturday, 11/)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(saturday))
   await expect(saturday).toHaveAttribute('data-drop')
+  // The copy gets small and goes below the pointer, so the day can be seen.
+  const shown = (await saturday.boundingBox())!
+  await expect.poll(async () => (await page.locator('.in-hand > div').boundingBox())!.y).toBeGreaterThan(shown.y + shown.height * 0.8)
   // On this day it still has its old place.
   expect(await dayList(page)).toEqual(FRIDAY)
 
