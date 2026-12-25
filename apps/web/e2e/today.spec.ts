@@ -456,6 +456,8 @@ test('every day has its own address', async ({ page }) => {
   await expect(page).toHaveURL('/')
   expect(await dayList(page)).toEqual(FRIDAY)
 
+  await page.goto('/?day=2028-01-01')
+  await expect(page.getByText('Saturday, 1 January 2028')).toBeVisible()
   for (const nonsense of ['nonsense', '2027-02-30', '5', '']) {
     await page.goto(`/?day=${nonsense}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good afternoon')
