@@ -13,12 +13,12 @@ const LONGEST = { title: 300, note: 20_000, message: 2000, stack: 8000, place: 3
 export const BIGGEST_VALUE = 1_000_000
 
 /** When something happens that is written down now: right now for today, else at its planned time, or at noon. */
-const momentOn = (world: World, day: Day, minutes: number | null): string =>
+export const momentOn = (world: World, day: Day, minutes: number | null): string =>
   (day === todayOf(world) ? world.now : momentOf(day, minutes ?? NOON, world.timezone, dayStartOf(world.rows))).toISOString()
 
 /** A text the way the database takes it: not too long, and without the one character that it can't keep. */
 const cut = (text: string, most: number) => text.replaceAll('\u0000', '').slice(0, most).toWellFormed()
-export const oneLine = (text: string, most = LONGEST.title) => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), most)
+export const oneLine = (text: string, most = LONGEST.title): string => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), most)
 
 // ---------------------------------------------------------------------------
 // Items
@@ -36,7 +36,7 @@ function lastPlace(rows: Tables, day: Day | null): number {
 }
 
 /** The minute that a clock shows, whatever the number is: 25:00 is 01:00. */
-const onClock = (minutes: number): number => ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
+export const onClock = (minutes: number): number => ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
 
 const NO_TIME = { timing: 'anytime', start_min: null, window_from: null, window_to: null } as const
 
