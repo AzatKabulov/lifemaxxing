@@ -464,6 +464,15 @@ test('every day has its own address', async ({ page }) => {
   }
 })
 
+test('a day keeps its place while its page fades away', async ({ page }) => {
+  await openDay(page, { path: '/?day=2027-09-09' })
+  const film = await page.context().newCDPSession(page)
+  await film.send('Animation.enable')
+  await film.send('Animation.setPlaybackRate', { playbackRate: 0.05 })
+  await page.getByRole('link', { name: 'My week' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(['Yesterday', 'My week'])
+})
+
 test('the page turns to the new day at four in the morning', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-09-11T03:58:00Z') })
   await page.goto('/')
