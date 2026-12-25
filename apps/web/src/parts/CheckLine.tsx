@@ -94,16 +94,16 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tab
 /**
  * Which lines still stand among the open ones. A line that was just ticked stays for a moment:
  * its light can run, and a second click takes it back before it folds away into Done.
+ * What comes in done goes straight there, so nothing has to make room for it.
  */
-export function useLinger(done: readonly string[]): ReadonlySet<string> {
+export function useLinger(lines: readonly { id: string; done: boolean }[]): ReadonlySet<string> {
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set())
-  const [before, setBefore] = useState(done)
-  if (before !== done) {
-    const known = new Set(before)
-    const fresh = done.filter((id) => !known.has(id))
-    const still = [...waiting].filter((id) => done.includes(id))
-    setBefore(done)
-    if (fresh.length > 0 || still.length !== waiting.size) setWaiting(new Set([...still, ...fresh]))
+  const [before, setBefore] = useState(lines)
+  if (before !== lines) {
+    const stood = new Set(before.filter(({ id, done }) => !done || waiting.has(id)).map(({ id }) => id))
+    const now = lines.filter(({ id, done }) => done && stood.has(id)).map(({ id }) => id)
+    setBefore(lines)
+    if (now.length !== waiting.size || now.some((id) => !waiting.has(id))) setWaiting(new Set(now))
   }
   useEffect(() => {
     if (waiting.size === 0) return

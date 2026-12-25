@@ -100,7 +100,7 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
   const { held, isDay, seen, inHand, x, y, lists, onPointerDown } = useLineDrag(world, (item, to) => move(item, () => to))
 
   const lines = useMemo(() => linesOf(seen, day), [seen, day])
-  const waiting = useLinger(useMemo(() => lines.filter(({ status }) => status === 'done').map(({ id }) => id), [lines]))
+  const waiting = useLinger(useMemo(() => lines.map(({ id, status }) => ({ id, done: status === 'done' })), [lines]))
   const isFolded = ({ id, status }: Item) => status === 'done' && !waiting.has(id)
   const open = lines.filter((item) => !isFolded(item))
   const done = lines.filter(isFolded)

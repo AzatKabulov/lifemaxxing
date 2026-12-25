@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { useId, useMemo, useState, type ComponentProps } from 'react'
+import { useId, useState, type ComponentProps } from 'react'
 import { useLessMotion } from '../look/look.ts'
 import { FADE, SPRING } from '../look/timing.ts'
 import { CheckLine, useLinger, type CheckLineProps } from './CheckLine.tsx'
@@ -40,7 +40,7 @@ export function CheckList({ lines, onToggle, onOpen, empty }: CheckListProps) {
   const [open, setOpen] = useState(false)
   const less = useLessMotion()
   const doneList = useId()
-  const waiting = useLinger(useMemo(() => lines.filter((line) => line.done).map((line) => line.id), [lines]))
+  const waiting = useLinger(lines)
   const todo = lines.filter((line) => !line.done || waiting.has(line.id))
   const done = lines.filter((line) => line.done && !waiting.has(line.id))
 
