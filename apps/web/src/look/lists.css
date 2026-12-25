@@ -52,3 +52,33 @@
   stroke: rgb(0 0 0 / 0.24);
   stroke-width: 1.5;
 }
+
+/* In the sheet of a habit ---------------------------------------------------- */
+.weekday-pills {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+.weekday-pills .pill {
+  justify-content: center;
+  padding-inline: 0;
+}
+.weekday-pills .pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: #fff;
+  color: var(--p);
+}
+.look-pills .pill {
+  padding-left: 0.55rem;
+}
+.look-pills .supplement-pill {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.icon-pills .pill {
+  justify-content: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  padding: 0;
+}
