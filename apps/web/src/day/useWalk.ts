@@ -18,7 +18,7 @@ export function useWalk(box: RefObject<HTMLElement | null>, open: readonly strin
 
   // After every change: is the line with the focus still there?
   useLayoutEffect(() => {
-    if (!here.current || isCovered()) return
+    if (!here.current) return
     const { id, at, wasDone } = here.current
     const active = document.activeElement
     const isLost = !active || active === document.body || active.closest('[inert]') !== null
