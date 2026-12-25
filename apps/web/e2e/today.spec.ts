@@ -86,6 +86,25 @@ test('nothing around the list moves while lines are ticked, one by one', async (
   }
 })
 
+test('the list is as high as before when many lines came and went', async ({ page }) => {
+  await openDay(page)
+  await still(page)
+  const height = async () => (await page.getByRole('region', { name: 'Day list' }).boundingBox())!.height
+  const before = await height()
+  await field(page).fill('milk\neggs\nbread\nrice\napples')
+  await expect(page.locator('.meant p')).toHaveCount(5)
+  await page.keyboard.press('Enter')
+  await expect.poll(height).toBeGreaterThan(before + 100)
+  await undo(page)
+  await expect.poll(height).toBe(before)
+
+  // On a narrow window the lines stand below each other. Back on a wide one there is no gap left.
+  await page.setViewportSize({ width: 390, height: 850 })
+  await expect.poll(height).toBeGreaterThan(before)
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await expect.poll(height).toBe(before)
+})
+
 test('typing shows what it means, and Enter does all of it as one step', async ({ page }) => {
   await openDay(page)
   await field(page).pressSequentially('gym to 6pm, call the bank 20 min, 2 glasses')
