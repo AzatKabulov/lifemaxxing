@@ -239,3 +239,14 @@ test('the arrow keys do it too, and the keys go on with the next card', async ({
   await done(page).click({ force: true })
   await expect(message(page)).toContainText('Call the dentist done')
 })
+
+test('holding a key does one thing, not all of them', async ({ page }) => {
+  await openStill(page)
+  await done(page).focus()
+  await page.keyboard.down('ArrowRight')
+  for (let i = 0; i < 5; i += 1) await page.keyboard.down('ArrowRight')
+  await page.keyboard.up('ArrowRight')
+  await expect(message(page)).toContainText('Buy milk done')
+  await expect(cards(page)).toHaveText(REST)
+  await expect(done(page)).toBeFocused()
+})
