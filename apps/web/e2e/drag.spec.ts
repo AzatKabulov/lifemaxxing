@@ -123,8 +123,9 @@ test('it lands exactly, also when its place is still on the way there', async ({
   const [, evening] = await spot(line(page, 'Evening close'), 0.4, 1.5)
   await carry(page, [x, y], [x + 10, y + 10])
   await watch(page)
-  // Without Gym the evening moves up.
-  await sweep(page, [x + 10, y + 10], [x + 60, evening])
+  // Without Gym the evening moves up. It has only just begun to when Gym is let go.
+  await page.mouse.move(x + 60, evening)
+  await page.evaluate(() => new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(then))))
   await page.mouse.up()
   await expect(page.locator('.in-hand')).toHaveCount(0)
   await still(page)
