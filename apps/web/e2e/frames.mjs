@@ -20,19 +20,34 @@ const link = (page, name) => page.getByRole('link', { name, exact: true })
 const check = (page, name) => page.getByRole('checkbox', { name, exact: true })
 const day = (page, name) => page.getByRole('radio', { name })
 
-/** Takes a line of the day and pulls it from place to place, as fast as a hand. */
+/** From one place to another, as fast as a hand. */
+async function glide(page, from, to, steps = 30) {
+  for (let step = 1; step <= steps; step += 1) {
+    await page.mouse.move(from[0] + ((to[0] - from[0]) * step) / steps, from[1] + ((to[1] - from[1]) * step) / steps)
+    await page.waitForTimeout(8)
+  }
+}
+
+/** Takes a line of the day and pulls it from place to place. */
 async function dragLine(page, title, ...places) {
   let from = await middle(page.locator('.day-list [data-line]').filter({ hasText: title }))
   await page.mouse.move(...from)
   await page.mouse.down()
   for (const to of places) {
-    for (let step = 1; step <= 30; step += 1) {
-      await page.mouse.move(from[0] + ((to[0] - from[0]) * step) / 30, from[1] + ((to[1] - from[1]) * step) / 30)
-      await page.waitForTimeout(8)
-    }
+    await glide(page, from, to)
     from = to
     await page.waitForTimeout(120)
   }
+}
+
+/** Throws the top card of the quick tasks to the side. */
+async function swipe(page, by) {
+  const [x, y] = await middle(page.locator('.quick-card').first())
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await glide(page, [x, y], [x + by, y], 12)
+  await page.mouse.up()
+  await page.waitForTimeout(700)
 }
 
 /** Pulls the handle of the sleep dial to and fro. */
@@ -133,6 +148,11 @@ const ON_TODAY = {
     await page.mouse.up()
     await page.waitForTimeout(600)
   },
+  // The card tilts and flies off, the next ones move up, and the rings and the score change with it.
+  'swipe a quick task': async (page) => {
+    await swipe(page, 220)
+    await swipe(page, -220)
+  },
 }
 
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
@@ -163,6 +183,7 @@ async function warmToday(page) {
   await page.keyboard.press('Escape')
   await page.mouse.up()
   await page.waitForTimeout(500)
+  await swipe(page, 220)
 }
 
 /** Runs in the page: it is always ten past one on the day of the approved preview, so the same lines are open. */
