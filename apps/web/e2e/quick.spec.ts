@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dayList, message, openDay, undo } from './day.ts'
-import { carry, clickFast, spot } from './hand.ts'
+import { carry, clickFast, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 
 test.use({ timezoneId: 'UTC' })
@@ -349,4 +349,41 @@ test('with less motion the card still follows the hand, but it never tilts and o
   await expect(message(page)).toContainText('Buy milk done')
   await expect(quick(page).locator('[data-gone]')).toHaveCount(0)
   for (const middle of await watched(page)) expect(middle).toBeCloseTo(x + 160, -1)
+})
+
+test.describe('with a finger on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('a swipe is done, and a move up or down scrolls the page', async ({ page }) => {
+    await openStill(page)
+    await top(page).scrollIntoViewIfNeeded()
+    const hand = await finger(page)
+    const [x, y] = await spot(top(page))
+    await hand.down([x, y])
+    await hand.move([x + 130, y + 6])
+    await hand.up()
+    await expect(message(page)).toContainText('Buy milk done')
+    await expect(cards(page)).toHaveText(REST)
+
+    await still(page)
+    const [, before] = await spot(top(page))
+    await hand.down([x, before])
+    await hand.move([x + 4, before + 160])
+    await hand.up()
+    await expect.poll(async () => (await spot(top(page)))[1]).toBeGreaterThan(before + 60)
+    await expect(cards(page)).toHaveText(REST)
+  })
+
+  test('when the phone takes the finger away, the card goes back', async ({ page }) => {
+    await openStill(page)
+    await top(page).scrollIntoViewIfNeeded()
+    const hand = await finger(page)
+    const [x, y] = await spot(top(page))
+    await hand.down([x, y])
+    await hand.move([x + 130, y])
+    await hand.away()
+    await isAt(page, x)
+    await expect(cards(page)).toHaveText(ALL)
+    await expect(message(page)).toBeEmpty()
+  })
 })
