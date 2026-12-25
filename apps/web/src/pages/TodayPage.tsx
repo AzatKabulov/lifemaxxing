@@ -1,4 +1,4 @@
-import { addDays, dayScoreOf, dayStartOf, formatDay, greeting, minutesOfDay, todayOf, weekdayName, weekdayOf, type Day, type World } from '@lifemaxxing/core'
+import { addDays, dayScoreOf, dayStartOf, formatDay, greeting, minutesOfDay, profileOf, todayOf, weekdayName, weekdayOf, type Day, type World } from '@lifemaxxing/core'
 import { useRef } from 'react'
 import { CardGrid, QuietGrid } from '../cards/CardGrid.tsx'
 import { CheckInButton, CheckInOver, EveningCard } from '../checkin/CheckIns.tsx'
@@ -16,7 +16,7 @@ import { Waiting } from '../planner/Waiting.tsx'
 import { ColorPicker } from '../shell/ColorPicker.tsx'
 import { PageHead } from '../shell/PageHead.tsx'
 
-/** "Good afternoon" today, and on other days which one it is. */
+/** "Good afternoon, Sam" today, and on other days which one it is. */
 function Title({ world, day, today }: { world: World; day: Day; today: Day }) {
   if (day !== today) {
     const names = new Map([
@@ -26,9 +26,11 @@ function Title({ world, day, today }: { world: World; day: Day; today: Day }) {
     return <b className="font-medium">{names.get(day) ?? weekdayName(weekdayOf(day))}</b>
   }
   const [good, part] = greeting(minutesOfDay(world.now, world.timezone), dayStartOf(world.rows)).split(' ')
+  const name = profileOf(world.rows)?.name
   return (
     <>
       {good} <b className="font-medium">{part}</b>
+      {name && `, ${name}`}
     </>
   )
 }
