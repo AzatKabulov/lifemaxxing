@@ -8,9 +8,8 @@ import { SPRING } from '../look/timing.ts'
 const FAR = 6
 const SLIP = 24
 const QUICK = 150
-/** A finger usually wants to scroll. Only after resting this long it picks something up. (ms, px) */
+/** A finger usually wants to scroll. Only after resting this long it picks something up. (ms) */
 const REST = 350
-const SHAKES = 10
 /** This close to the upper or lower edge the page scrolls along, the closer the faster. (px, px per ms) */
 const EDGE = 72
 const FASTEST = 1.2
@@ -130,8 +129,6 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
       isOver = true
       if (isHolding.current) latest.current.drop(id, null)
       letLoose()
-      x.stop()
-      y.stop()
       setHeld(null)
     }
 
@@ -152,7 +149,7 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
       const { left, top, width } = home
       x.jump(at.x - from.x)
       y.jump(at.y - from.y)
-      flushSync(() => setHeld({ id, left, top, width, grip: `${from.x - left}px ${from.y - top}px`, leaves: 'no' }))
+      setHeld({ id, left, top, width, grip: `${from.x - left}px ${from.y - top}px`, leaves: 'no' })
       last = performance.now()
       frame = requestAnimationFrame(look)
     }
@@ -185,10 +182,10 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
       if (event.pointerId !== pointerId) return
       at = { x: event.clientX, y: event.clientY }
       if (isHolding.current) return follow()
+      // When a finger moves, the browser scrolls the page and cancels the pointer.
+      if (pointerType === 'touch') return
       const way = Math.hypot(at.x - from.x, at.y - from.y)
-      if (pointerType === 'touch') {
-        if (way > SHAKES) end.current()
-      } else if (way > SLIP || (way > FAR && event.timeStamp - timeStamp > QUICK && !isKnob)) lift()
+      if (way > SLIP || (way > FAR && event.timeStamp - timeStamp > QUICK && !isKnob)) lift()
     })
     hear('pointerup', (event) => {
       if (event.pointerId !== pointerId) return
