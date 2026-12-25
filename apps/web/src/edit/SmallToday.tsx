@@ -37,7 +37,7 @@ export function SmallToday({ rows, held }: { rows: Tables; held: CardKey | undef
                 key={key}
                 layout={!less}
                 className="small-box card-place"
-                data-small={key}
+                data-card={key}
                 data-lit={key === held || undefined}
                 style={{ ...placed(place), borderRadius: 14 }}
                 initial={{ opacity: 0 }}
