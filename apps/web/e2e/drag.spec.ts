@@ -148,6 +148,20 @@ test('half a line further is enough, and a trembling hand does not make the line
   expect(await isDown()).toBe(true)
   await page.mouse.up()
 })
+
+test('a slow press with a small move picks it up too', async ({ page }) => {
+  await openStill(page)
+  const [x, y] = await spot(line(page, 'Gym'), 0.4)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.waitForTimeout(200)
+  await page.mouse.move(x + 8, y, { steps: 2 })
+  await expect(page.locator('.in-hand')).toHaveCount(1)
+  // The window loses the focus: nobody knows any more when it is let go.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(page.locator('.in-hand')).toHaveCount(0)
+  await page.mouse.up()
+  expect(await dayList(page)).toEqual(FRIDAY)
 })
 
 test('Esc takes it back, and letting go is then no click', async ({ page }) => {
