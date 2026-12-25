@@ -190,6 +190,7 @@ for (const [where, find] of Object.entries({
     await expect.poll(async () => (await dayList(page)).Anytime).toHaveLength(2)
     await page.mouse.move(...place, { steps: 5 })
     await expect.poll(() => dayList(page)).toEqual(FRIDAY)
+    await expect(page.locator('[data-drop]')).toHaveCount(0)
     await page.mouse.up()
     await expect(page.locator('.in-hand')).toHaveCount(0)
     expect(await dayList(page)).toEqual(FRIDAY)
