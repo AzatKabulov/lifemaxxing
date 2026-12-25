@@ -30,3 +30,26 @@ export async function carry(page: Page, from: readonly [number, number], to: rea
   await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 6 })
   await page.mouse.move(...to, { steps: 6 })
 }
+
+/** A finger. The browser itself hears it, so the page scrolls below it like on a real phone. */
+export async function finger(page: Page) {
+  const hand = await page.context().newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+    hand.send('Input.dispatchTouchEvent', { type, touchPoints })
+  let at = [0, 0] as readonly [number, number]
+  return {
+    down: async (place: readonly [number, number]) => {
+      at = place
+      await send('touchStart', [{ x: at[0], y: at[1] }])
+    },
+    move: async (place: readonly [number, number]) => {
+      const from = at
+      for (let step = 1; step <= 10; step += 1) {
+        at = [from[0] + ((place[0] - from[0]) * step) / 10, from[1] + ((place[1] - from[1]) * step) / 10]
+        await send('touchMove', [{ x: at[0], y: at[1] }])
+        await page.waitForTimeout(16)
+      }
+    },
+    up: () => send('touchEnd', []),
+  }
+}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
-import { carry, spot } from './hand.ts'
+import { carry, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 
 test.use({ timezoneId: 'UTC' })
@@ -191,4 +191,43 @@ test('held at the edge of a narrow window, the page scrolls along as far as the 
   await page.waitForTimeout(200)
   expect(await scrolled()).toBe(before)
   await page.mouse.up()
+})
+
+test.describe('with a finger on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const scrolled = (page: Page) => page.locator('.page').evaluate((element) => element.scrollTop)
+
+  test('a line is picked up when the finger rests on it first, and the page stays', async ({ page }) => {
+    await openStill(page)
+    await line(page, 'Evening close').scrollIntoViewIfNeeded()
+    const before = await scrolled(page)
+    const hand = await finger(page)
+    await hand.down(await spot(line(page, 'Call Mum'), 0.4))
+    await expect(page.locator('.in-hand')).toHaveCount(1)
+    await hand.move(await spot(line(page, 'Gym'), 0.4, 0.4))
+    await expect.poll(async () => (await dayList(page)).Afternoon).toEqual(['13:40 Call Mum, fixed, 20 min', '14:00 Gym, flexible, 12:00 to 18:00'])
+    // Into another part: what the finger touched first is not on the page any more.
+    await hand.move(await spot(line(page, 'Read 20 pages'), 0.4, 0.2))
+    await expect.poll(async () => (await dayList(page)).Anytime).toHaveLength(2)
+    await page.waitForTimeout(200)
+    await hand.move(await spot(line(page, 'Read 20 pages'), 0.4, 0.4))
+    await hand.up()
+    await expect(message(page)).toContainText('Call Mum moved to Anytime')
+    expect(await scrolled(page)).toBe(before)
+    await expect(sheet(page)).toHaveCount(0)
+  })
+
+  test('a finger that moves at once scrolls the page', async ({ page }) => {
+    await openStill(page)
+    const hand = await finger(page)
+    const [x, y] = await spot(line(page, 'Read 20 pages'), 0.4)
+    await hand.down([x, y])
+    await hand.move([x, y - 200])
+    await page.waitForTimeout(400)
+    await expect(page.locator('.in-hand')).toHaveCount(0)
+    await hand.up()
+    expect(await scrolled(page)).toBeGreaterThan(100)
+    await expect(message(page)).toBeEmpty()
+    await expect(sheet(page)).toHaveCount(0)
+  })
 })
