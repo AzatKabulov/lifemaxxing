@@ -155,11 +155,17 @@ test('a minute without a connection, many clicks and a reload in between: nothin
   await check(page, 'Call the bank').click()
   await words(page, 'Evening close').click()
   await sheet(page).getByRole('button', { name: 'Remove' }).click()
+  await quick(page).getByRole('button', { name: 'Done: Buy milk' }).click()
+  await quick(page).getByRole('button', { name: 'Later: Water the plants' }).click()
   await page.clock.runFor(30_000)
   expect(JSON.stringify(await onTwin(page, 'items'))).toBe(known)
 
-  const seen = async () => ({ list: await dayList(page), rings: await page.getByRole('region', { name: 'Rings' }).innerText() })
-  await page.getByRole('button', { name: 'Done (6)' }).click()
+  const seen = async () => ({
+    list: await dayList(page),
+    rings: await page.getByRole('region', { name: 'Rings' }).innerText(),
+    quick: await quick(page).locator('.quick-card:not([data-gone])').allInnerTexts(),
+  })
+  await page.getByRole('button', { name: 'Done (7)' }).click()
   const shown = await seen()
   await plugIn(page)
   await expect(page.getByText('Not saved yet')).toHaveCount(0)
@@ -167,9 +173,10 @@ test('a minute without a connection, many clicks and a reload in between: nothin
 
   await forgetCopy(page)
   await page.reload()
-  await page.getByRole('button', { name: 'Done (6)' }).click()
+  await page.getByRole('button', { name: 'Done (7)' }).click()
   expect(await seen()).toEqual(shown)
   expect(shown.rings).toContain('6 of 6 glasses')
+  expect(shown.quick).toEqual(['Call the dentist'])
   expect(await onTwin(page, 'client_errors')).toEqual([])
 })
 
