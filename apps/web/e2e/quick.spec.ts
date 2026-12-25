@@ -472,6 +472,7 @@ test.describe('the sheet of a quick task', () => {
     await top(page).click()
     await expect(pill(page, 'No day')).toBeChecked()
     await expect(pickedDay(page)).toHaveCount(0)
+    await expect(sheet(page).locator('.day-glow')).toHaveCount(0)
     await sheet(page).getByRole('radio', { name: /^Saturday, 11/ }).click()
     await expect(pill(page, 'Anytime')).toBeChecked()
     await sheet(page).getByRole('button', { name: 'OK' }).click()
