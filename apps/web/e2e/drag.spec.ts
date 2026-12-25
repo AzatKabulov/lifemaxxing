@@ -14,6 +14,7 @@ const FRIDAY = {
 const line = (page: Page, title: string) => page.locator('.day-list [data-line]:not([inert])').filter({ hasText: title })
 const next = (page: Page) => page.locator('.next')
 const day = (page: Page, name: RegExp) => page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name })
+const scrolled = (page: Page) => page.locator('.page').evaluate((element) => element.scrollTop)
 
 async function openStill(page: Page) {
   await openDay(page)
@@ -353,16 +354,14 @@ test('held at the edge of a narrow window, the page scrolls along as far as the 
   await expect(day(page, /^Friday, 10/)).toBeInViewport({ ratio: 1 })
   // Away from the edge it stands still.
   await page.mouse.move(x, 400, { steps: 4 })
-  const scrolled = () => page.locator('.page').evaluate((element) => element.scrollTop)
-  const before = await scrolled()
+  const before = await scrolled(page)
   await page.waitForTimeout(200)
-  expect(await scrolled()).toBe(before)
+  expect(await scrolled(page)).toBe(before)
   await page.mouse.up()
 })
 
 test.describe('with a finger on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-  const scrolled = (page: Page) => page.locator('.page').evaluate((element) => element.scrollTop)
 
   test('a line is picked up when the finger rests on it first, and the page stays', async ({ page }) => {
     await openStill(page)
