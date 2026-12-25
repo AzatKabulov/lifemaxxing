@@ -17,6 +17,9 @@ function settle() {
   for (const [i, layer] of layers.entries()) layer.inert = i < layers.length - 1
 }
 
+/** True while a sheet or a dialog is open. */
+export const isCovered = (): boolean => layers.length > 0
+
 /** The app itself, which lies below every sheet and dialog. */
 export function setGround(element: HTMLElement | null): void {
   ground = element

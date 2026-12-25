@@ -160,6 +160,9 @@
   gap: 0.55rem;
 }
 .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   border-radius: 99rem;
   border: 1px solid var(--line);
   background: rgb(255 255 255 / 0.09);
@@ -201,7 +204,7 @@
   font-size: 1.1875rem;
   transition: background-color var(--quick);
 }
-.field::placeholder {
+:is(.field, .step-field input)::placeholder {
   color: rgb(255 255 255 / 0.72);
 }
 .field:focus {
@@ -213,6 +216,35 @@
 textarea.field {
   border-radius: 1.4rem;
   resize: none;
+}
+
+/* A field with minus and plus */
+.step-field {
+  display: flex;
+  align-items: center;
+  border-radius: 99rem;
+  border: 1.3px solid var(--line-strong);
+  background: rgb(255 255 255 / 0.07);
+  padding: 0.2rem;
+  transition: background-color var(--quick);
+}
+.step-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  font-size: 1.1875rem;
+  text-align: center;
+  outline: none;
+}
+.step-field:has(input:focus) {
+  background: rgb(255 255 255 / 0.12);
+}
+.step-field:has(input:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.step-field:has([aria-invalid='true']) {
+  border-color: var(--w);
 }
 
 .switch {
@@ -326,6 +358,24 @@ textarea.field {
 .line-all {
   width: 100%;
   cursor: pointer;
+}
+
+/* The button that shows and hides what is done */
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  color: rgb(255 255 255 / 0.8);
+  cursor: pointer;
+}
+.fold svg {
+  transition: rotate var(--quick) var(--ease);
+}
+.fold[aria-expanded='true'] svg {
+  rotate: 90deg;
 }
 
 /* Dot numbers ------------------------------------------------------------ */

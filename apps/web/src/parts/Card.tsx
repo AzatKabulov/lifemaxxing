@@ -2,6 +2,8 @@ import { useId, type ReactNode } from 'react'
 
 interface CardProps {
   title?: ReactNode
+  /** The name of a card without a title, for screen readers. */
+  label?: string
   icon?: ReactNode
   /** Stands at the right end of the title: a chip or a button. */
   aside?: ReactNode
@@ -10,13 +12,18 @@ interface CardProps {
 }
 
 /** Glass. It leans towards the mouse, see look/tilt.ts. */
-export function Card({ title, icon, aside, children, className = '' }: CardProps) {
+export function Card({ title, label, icon, aside, children, className = '' }: CardProps) {
   const heading = useId()
   return (
-    <section className={`card ${className}`} data-tilt="" aria-labelledby={title ? heading : undefined}>
+    <section className={`card ${className}`} data-tilt="" aria-labelledby={title || label ? heading : undefined}>
       <div className="card-light" aria-hidden="true">
         <i />
       </div>
+      {label && (
+        <h2 id={heading} className="sr-only">
+          {label}
+        </h2>
+      )}
       {title && (
         <header className="card-head">
           {icon}

@@ -40,6 +40,14 @@
     opacity: 0;
   }
 }
+.day-glow {
+  animation: glow 200ms 120ms var(--ease) backwards;
+}
+
+/* Another day, or another thing that comes next */
+:is(.day-box, .next-words) {
+  animation: glow var(--quick) var(--ease);
+}
 
 /* A line is ticked: light runs across it, and a small star shines at its check. */
 .line-sweep {

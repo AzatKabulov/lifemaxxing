@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TICK_WAIT } from '../look/timing.ts'
 import { pop } from '../look/effects.ts'
 import { play } from '../look/sounds.ts'
@@ -21,13 +21,16 @@ export interface CheckLineProps {
   time?: ReactNode
   note?: ReactNode
   icon?: ReactNode
+  /** For lists that are walked through with the arrow keys: only one line can be reached with Tab. */
+  tabIndex?: 0 | -1
 }
 
 /** A line to tick. Light runs across it, and "+1" floats up from its circle. */
-export function CheckLine({ title, done, onToggle, onOpen, time, note, icon }: CheckLineProps) {
+export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tabIndex }: CheckLineProps) {
   const [shown, setShown] = useState({ done, ticks: 0 })
   if (shown.done !== done) setShown({ done, ticks: shown.ticks + (done ? 1 : 0) })
   const line = useRef<HTMLDivElement>(null)
+  const about = useId()
 
   const toggle = () => {
     if (!done) {
@@ -42,11 +45,11 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon }: C
     <>
       {icon}
       <span className="line-title">{title}</span>
-      {note && <small>{note}</small>}
+      {note && <small id={`${about}-note`}>{note}</small>}
     </>
   )
   const timed = time === undefined ? undefined : ''
-  const clock = time !== undefined && <time>{time}</time>
+  const clock = time !== undefined && <time id={`${about}-time`}>{time}</time>
 
   return (
     <div ref={line} className="line-box" data-done={done ? '' : undefined}>
@@ -61,10 +64,19 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon }: C
       {onOpen ? (
         <div className="line" data-timed={timed}>
           {clock}
-          <button type="button" className="line-words cursor-pointer" onClick={onOpen}>
+          <button type="button" className="line-words cursor-pointer" tabIndex={tabIndex === undefined ? undefined : -1} onClick={onOpen}>
             {words}
           </button>
-          <button type="button" role="checkbox" className="check" aria-checked={done} aria-label={title} onClick={toggle}>
+          <button
+            type="button"
+            role="checkbox"
+            className="check"
+            aria-checked={done}
+            aria-label={title}
+            aria-describedby={`${about}-time ${about}-note`}
+            tabIndex={tabIndex}
+            onClick={toggle}
+          >
             <Tick />
           </button>
         </div>

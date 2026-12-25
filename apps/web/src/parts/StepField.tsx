@@ -1,0 +1,93 @@
+import { Minus, Plus } from 'lucide-react'
+import { useId, useState, type KeyboardEvent } from 'react'
+import { RoundButton } from './Button.tsx'
+import { useHold } from './useHold.ts'
+
+interface StepFieldProps {
+  label: string
+  /** What the buttons do, for screen readers: "Earlier" and "Later". */
+  steps: readonly [less: string, more: string]
+  value: number | null
+  /** How a value is written in the field. */
+  write: (value: number) => string
+  /** Null when it isn't clear what was typed. */
+  read: (text: string) => number | null
+  /** The value one step further. */
+  step: (value: number | null, by: 1 | -1) => number
+  onChange: (value: number | null) => void
+  /** Shown when it isn't clear. */
+  problem: string
+  /** Then an empty field is fine too, and gives null. This stands in it. */
+  empty?: string
+  className?: string
+}
+
+/** A field for a time, a length or a number: type it, or use minus and plus or the arrow keys. */
+export function StepField(props: StepFieldProps) {
+  const { label, steps, value, write, read, step, onChange, problem, empty, className = '' } = props
+  // Only while something is being typed. Everything that is understood counts at once.
+  const [typed, setTyped] = useState<string | null>(null)
+  const [isAsked, setAsked] = useState(false)
+  const field = useId()
+
+  const isEmpty = typed !== null && typed.trim() === ''
+  const isWrong = typed !== null && (isEmpty ? empty === undefined : read(typed) === null)
+
+  const change = (text: string) => {
+    setTyped(text)
+    setAsked(false)
+    const next = read(text)
+    if (next !== null || (empty !== undefined && text.trim() === '')) onChange(next)
+  }
+  const go = (by: 1 | -1) => {
+    setTyped(null)
+    onChange(step(value, by))
+  }
+  const tidy = () => {
+    if (isWrong) setAsked(true)
+    else setTyped(null)
+  }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      go(event.key === 'ArrowUp' ? 1 : -1)
+    } else if (event.key === 'Enter') {
+      // Enter also closes a sheet, but not with something in it that isn't clear.
+      if (isWrong) event.preventDefault()
+      tidy()
+    }
+  }
+
+  const less = useHold(() => go(-1))
+  const more = useHold(() => go(1))
+  return (
+    <div className={className}>
+      <label htmlFor={field} className="mb-1.5 block text-lg text-soft">
+        {label}
+      </label>
+      <div className="step-field">
+        <RoundButton label={steps[0]} kind="quiet" tabIndex={-1} {...less}>
+          <Minus className="size-5" />
+        </RoundButton>
+        <input
+          id={field}
+          autoComplete="off"
+          placeholder={empty}
+          value={typed ?? (value === null ? '' : write(value))}
+          aria-invalid={isWrong && isAsked}
+          aria-describedby={`${field}-words`}
+          onChange={(event) => change(event.target.value)}
+          onFocus={(event) => event.target.select()}
+          onBlur={tidy}
+          onKeyDown={onKeyDown}
+        />
+        <RoundButton label={steps[1]} kind="quiet" tabIndex={-1} {...more}>
+          <Plus className="size-5" />
+        </RoundButton>
+      </div>
+      <p id={`${field}-words`} className="text-base text-warm" aria-live="polite">
+        {isWrong && isAsked && problem}
+      </p>
+    </div>
+  )
+}

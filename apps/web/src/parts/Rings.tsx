@@ -44,17 +44,25 @@ export interface Ring {
 const RADII = [70, 52, 34]
 const WIDTH = 13
 
-/** Up to three rings inside each other. The words next to them say the same, so they are hidden from screen readers. */
-export function Rings({ rings }: { rings: readonly Ring[] }) {
+/**
+ * Up to three rings inside each other, from the outside in. A place can stay free, so every ring keeps its own.
+ * The words next to them say the same, so they are hidden from screen readers.
+ */
+export function Rings({ rings }: { rings: readonly (Ring | null)[] }) {
   const draw = useDraw<SVGSVGElement>()
   return (
     <svg {...draw} viewBox="0 0 160 160" className="size-[10.25rem] flex-none overflow-visible" aria-hidden="true">
-      {rings.slice(0, RADII.length).map(({ key, value, color }, i) => (
-        <g key={key}>
-          <circle cx="80" cy="80" r={RADII[i]} fill="none" stroke="rgb(255 255 255 / 0.14)" strokeWidth={WIDTH} />
-          <Arc middle={80} radius={RADII[i]!} width={WIDTH} value={value} color={color} />
-        </g>
-      ))}
+      {RADII.map((radius, i) => {
+        const ring = rings[i]
+        return (
+          ring && (
+            <g key={ring.key}>
+              <circle cx="80" cy="80" r={radius} fill="none" stroke="rgb(255 255 255 / 0.14)" strokeWidth={WIDTH} />
+              <Arc middle={80} radius={radius} width={WIDTH} value={ring.value} color={ring.color} />
+            </g>
+          )
+        )
+      })}
     </svg>
   )
 }

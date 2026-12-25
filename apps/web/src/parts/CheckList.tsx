@@ -1,12 +1,30 @@
 import { ChevronRight } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
-import { useId, useMemo, useState } from 'react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
+import { useId, useMemo, useState, type ComponentProps } from 'react'
 import { useLessMotion } from '../look/look.ts'
 import { FADE, SPRING } from '../look/timing.ts'
 import { CheckLine, useLinger, type CheckLineProps } from './CheckLine.tsx'
 
 export interface Checkable extends Omit<CheckLineProps, 'onToggle' | 'onOpen'> {
   id: string
+}
+
+/** A line of a list. When one leaves, it sinks a little and fades, and the others slide into its place. */
+export function SlidingLine(props: ComponentProps<typeof motion.li>) {
+  const less = useLessMotion()
+  // A line that is on its way out can't be clicked any more, and it doesn't cover what comes.
+  const isThere = useIsPresent()
+  return (
+    <motion.li
+      layout={less ? false : 'position'}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: FADE }}
+      exit={{ opacity: 0, y: less ? 0 : 14, transition: FADE }}
+      transition={{ layout: SPRING.snap }}
+      inert={!isThere}
+      {...props}
+    />
+  )
 }
 
 interface CheckListProps {
@@ -27,17 +45,9 @@ export function CheckList({ lines, onToggle, onOpen, empty }: CheckListProps) {
   const done = lines.filter((line) => line.done && !waiting.has(line.id))
 
   const row = ({ id, ...line }: Checkable) => (
-    <motion.li
-      key={id}
-      layout={less ? false : 'position'}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1, transition: FADE }}
-      exit={{ opacity: 0, y: less ? 0 : 14, transition: FADE }}
-      transition={{ layout: SPRING.snap }}
-      className="border-b border-line last:border-b-0"
-    >
+    <SlidingLine key={id} className="border-b border-line last:border-b-0">
       <CheckLine {...line} onToggle={(next) => onToggle(id, next)} onOpen={onOpen && (() => onOpen(id))} />
-    </motion.li>
+    </SlidingLine>
   )
 
   return (
@@ -52,12 +62,12 @@ export function CheckList({ lines, onToggle, onOpen, empty }: CheckListProps) {
         <motion.div layout={less ? false : 'position'} transition={{ layout: SPRING.snap }} className="relative">
           <button
             type="button"
-            className="flex cursor-pointer items-center gap-2 py-2 text-lg text-soft"
+            className="fold"
             aria-expanded={open}
             aria-controls={doneList}
             onClick={() => setOpen(!open)}
           >
-            <ChevronRight className={`size-5 transition-[rotate] duration-180 ${open ? 'rotate-90' : ''}`} />
+            <ChevronRight className="size-5" />
             Done ({done.length})
           </button>
           <ul id={doneList} hidden={!open} className="relative">

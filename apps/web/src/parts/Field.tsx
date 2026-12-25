@@ -8,6 +8,12 @@ interface FieldProps extends ComponentProps<'input'> {
   problem?: string | null
 }
 
+export const Caption = ({ children, ...rest }: ComponentProps<'span'>) => (
+  <span className="mb-1.5 block text-lg text-soft" {...rest}>
+    {children}
+  </span>
+)
+
 export function Field({ label, help, problem, className = '', id, ...rest }: FieldProps) {
   const own = useId()
   const field = id ?? own
@@ -23,6 +29,23 @@ export function Field({ label, help, problem, className = '', id, ...rest }: Fie
           {words}
         </p>
       )}
+    </div>
+  )
+}
+
+interface LongFieldProps extends ComponentProps<'textarea'> {
+  label: string
+}
+
+/** For more than one line. It grows with its text. */
+export function LongField({ label, className = '', ...rest }: LongFieldProps) {
+  const field = useId()
+  return (
+    <div className={className}>
+      <label htmlFor={field} className="mb-1.5 block text-lg text-soft">
+        {label}
+      </label>
+      <textarea id={field} rows={3} className="field" {...rest} />
     </div>
   )
 }
