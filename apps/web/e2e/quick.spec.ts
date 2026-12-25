@@ -260,6 +260,7 @@ test('what came back and is then removed fades away where it lies', async ({ pag
 
 test('the arrow keys do it too, and the keys go on with the next card', async ({ page }) => {
   await openStill(page)
+  await expect(quick(page)).toContainText('right is done, left is later')
   await top(page).focus()
   await page.keyboard.press('ArrowRight')
   await expect(message(page)).toContainText('Buy milk done')
@@ -272,6 +273,7 @@ test('the arrow keys do it too, and the keys go on with the next card', async ({
   await page.keyboard.press('ArrowRight')
   await expect(message(page)).toContainText('Call the dentist done')
   await expect(quick(page)).toContainText('All clear')
+  await expect(quick(page)).not.toContainText('right is done')
   await expect(plus(page)).toBeFocused()
   await expect(done(page)).toHaveAttribute('aria-disabled', 'true')
   await expect(later(page)).toHaveAttribute('aria-disabled', 'true')

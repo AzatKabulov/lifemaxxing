@@ -148,7 +148,7 @@ export function QuickTasks({ world }: { world: World }) {
               {top && <small>{tasks.length}</small>}
             </div>
             {text === null ? (
-              <p id={hint}>right is done, left is later</p>
+              <p id={hint}>{top && 'right is done, left is later'}</p>
             ) : (
               <input
                 ref={field}
