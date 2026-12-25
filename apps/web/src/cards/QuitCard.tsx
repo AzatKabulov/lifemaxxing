@@ -47,7 +47,7 @@ export function QuitCard({ world, day, today }: CardProps) {
       className="list-card quit-card"
       aside={
         <>
-          {seen && <Chip tone="warm">Best run {seen.best}</Chip>}
+          {seen && seen.best > 0 && <Chip tone="warm">Best run {seen.best}</Chip>}
           <RoundButton label="Something new to quit" className="card-button" onClick={() => setOpen({ place: 'quit' })}>
             <Plus className="size-4.5" />
           </RoundButton>
