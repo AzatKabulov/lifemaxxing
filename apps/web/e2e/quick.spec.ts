@@ -177,3 +177,26 @@ test('a quick flick is enough, and the card flies on with that speed', async ({ 
   const flight = seen.slice(0, seen.indexOf(farthest))
   expect(flight.toSorted((a, b) => a - b)).toEqual(flight)
 })
+
+test('a swipe counts also when a busy browser draws nothing in the meantime', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window)
+    const late: FrameRequestCallback[] = []
+    let isBusy = false
+    window.requestAnimationFrame = (run) => (isBusy ? late.push(run) : real(run))
+    Object.assign(window, {
+      setBusy(next: boolean) {
+        isBusy = next
+        for (const run of next ? [] : late.splice(0)) real(run)
+      },
+    })
+  })
+  const setBusy = (next: boolean) => page.evaluate((busy) => (window as unknown as { setBusy: (busy: boolean) => void }).setBusy(busy), next)
+  await openStill(page)
+  const [x, y] = await spot(top(page))
+  await setBusy(true)
+  await clickFast(page, [{ from: [x, y], to: [x + 180, y] }], 40)
+  await setBusy(false)
+  await expect(message(page)).toContainText('Buy milk done')
+  await expect(cards(page)).toHaveText(REST)
+})
