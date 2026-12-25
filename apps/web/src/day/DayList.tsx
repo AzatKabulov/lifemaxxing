@@ -140,7 +140,11 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
         {lines.length === 0 ? (
           <div className="day-empty">
             <p>{isOver ? 'Nothing was planned.' : 'Nothing planned yet.'}</p>
-            {!isOver && <Button onClick={onPlan}>Plan my day</Button>}
+            {!isOver && (
+              <Button kind="strong" onClick={onPlan}>
+                Plan my day
+              </Button>
+            )}
           </div>
         ) : (
           <div className="day-list">

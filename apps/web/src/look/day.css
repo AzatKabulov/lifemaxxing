@@ -296,6 +296,8 @@
   display: flex;
   align-items: center;
   gap: 1.875rem;
+  /* It is as high as the list beside it, but not on a day with very many lines. */
+  max-height: 24rem;
 }
 .legend {
   flex: 1;
@@ -320,4 +322,16 @@
   font-size: 1rem;
   line-height: 1.3rem;
   color: rgb(255 255 255 / 0.8);
+}
+@media (width < 700px) {
+  .rings-card {
+    gap: 1rem;
+  }
+  .rings-card > svg {
+    width: 7rem;
+    height: 7rem;
+  }
+  .legend li {
+    gap: 0.6rem;
+  }
 }
