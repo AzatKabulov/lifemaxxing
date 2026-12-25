@@ -5,6 +5,8 @@ declare global {
   interface ImportMetaEnv {
     readonly VITE_SUPABASE_URL?: string
     readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string
+    /** The commit this copy of the site was built from. */
+    readonly VITE_VERSION: string
   }
 }
 

@@ -1,7 +1,7 @@
 import { setLook, useLook } from '../look/look.ts'
-import { Button } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 import { Switch } from '../parts/Switch.tsx'
+import { SignOut } from '../planner/SignOut.tsx'
 import { auth } from '../session.ts'
 import { ColorPicker } from '../shell/ColorPicker.tsx'
 import { PageHead } from '../shell/PageHead.tsx'
@@ -30,9 +30,7 @@ export function MePage() {
         </Card>
         {auth && (
           <Card title="Your account">
-            <Button className="mt-4" onClick={() => void auth?.signOut()}>
-              Sign out
-            </Button>
+            <SignOut auth={auth} />
           </Card>
         )}
       </div>

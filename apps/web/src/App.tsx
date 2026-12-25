@@ -6,8 +6,9 @@ import { useLessMotion } from './look/look.ts'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { NotConnectedPage } from './pages/NotConnectedPage.tsx'
 import { Background } from './parts/Background.tsx'
+import { Planner } from './planner/Planner.tsx'
 import { router } from './router.tsx'
-import { auth, useSession } from './session.ts'
+import { useSession } from './session.ts'
 
 export function App() {
   const less = useLessMotion()
@@ -15,17 +16,20 @@ export function App() {
     <MotionConfig reducedMotion={less ? 'always' : 'never'}>
       <LucideProvider strokeWidth={1.8}>
         <Background />
-        {config.mode === 'demo' && <RouterProvider router={router} />}
-        {config.mode === 'not-connected' && <NotConnectedPage />}
-        {config.mode === 'live' && auth && <Gate auth={auth} />}
+        {config.mode === 'not-connected' ? <NotConnectedPage /> : <Gate />}
       </LucideProvider>
     </MotionConfig>
   )
 }
 
-function Gate({ auth: door }: { auth: NonNullable<typeof auth> }) {
+function Gate() {
   const session = useSession()
   // Checking takes a moment. The glass background is already there, so nothing flashes.
   if (session.state === 'checking') return null
-  return session.state === 'signed-out' ? <LoginPage auth={door} /> : <RouterProvider router={router} />
+  if (session.state === 'signed-out') return <LoginPage auth={session.auth} />
+  return (
+    <Planner key={session.userId} userId={session.userId} server={session.server}>
+      <RouterProvider router={router} />
+    </Planner>
+  )
 }

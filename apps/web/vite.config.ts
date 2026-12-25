@@ -8,9 +8,11 @@ const PRETEND_LOGIN = {
   'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify('a-made-up-public-value'),
 }
 
+const VERSION = { 'import.meta.env.VITE_VERSION': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local') }
+
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
-  define: mode === 'login' ? PRETEND_LOGIN : {},
+  define: { ...VERSION, ...(mode === 'login' && PRETEND_LOGIN) },
   server: { port: 5173, strictPort: true },
   build: { target: 'baseline-widely-available', sourcemap: false },
 }))

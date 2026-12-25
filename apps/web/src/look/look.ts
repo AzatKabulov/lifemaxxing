@@ -1,4 +1,4 @@
-import { isColor, type ColorKey } from '@lifemaxxing/core'
+import { isColor, same, type ColorKey } from '@lifemaxxing/core'
 import { useSyncExternalStore } from 'react'
 
 export interface Look {
@@ -42,15 +42,17 @@ export const getLook = (): Look => look
 export const lessMotion = (): boolean => look.lessMotion || systemLess.matches
 
 export function setLook(change: Partial<Look>): void {
-  look = { ...look, ...change }
+  const next = { ...look, ...change }
+  if (same(next, look)) return
+  look = next
   localStorage.setItem(PLACE, JSON.stringify(look))
   show()
   for (const tell of listeners) tell()
 }
 
-function subscribe(tell: () => void) {
+export function watchLook(tell: () => void): () => void {
   listeners.add(tell)
-  return () => listeners.delete(tell)
+  return () => void listeners.delete(tell)
 }
 
 systemLess.addEventListener('change', () => {
@@ -59,5 +61,5 @@ systemLess.addEventListener('change', () => {
 })
 show()
 
-export const useLook = (): Look => useSyncExternalStore(subscribe, getLook)
-export const useLessMotion = (): boolean => useSyncExternalStore(subscribe, lessMotion)
+export const useLook = (): Look => useSyncExternalStore(watchLook, getLook)
+export const useLessMotion = (): boolean => useSyncExternalStore(watchLook, lessMotion)

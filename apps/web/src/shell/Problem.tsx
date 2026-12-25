@@ -1,22 +1,18 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, type ReactNode } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 
-interface ProblemProps {
-  children: ReactNode
-  onProblem?: (error: unknown, info: ErrorInfo) => void
-}
-
 /** When a page breaks, the rest keeps working, and there is a way forward. */
-export class Problem extends Component<ProblemProps, { broken: boolean }> {
+export class Problem extends Component<{ children: ReactNode }, { broken: boolean }> {
   override state = { broken: false }
 
   static getDerivedStateFromError() {
     return { broken: true }
   }
 
-  override componentDidCatch(error: unknown, info: ErrorInfo) {
-    this.props.onProblem?.(error, info)
+  override componentDidCatch(error: unknown) {
+    // From here on it is like every other mistake on the page, see planner/open.ts.
+    window.reportError(error)
   }
 
   override render() {

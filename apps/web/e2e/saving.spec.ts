@@ -1,0 +1,149 @@
+import type { Profile, Rows } from '@lifemaxxing/core'
+import { expect, test, type Page } from '@playwright/test'
+import { still } from './still.ts'
+import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
+
+const color = (page: Page, name: string) => page.getByRole('radio', { name })
+const shows = (page: Page, key: string) => expect(page.locator('html')).toHaveAttribute('data-color', key)
+const profile = async (page: Page) => (await onTwin(page, 'profiles'))[0] as Profile
+const mistakes = async (page: Page) => (await onTwin(page, 'client_errors')) as Rows['client_errors'][]
+
+test('color, sounds and less motion belong to the owner, not to the laptop', async ({ page }) => {
+  await page.goto('/me')
+  await color(page, 'Midnight blue').click()
+  await page.getByRole('switch', { name: 'Sounds' }).click()
+  await page.getByRole('switch', { name: 'Less motion' }).click()
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'midnight', sound: false, less_motion: true })
+
+  await forgetCopy(page)
+  await page.reload()
+  await shows(page, 'midnight')
+  await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Less motion' })).toBeChecked()
+})
+
+test('a second tab follows at once', async ({ page, context }) => {
+  await page.goto('/me')
+  const other = await context.newPage()
+  await other.goto('/me')
+  await shows(other, 'phthalo')
+  await color(page, 'Gold').click()
+  await shows(other, 'gold')
+  await other.getByRole('switch', { name: 'Sounds' }).click()
+  await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked()
+  await shows(page, 'gold')
+})
+
+test('without a connection it says so after a while, and saves by itself later', async ({ page, context }) => {
+  // The narrowest laptop: when the words come, there is still room for them, and nothing moves.
+  await page.setViewportSize({ width: 1280, height: 750 })
+  await page.goto('/')
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'phthalo' })
+  const late = page.getByText('Not saved yet')
+  await page.clock.install()
+  await context.setOffline(true)
+  await color(page, 'Violet').click()
+  await shows(page, 'violet')
+  await expect(late).toHaveCount(0)
+  const card = page.getByRole('main').getByRole('region')
+  const places = async () => [await card.boundingBox(), await color(page, 'Violet').boundingBox()]
+  await still(page)
+  const before = await places()
+  await page.clock.runFor(10_000)
+  await expect(late).toBeVisible()
+  expect(await places()).toEqual(before)
+  expect(await profile(page)).toMatchObject({ color: 'phthalo' })
+
+  await context.setOffline(false)
+  await expect(late).toHaveCount(0)
+  expect(await profile(page)).toMatchObject({ color: 'violet' })
+})
+
+test('what was done without a connection survives a reload', async ({ page }) => {
+  await page.goto('/me')
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'phthalo' })
+  await unplug(page)
+  await color(page, 'Dark red').click()
+  await page.getByRole('switch', { name: 'Sounds' }).click()
+  await page.reload()
+  await shows(page, 'red')
+  await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked()
+  expect(await profile(page)).toMatchObject({ color: 'phthalo', sound: true })
+  await plugIn(page)
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'red', sound: false })
+})
+
+test('the very first start without a server says so, and goes on when it is there', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/me')
+  await unplug(page)
+  await page.evaluate(() => localStorage.removeItem('twin'))
+  await forgetCopy(page)
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Good')
+  const again = page.getByRole('button', { name: 'Try again' })
+  await expect(page.getByLabel('Loading')).toBeVisible()
+  await expect(again).toHaveCount(0)
+  await page.clock.runFor(6000)
+  await again.click()
+  await expect(page.getByLabel('Loading')).toBeVisible()
+  await page.clock.runFor(6000)
+  await expect(page.getByText('Check your internet')).toBeVisible()
+
+  // A color can be picked before anything was loaded. It counts, whatever the server says later.
+  await color(page, 'Burnt orange').click()
+  await page.evaluate(() => localStorage.removeItem('twin-off'))
+  await again.click()
+  await expect(page.getByRole('heading', { name: "You're in" })).toBeVisible()
+  await shows(page, 'orange')
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'orange' })
+})
+
+test('a color that was picked while everything was still loading wins over the old one', async ({ page }) => {
+  await page.goto('/me')
+  await color(page, 'Gold').click()
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'gold' })
+  await unplug(page)
+  await forgetCopy(page)
+  await page.reload()
+  await shows(page, 'phthalo')
+  await page.getByRole('switch', { name: 'Sounds' }).click()
+  await plugIn(page)
+  await shows(page, 'gold')
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'gold', sound: false })
+  await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked()
+})
+
+test('a change that the server refuses is taken back, with one simple sentence', async ({ page }) => {
+  await page.goto('/me')
+  await expect.poll(() => profile(page)).toMatchObject({ color: 'phthalo' })
+  await page.evaluate(() => {
+    const twin = JSON.parse(localStorage.getItem('twin')!)
+    localStorage.setItem('twin', JSON.stringify({ ...twin, rows: { ...twin.rows, profiles: [] } }))
+  })
+  await color(page, 'Gold').click()
+  await expect(page.getByRole('status')).toContainText("couldn't be saved")
+  await shows(page, 'phthalo')
+  await expect.poll(() => mistakes(page)).toMatchObject([
+    { message: 'Refused: profiles: this row is not there', stack: expect.stringContaining('"after":{"color":"gold"}'), place: '/me' },
+  ])
+})
+
+test('mistakes of the page are written down, but never the same one twice', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- it runs in the page and can't come from outside
+    const crash = () => {
+      throw new Error('A made-up mistake')
+    }
+    for (let i = 0; i < 3; i += 1) setTimeout(crash)
+    void Promise.reject(new TypeError('Another one'))
+  })
+  await expect.poll(async () => (await mistakes(page)).map(({ message }) => message).toSorted()).toEqual([
+    'Error: A made-up mistake',
+    'TypeError: Another one',
+  ])
+  const [mistake] = await mistakes(page)
+  expect(mistake).toMatchObject({ place: '/', version: expect.stringMatching(/\w/) })
+})

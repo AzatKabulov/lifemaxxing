@@ -27,3 +27,10 @@ if (total > LIMIT) {
   console.error('The first page is too big.')
   process.exit(1)
 }
+
+// The made-up server and the made-up day are only for the tests and for trying things out.
+const demo = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js') && readFileSync(join(dist, 'assets', f), 'utf8').includes('twin-off'))
+if (demo.length > 0) {
+  console.error(`The demo got into the real site: ${demo.join(', ')}`)
+  process.exit(1)
+}

@@ -45,6 +45,17 @@
   opacity: 1;
 }
 
+/* Glass that waits for what belongs into it. */
+.quiet {
+  min-height: 14rem;
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.6;
+  }
+}
+
 /* Buttons ---------------------------------------------------------------- */
 .button {
   display: inline-flex;
@@ -125,6 +136,16 @@
   font-weight: 400;
   line-height: 1.4rem;
   white-space: nowrap;
+}
+.not-saved {
+  cursor: pointer;
+  padding-block: 0.15rem;
+  animation: appear 240ms var(--ease);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 .chip[data-tone='warm'] {
   color: var(--w);

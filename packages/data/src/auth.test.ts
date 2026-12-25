@@ -46,39 +46,39 @@ describe('coming back from the email', () => {
   })
 })
 
-describe('who is signed in', () => {
-  const OWNER = '00000000-0000-4000-8000-000000000001'
-  const HOUR = 3600
+const OWNER = '00000000-0000-4000-8000-000000000001'
+const HOUR = 3600
 
+/** A login that ends in this many seconds, the way the library keeps it. */
+const login = (seconds: number) =>
+  JSON.stringify({
+    access_token: 'made-up',
+    refresh_token: 'made-up-too',
+    token_type: 'bearer',
+    expires_in: HOUR,
+    expires_at: Math.floor(Date.now() / 1000) + seconds,
+    user: { id: OWNER, aud: 'authenticated', email: 'owner@example.com', app_metadata: {}, user_metadata: {}, created_at: '' },
+  })
+
+const offline = () => Promise.reject(new TypeError('Failed to fetch'))
+const refuses = () => Promise.resolve(Response.json({ code: 400, error_code: 'refresh_token_not_found', msg: 'Not found' }, { status: 400 }))
+
+function opened(kept: string | null, fetch: typeof globalThis.fetch) {
+  const names = new Map(kept === null ? [] : [[LOGIN, kept]])
+  const storage = {
+    getItem: (name: string) => names.get(name) ?? null,
+    setItem: (name: string, text: string) => void names.set(name, text),
+    removeItem: (name: string) => void names.delete(name),
+  }
+  const auth = supabaseAuth(connect('http://made-up.test', 'a-made-up-public-value', { storage, fetch }), storage)
+  const told: (string | null)[] = []
+  const stop = auth.watch((userId) => told.push(userId))
+  return { auth, told, stop, names }
+}
+
+describe('who is signed in', () => {
   beforeEach(() => void vi.useFakeTimers())
   afterEach(() => void vi.useRealTimers())
-
-  /** A login that ends in this many seconds, the way the library keeps it. */
-  const login = (seconds: number) =>
-    JSON.stringify({
-      access_token: 'made-up',
-      refresh_token: 'made-up-too',
-      token_type: 'bearer',
-      expires_in: HOUR,
-      expires_at: Math.floor(Date.now() / 1000) + seconds,
-      user: { id: OWNER, aud: 'authenticated', email: 'owner@example.com', app_metadata: {}, user_metadata: {}, created_at: '' },
-    })
-
-  const offline = () => Promise.reject(new TypeError('Failed to fetch'))
-  const refuses = () => Promise.resolve(Response.json({ code: 400, error_code: 'refresh_token_not_found', msg: 'Not found' }, { status: 400 }))
-
-  function opened(kept: string | null, fetch: typeof globalThis.fetch) {
-    const names = new Map(kept === null ? [] : [[LOGIN, kept]])
-    const storage = {
-      getItem: (name: string) => names.get(name) ?? null,
-      setItem: (name: string, text: string) => void names.set(name, text),
-      removeItem: (name: string) => void names.delete(name),
-    }
-    const auth = supabaseAuth(connect('http://made-up.test', 'a-made-up-public-value', { storage, fetch }), storage)
-    const told: (string | null)[] = []
-    const stop = auth.watch((userId) => told.push(userId))
-    return { auth, told, stop, names }
-  }
 
   test('is known at once, before anything was asked', () => {
     expect(opened(login(HOUR), offline).told).toEqual([OWNER])
