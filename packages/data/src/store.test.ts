@@ -79,6 +79,30 @@ describe('a visit', () => {
     expect(store.read().rows).toBe(rows)
   })
 
+  test('looking for news that are not there changes nothing at all', async () => {
+    const load = vi.fn<Server['load']>(laptop.twin.load)
+    const store = await opened({ server: { ...laptop.twin, load } })
+    store.act(add('Gym'))
+    await settled(store)
+    for (const calls of [2, 3]) {
+      laptop.time += 30_000
+      store.wake()
+      await until(() => load.mock.calls.length === calls)
+      await moment()
+    }
+    const before = store.read()
+    const tell = vi.fn<() => void>()
+    store.subscribe(tell)
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+    laptop.time += 30_000
+    store.wake()
+    await until(() => load.mock.calls.length === 4)
+    await moment()
+    expect(store.read()).toBe(before)
+    expect(tell).not.toHaveBeenCalled()
+    expect(put).not.toHaveBeenCalled()
+  })
+
   test('the next one shows the copy at once, also without a connection', async () => {
     const before = await opened()
     before.act(add('Gym'))
@@ -88,6 +112,10 @@ describe('a visit', () => {
     const store = await ready(laptop.open())
     expect(titles(store)).toEqual(['Gym'])
     expect(store.read().waiting).toBe(0)
+    await until(() => store.read().failed > 1)
+    laptop.online = true
+    store.wake()
+    await until(() => store.read().failed === 0)
   })
 
   test('says how often the server could not be reached, and stops saying so', async () => {
@@ -96,6 +124,7 @@ describe('a visit', () => {
     store.act(add('Gym'))
     await until(() => store.read().failed > 3)
     expect(store.read().waiting).toBe(1)
+    expect(new Set(laptop.troubles.map(String))).toEqual(new Set(['TypeError: Failed to fetch']))
     laptop.online = true
     await settled(store)
     expect(await serverTitles()).toEqual(['Gym'])
@@ -108,6 +137,42 @@ describe('a visit', () => {
     expect(begin).toHaveBeenCalledTimes(1)
     expect(store.undo()).toBeNull()
     expect((await onServer(laptop)).areas.size).toBe(8)
+  })
+
+  test('goes on when the start values have a mistake, and says so', async () => {
+    const begin = vi.fn<() => Change[]>().mockImplementation(() => {
+      throw new Error('A mistake in the start values')
+    })
+    laptop.close(await opened())
+    const store = await ready(laptop.open({ begin }))
+    store.act(add('Gym'))
+    await settled(store)
+    expect(await serverTitles()).toEqual(['Gym'])
+    expect(laptop.troubles.map(String)).toEqual(['Error: A mistake in the start values'])
+  })
+
+  test('that ends while the page still opens does nothing any more', async () => {
+    const close = vi.spyOn(IDBDatabase.prototype, 'close')
+    const load = vi.fn<Server['load']>(laptop.twin.load)
+    laptop.close(laptop.open({ server: { ...laptop.twin, load } }))
+    await until(() => close.mock.calls.length > 0)
+    await moment()
+    expect(load).not.toHaveBeenCalled()
+    expect(laptop.troubles).toEqual([])
+  })
+
+  test('that is over takes nothing and says nothing', async () => {
+    const store = await opened()
+    const tell = vi.fn<() => void>()
+    store.subscribe(tell)
+    store.act(add('Gym'))
+    expect(tell).toHaveBeenCalledTimes(1)
+    laptop.close(store)
+    expect(store.act(add('Too late'))).toBeNull()
+    await moment()
+    expect(tell).toHaveBeenCalledTimes(1)
+    expect(laptop.troubles).toEqual([])
+    expect(titles(await opened())).toEqual(['Gym'])
   })
 })
 
@@ -144,6 +209,31 @@ describe('without a connection', () => {
 })
 
 describe('sending', () => {
+  test('many clicks lead to one try after the other, not to many at the same time', async () => {
+    const save = vi.fn<Server['save']>(async () => {
+      await moment(10)
+      throw new TypeError('Failed to fetch')
+    })
+    laptop.close(await opened())
+    const store = await ready(laptop.open({ server: withSave(save), pause: () => 60_000 }))
+    for (let i = 0; i < 20; i++) store.act(add(`Task ${i}`))
+    await until(() => store.read().failed === 1)
+    await moment(30)
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  test('the breaks start short again as soon as something arrived', async () => {
+    let calls = 0
+    const pause = vi.fn<(failed: number) => number>(() => 1)
+    const store = await opened({
+      pause,
+      server: withSave((changes) => (calls++ % 2 === 0 ? Promise.reject(new TypeError('Failed to fetch')) : laptop.twin.save(changes))),
+    })
+    for (let i = 0; i < 5; i++) store.act(add(`Task ${i}`))
+    await settled(store)
+    expect(new Set(pause.mock.calls.map(([failed]) => failed))).toEqual(new Set([1]))
+  })
+
   test('goes one step after the other, and nothing overtakes a step that failed', async () => {
     let broken = 0
     const sent: string[] = []
@@ -214,6 +304,9 @@ describe('sending', () => {
     store.quietly((world) => noteError(world, { message: 'Oops', stack: '', place: '/', version: '1' }))
     await settled(store)
     expect((await onServer(laptop)).client_errors.size).toBe(1)
+    laptop.time += 30_000
+    store.wake()
+    await moment()
     expect(store.read().rows!.client_errors.size).toBe(0)
   })
 })
@@ -243,6 +336,14 @@ describe('undo', () => {
     expect(store.undo()).toBe('Read, today')
   })
 
+  test('goes back a hundred steps', async () => {
+    const store = await opened()
+    for (let i = 0; i < 101; i++) store.act(add(`Task ${i}`), `Task ${i}`)
+    const undone = Array.from({ length: 101 }, () => store.undo())
+    expect(undone.slice(-2)).toEqual(['Task 1', null])
+    expect(titles(store)).toEqual(['Task 0'])
+  })
+
   test('skips a step that has nothing left to take back', async () => {
     const store = await opened()
     store.act(add('Gym'), 'Gym, today')
@@ -264,6 +365,67 @@ describe('two tabs', () => {
     await settled(one)
     await settled(two)
     expect(plain(one.read().rows)).toEqual(plain(await onServer(laptop)))
+  })
+
+  test('draw only what is different when the other one changed something', async () => {
+    const [one, two] = [await opened(), await opened()]
+    one.act(add('Gym'))
+    await until(() => titles(two).join() === 'Gym')
+    await settled(one)
+    await moment()
+    const before = two.read().rows!
+    const gym = find(two, 'Gym')
+    one.act(add('Read'))
+    await until(() => titles(two).join() === 'Gym,Read')
+    expect(find(two, 'Gym')).toBe(gym)
+    expect(two.read().rows!.areas).toBe(before.areas)
+    expect(two.read().rows!.items).not.toBe(before.items)
+  })
+
+  test('both take back a step that is refused', async () => {
+    const [one, two] = [await opened(), await opened()]
+    laptop.online = false
+    one.act((world) => {
+      const changes = addItem(world, { title: 'Too long' })
+      ;(changes[0] as unknown as { row: Item }).row.length_min = 5000
+      return changes
+    })
+    await until(() => titles(two).join() === 'Too long')
+    laptop.online = true
+    one.wake()
+    await until(() => titles(one).length === 0)
+    await until(() => titles(two).length === 0)
+    expect(two.read().rows!.areas.size).toBe(8)
+  })
+
+  test('a click is never gone for a moment while something comes from the other one', async () => {
+    const [one, two] = [await opened(), await opened()]
+    const mine: string[] = []
+    let gone = 0
+    two.subscribe(() => {
+      const there = new Set(titles(two))
+      if (mine.some((title) => !there.has(title))) gone += 1
+    })
+    for (let i = 0; i < 24; i++) {
+      one.act(add(`One ${i}`))
+      await moment(i % 8)
+      mine.push(`Two ${i}`)
+      two.act(add(`Two ${i}`))
+    }
+    await until(() => titles(two).length === 48)
+    expect(gone).toBe(0)
+  })
+
+  test('one that slept and missed the news reads them when it is looked at', async () => {
+    const [one, two] = [await opened(), await opened()]
+    vi.spyOn(BroadcastChannel.prototype, 'postMessage').mockImplementation(() => undefined)
+    laptop.online = false
+    one.act(add('Gym'))
+    await moment()
+    expect(titles(two)).toEqual([])
+    laptop.time += 30_000
+    two.wake()
+    await until(() => titles(two).join() === 'Gym')
   })
 
   test('never send at the same time', async () => {
@@ -310,6 +472,17 @@ describe('two tabs', () => {
     await settled(two)
     expect(plain(one.read().rows)).toEqual(plain(await onServer(laptop)))
     expect(plain(two.read().rows)).toEqual(plain(await onServer(laptop)))
+  })
+
+  test('that are opened together on a new laptop load everything only once', async () => {
+    await laptop.twin.save(firstStart(worldOf(NO_ROWS), LAPTOP))
+    const load = vi.fn<Server['load']>(laptop.twin.load)
+    const server = { ...laptop.twin, load }
+    const [one, two] = [laptop.open({ server }), laptop.open({ server })]
+    await settled(one)
+    await settled(two)
+    await until(() => load.mock.calls.length === 2)
+    expect(load.mock.calls.map(([since]) => since.areas !== undefined)).toEqual([false, true])
   })
 
   test('many clicks in one are read by the other in a few goes', async () => {
@@ -371,8 +544,12 @@ describe('another laptop', () => {
   })
 
   test('only rows that changed are loaded again', async () => {
-    const load = vi.fn<Server['load']>(laptop.twin.load)
-    const store = await opened({ server: { ...laptop.twin, load } })
+    // In any order, because a server may give them as it likes.
+    const load = vi.fn<Server['load']>(async (since) => (await laptop.twin.load(since)).toReversed())
+    const server = { ...laptop.twin, load }
+    const store = await opened({ server })
+    store.act(add('Early'))
+    await settled(store)
     laptop.time += 3_600_000
     store.act(add('Gym'))
     await settled(store)
@@ -388,6 +565,11 @@ describe('another laptop', () => {
     await until(() => load.mock.calls.length === 3)
     expect(load.mock.calls[2]![0].items).toBe('2027-03-10T09:59:00.000Z')
     expect(load.mock.calls[2]![0].areas).toBe('2027-03-10T08:59:00.000Z')
+    // At the next visit too.
+    laptop.close(store)
+    laptop.open({ server })
+    await until(() => load.mock.calls.length === 4)
+    expect(load.mock.calls[3]).toEqual(load.mock.calls[2])
   })
 })
 
@@ -403,7 +585,7 @@ async function afterReload(): Promise<Store> {
 describe('the copy never has only a part of the rows', () => {
   test('also when the owner looks at the page before it is open', async () => {
     laptop.close(await opened())
-    await laptop.twin.save(firstStart({ ...worldOf(NO_ROWS), userId: laptop.userId }, LAPTOP))
+    await laptop.twin.save(firstStart(worldOf(NO_ROWS), LAPTOP))
     const store = laptop.open()
     store.wake()
     await settled(store)
@@ -421,6 +603,9 @@ describe('the copy never has only a part of the rows', () => {
     one.act(add('Gym'))
     await settled(one)
     await one.forget()
+    laptop.time += 3_600_000
+    two.wake()
+    await moment()
     laptop.time += 3_600_000
     await laptop.twin.save([{ op: 'set', table: 'items', id: find(two, 'Gym').id, before: {}, after: { title: 'Swim' } }])
     two.wake()
@@ -457,6 +642,13 @@ describe('when the copy in the browser is broken', () => {
 
   test('nothing is lost when it is suddenly full', async () => {
     const store = await opened()
+    store.act(add('Early'))
+    await settled(store)
+    laptop.time += 3_600_000
+    store.act(add('Late'))
+    store.wake()
+    await settled(store)
+    await moment()
     expect(store.read().kept).toBe(true)
     laptop.online = false
     store.act(add('One'))
@@ -467,10 +659,12 @@ describe('when the copy in the browser is broken', () => {
     store.act(add('Three'))
     await until(() => !store.read().kept)
     laptop.online = true
+    laptop.time += 30_000
     store.wake()
     await settled(store)
-    expect(titles(store)).toEqual(['One', 'Two', 'Three'])
-    expect((await serverTitles()).toSorted()).toEqual(['One', 'Three', 'Two'])
+    await moment()
+    expect(titles(store)).toEqual(['Early', 'Late', 'One', 'Two', 'Three'])
+    expect((await serverTitles()).toSorted()).toEqual(['Early', 'Late', 'One', 'Three', 'Two'])
     // The first step was on the disk already. If it stayed there, the next visit would send it again, over newer changes.
     vi.restoreAllMocks()
     laptop.closeAll()
@@ -489,6 +683,21 @@ test('signing out leaves nothing on the laptop', async () => {
   const next = laptop.open()
   await until(() => next.read().failed > 1)
   expect(next.read().rows).toBeNull()
+})
+
+test('signing out also empties a copy that was too full', async () => {
+  const store = await opened()
+  store.act(add('Gym'))
+  await settled(store)
+  vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(() => {
+    throw new DOMException('The disk is full', 'QuotaExceededError')
+  })
+  store.act(add('Read'))
+  await until(() => !store.read().kept)
+  await store.forget()
+  const db = await openDB(`lifemaxxing-${laptop.userId}`)
+  expect(await db.getAll('rows')).toEqual([])
+  db.close()
 })
 
 test('the breaks between two tries get longer, up to half a minute', () => {

@@ -14,22 +14,13 @@ import { afterEach, expect, test } from 'vitest'
 import type { Step } from './disk.ts'
 import type { Server } from './server.ts'
 import type { Store } from './store.ts'
-import { add, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, until, type Laptop } from './testing.ts'
+import { add, dice, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, until, type Laptop } from './testing.ts'
 
 // Two tabs, clicks, reloads, a connection that comes and goes and answers that get lost, all mixed by chance.
 // In the end, everything has to be there exactly once, in every tab and on the server.
 
 let laptop: Laptop
 afterEach(() => laptop.closeAll())
-
-/** Small random numbers that are the same every time for the same start. */
-const dice = (start: number) => {
-  let seed = start
-  return (sides: number) => {
-    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
-    return Math.floor((seed / 2_147_483_648) * sides)
-  }
-}
 
 /** The same things in the same order, so they can be compared as text. */
 const sorted = (value: unknown): unknown =>
@@ -63,7 +54,7 @@ function something(roll: (sides: number) => number, store: Store, name: string):
 test.each(Array.from({ length: 8 }, (_, i) => i + 1))('whatever happens, nothing gets lost or mixed up (%i)', async (start) => {
   laptop = makeLaptop()
   const { twin } = laptop
-  const roll = dice(start * 7919)
+  const roll = dice(start)
   const shaky: Server = {
     load: async (since) => {
       await moment(roll(3))

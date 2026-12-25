@@ -109,3 +109,12 @@ export const plain = (rows: Tables | null): Record<string, Record<string, Row>> 
       Object.fromEntries([...(rows?.[table].values() ?? [])].map((row): [string, Row] => [row.id, { ...row, updated_at: '' }])),
     ]),
   )
+
+/** Random whole numbers from 0 up to, but not including, `sides`. The same start gives the same numbers every time. */
+export function dice(start: number): (sides: number) => number {
+  let seed = start * 7919
+  return (sides) => {
+    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
+    return Math.floor((seed / 2_147_483_648) * sides)
+  }
+}

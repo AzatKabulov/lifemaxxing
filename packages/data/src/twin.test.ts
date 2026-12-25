@@ -37,9 +37,10 @@ describe('the twin of the server', () => {
 
   test('its time always moves on, even when the clock stands still', async () => {
     const { twin, world } = await started()
-    const times: string[] = []
-    for (let i = 0; i < 1200; i++) {
-      const [saved] = await twin.save(gym(world))
+    const [first] = await twin.save(gym(world))
+    const times = [first!.row.updated_at]
+    while (times.length < 1200) {
+      const [saved] = await twin.save([{ op: 'set', table: 'items', id: first!.row.id, before: {}, after: { sort: times.length } }])
       times.push(saved!.row.updated_at)
     }
     expect(times).toEqual(times.toSorted())

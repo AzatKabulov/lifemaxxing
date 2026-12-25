@@ -82,11 +82,21 @@ describe.each(KINDS)('what is kept %s', (_, open) => {
 
   test('a refused step is set aside, and never sent again', async () => {
     const disk = await open()
-    const [first, second] = [step('one'), step('two')]
-    await disk.add(first)
-    await disk.add(second)
-    await disk.aside(first, 'It has no title')
-    expect((await disk.read()).queue).toEqual([second])
+    const steps = [step('one'), step('two'), step('three')] as const
+    for (const each of steps) await disk.add(each)
+    await disk.aside(steps[1], 'It has no title')
+    expect((await disk.read()).queue).toEqual([steps[0], steps[2]])
+  })
+
+  test('rows of different tables can have the same id', async () => {
+    const disk = await open()
+    const { row } = found('one')
+    const twins: Found[] = [
+      { table: 'items', row },
+      { table: 'areas', row },
+    ]
+    await disk.loaded(twins, {}, 'all')
+    expect((await disk.read()).rows).toHaveLength(2)
   })
 
   test('signing out leaves nothing behind', async () => {
@@ -138,6 +148,20 @@ describe('the copy in the browser', () => {
     disk.close()
     const db = await openDB(`lifemaxxing-${USER}`)
     expect(await db.getAll('aside')).toEqual([{ step: first, why: 'It has no title', at: expect.any(String) }])
+    // Until the owner signs out.
+    await (await openDisk(USER)).clear()
+    expect(await db.getAll('aside')).toEqual([])
     db.close()
   })
+})
+
+test('a copy that is closed takes nothing any more', async () => {
+  const disk = await openDisk(USER)
+  disk.close()
+  await expect(disk.add(step('one'))).rejects.toMatchObject({ name: 'InvalidStateError' })
+})
+
+test('what is kept in memory can go on with what was in the browser', async () => {
+  const before = { rows: [found('one')], queue: [step('two')], marks: { items: 'now' } }
+  expect(await memoryDisk(before).read()).toEqual(before)
 })

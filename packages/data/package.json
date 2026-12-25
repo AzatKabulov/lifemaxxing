@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./twin": "./src/twin.ts" },
+  "exports": { ".": "./src/index.ts", "./testing": "./src/testing.ts", "./twin": "./src/twin.ts" },
   "scripts": { "types": "tsc -p tsconfig.json" },
   "dependencies": {
     "@lifemaxxing/core": "workspace:*",

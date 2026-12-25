@@ -100,6 +100,7 @@ const withFound = (rows: Tables, found: readonly Found[]) =>
 
 /** These rows, but what looks the same stays the same object, so nothing is drawn again without a reason. */
 function keepSame(before: Tables, after: Tables): Tables {
+  let isSame = true
   const tables = TABLES.map((table): [Table, ReadonlyMap<string, Row>] => {
     const old = before[table] as ReadonlyMap<string, Row>
     let changed = old.size !== after[table].size
@@ -109,9 +110,10 @@ function keepSame(before: Tables, after: Tables): Tables {
       changed = true
       return [id, row]
     })
+    isSame &&= !changed
     return [table, changed ? new Map(rows) : old]
   })
-  return Object.fromEntries(tables) as unknown as Tables
+  return isSame ? before : (Object.fromEntries(tables) as unknown as Tables)
 }
 
 function newest(marks: Marks, found: readonly Found[]): Marks {
@@ -167,16 +169,14 @@ export function openStore({
 
   const publish = (part: Partial<State>) => {
     const isNews = (Object.keys(part) as (keyof State)[]).some((name) => part[name] !== state[name])
-    if (isClosed || !isNews) return
+    if (!isNews) return
     state = { ...state, ...part }
     for (const tell of listeners) tell()
   }
 
-  /** Starts something that nobody waits for. Once the store is closed it may fail, because nobody needs it any more. */
+  /** Starts something that nobody waits for. */
   const inBackground = (job: Promise<unknown>) => {
-    job.catch((error: unknown) => {
-      if (!isClosed) onTrouble?.(error)
-    })
+    job.catch((error: unknown) => onTrouble?.(error))
   }
 
   // -------------------------------------------------------------------------
@@ -187,8 +187,7 @@ export function openStore({
   async function onDisk<T>(job: (from: Disk) => Promise<T>): Promise<T> {
     try {
       return await job(disk)
-    } catch (error) {
-      if (isClosed) throw error
+    } catch {
       const rows = TABLES.flatMap((table) => [...onServer[table].values()].map((row): Found => ({ table, row })))
       broken ??= disk
       disk = memoryDisk({ rows, queue: [...queue], marks })
@@ -210,10 +209,7 @@ export function openStore({
     if (!kept.marks && state.rows) return
     queue = kept.queue
     marks = kept.marks
-    if (!marks) {
-      publish({ waiting: queue.length })
-      return
-    }
+    if (!marks) return
     onServer = withFound(NO_ROWS, kept.rows)
     const rows = apply(onServer, changesOf(queue))
     show(state.rows ? keepSame(state.rows, rows) : rows)
@@ -380,7 +376,7 @@ export function openStore({
 
   others.addEventListener('message', () => {
     isBehind = true
-    if (isOpen && !isHidden()) inBackground(catchUp())
+    if (!isHidden()) inBackground(catchUp())
   })
 
   async function start() {
@@ -405,7 +401,6 @@ export function openStore({
     clearTimeout(timer)
     closing.abort()
     others.close()
-    listeners.clear()
     disk.close()
   }
 
@@ -436,7 +431,6 @@ export function openStore({
       const away = now().getTime() - loadedAt >= AWAY
       if (isBehind || away) inBackground(catchUp())
       shouldLoad ||= away
-      shouldSend ||= queue.length > 0
       inBackground(run())
     },
     async forget() {

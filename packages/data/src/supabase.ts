@@ -82,7 +82,7 @@ export function supabaseServer(client: SupabaseClient): Server {
     const found = rowsOf(
       table,
       await inTime((signal) =>
-        client.from(table).upsert(rows.map(sent), { ignoreDuplicates: true, defaultToNull: false }).select().abortSignal(signal),
+        client.from(table).upsert(rows.map(sent), { ignoreDuplicates: true }).select().abortSignal(signal),
       ),
     )
     // Rows that were there already are left out of the answer, so ask for them.
