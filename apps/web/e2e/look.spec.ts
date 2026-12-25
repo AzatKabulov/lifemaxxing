@@ -119,7 +119,8 @@ test('the white shape lies on what is picked, also when the window changed befor
   await page.setViewportSize({ width: 1280, height: 850 })
   await openIn(page, 'phthalo', '/')
   const shapes = page.locator('.picked')
-  await expect(shapes).toHaveCount(2)
+  // The menu and the week have one each, and cards bring their own.
+  await expect(shapes.nth(1)).toBeAttached()
   await page.setViewportSize({ width: 1920, height: 950 })
   await page.evaluate(() => window.dispatchEvent(new Event('first-picture')))
 
