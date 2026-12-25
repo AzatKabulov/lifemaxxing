@@ -50,15 +50,18 @@ function Breathing() {
     <div className="calm">
       <BreathCircle calm={calm} words={words} />
       <div className="calm-foot">
-        {calm ? (
-          <p>
-            Minute {Math.min(Number(length), wholeMinutes(spent) + 1)} of {length}
-          </p>
-        ) : (
+        {/* The pills keep their room while it runs, so the button stays under the hand. */}
+        <div className="calm-length" data-runs={calm ? '' : undefined}>
           <Pills label="How long" options={LENGTHS} value={length} onChange={setLength} />
-        )}
+          {calm && (
+            <p>
+              Minute {Math.min(Number(length), wholeMinutes(spent) + 1)} of {length}
+            </p>
+          )}
+        </div>
         <Button
           kind={calm ? 'plain' : 'strong'}
+          className="calm-button"
           onClick={({ detail }) => {
             // The second click of a double click belongs to the first one.
             if (detail > 1) return

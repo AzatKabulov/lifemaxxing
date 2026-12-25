@@ -50,7 +50,8 @@
 .breath-ring {
   stroke: var(--a);
   stroke-dasharray: 1 2;
-  stroke-dashoffset: calc(1 - var(--full, 0));
+  /* Without the unit Chrome takes no sum here. */
+  stroke-dashoffset: calc((1 - var(--full, 0)) * 1px);
   transform: rotate(-90deg);
   transform-origin: center;
 }
@@ -61,6 +62,19 @@
   justify-content: center;
   gap: 0.75rem 1.25rem;
   min-height: 2.75rem;
+}
+.calm-length {
+  display: grid;
+  place-items: center;
+}
+.calm-length > * {
+  grid-area: 1 / 1;
+}
+.calm-length[data-runs] > :not(p) {
+  visibility: hidden;
+}
+.calm-button {
+  min-width: 5.25rem;
 }
 .calm-foot p,
 .calm-none,
