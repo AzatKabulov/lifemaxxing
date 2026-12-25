@@ -147,3 +147,55 @@
     opacity: 0;
   }
 }
+
+/* Supplements and habits: a drawing in front, words, something beside the circle ------- */
+.list-body {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.list-card .line-words:has(> :is(.supplement-pill, .habit-icon)) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.9rem;
+}
+.list-card .line-words > :is(.supplement-pill, .habit-icon) {
+  grid-row: 1 / span 2;
+}
+.list-card .line-words > :is(.supplement-pill, .habit-icon) ~ * {
+  grid-column: 2;
+}
+.line-aside {
+  font-size: 1.125rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.supplements-card .line-box .supplement-pill {
+  transition: opacity var(--quick) var(--ease);
+}
+.supplements-card .line-box[data-done] .supplement-pill {
+  opacity: 0.42;
+}
+.supplements-card .line-box[data-done] .line-title {
+  text-decoration: none;
+}
+.supplement-done {
+  font-weight: 500;
+  color: #fff;
+  animation: glow var(--quick) var(--ease);
+}
+.habit-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.8125rem;
+  border: 1px solid color-mix(in srgb, var(--ln) 22%, transparent);
+  background: color-mix(in srgb, var(--a) 12%, transparent);
+}
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--w);
+}
