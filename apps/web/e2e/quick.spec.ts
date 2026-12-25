@@ -8,6 +8,7 @@ test.use({ timezoneId: 'UTC' })
 const quick = (page: Page) => page.getByRole('region', { name: 'Quick tasks' })
 const done = (page: Page) => quick(page).getByRole('button', { name: /^Done/ })
 const later = (page: Page) => quick(page).getByRole('button', { name: /^Later/ })
+const plus = (page: Page) => quick(page).getByRole('button', { name: 'New quick task' })
 /** The cards, the top one first. What flies away doesn't belong to them any more. */
 const cards = (page: Page) => quick(page).locator('.quick-card:not([data-gone])')
 const top = (page: Page) => cards(page).first()
@@ -217,3 +218,24 @@ for (const [way, button, side] of [
     expect(((await watched(page))[0]! - x) * side).toBeGreaterThan(150)
   })
 }
+
+test('the arrow keys do it too, and the keys go on with the next card', async ({ page }) => {
+  await openStill(page)
+  await top(page).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(message(page)).toContainText('Buy milk done')
+  await expect(top(page)).toHaveText('Water the plants')
+  await expect(top(page)).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(message(page)).toContainText('Water the plants comes back tomorrow')
+  await expect(top(page)).toBeFocused()
+
+  await page.keyboard.press('ArrowRight')
+  await expect(message(page)).toContainText('Call the dentist done')
+  await expect(quick(page)).toContainText('All clear')
+  await expect(plus(page)).toBeFocused()
+  await expect(done(page)).toHaveAttribute('aria-disabled', 'true')
+  await expect(later(page)).toHaveAttribute('aria-disabled', 'true')
+  await done(page).click({ force: true })
+  await expect(message(page)).toContainText('Call the dentist done')
+})
