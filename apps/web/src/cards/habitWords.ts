@@ -9,6 +9,7 @@ import {
   weekdayName,
   type CardKey,
   type Day,
+  type Habit,
   type HabitDay,
   type MetricKey,
   type Tables,
@@ -120,6 +121,10 @@ export const AMOUNTS: Partial<Record<MetricKey, Amount>> = {
     card: { key: 'calm', name: 'Calm mind' },
   },
 }
+
+/** The icon of a habit. Without one of its own it has the one of its life area. */
+export const habitIcon = (rows: Tables, { icon, area_id }: Pick<Habit, 'icon' | 'area_id'>): string =>
+  icon || (rows.areas.get(area_id ?? '')?.icon ?? 'sprout')
 
 /** The small words of a habit: when it is, and how far it got. "07:30, 12 of 20 pages" or "1 of 3 this week". */
 export function habitWords(rows: Tables, { habit, due, have, of, week }: HabitDay, day: Day): string {
