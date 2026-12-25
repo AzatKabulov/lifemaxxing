@@ -277,6 +277,26 @@ test('a line that was just ticked is not in the way of the others', async ({ pag
   // When Gym has folded away, this is the place after Call Mum.
   await expect(message(page)).toContainText('Read 20 pages moved to 17:00')
 })
+
+test('a line that stands alone can be put right between the lines below it', async ({ page }) => {
+  await openDay(page, { at: '08:00', empty: true })
+  await field(page).fill('stretch 9am\nmilk\neggs\nbread')
+  await page.keyboard.press('Enter')
+  await expect(line(page, 'Bread')).toBeVisible()
+  await still(page)
+  const from = await spot(line(page, 'Stretch'), 0.4)
+  // Without it the morning says "Free", and that is lower than a line.
+  const lost = (await line(page, 'Stretch').boundingBox())!.height - (await page.getByText('Free').first().boundingBox())!.height
+  for (const [title, place] of [['Milk', 0], ['Eggs', 1], ['Bread', 2]] as const) {
+    const [, y] = await spot(line(page, title), 0.4)
+    await carry(page, from, [from[0], y - lost + 15])
+    await expect.poll(async () => (await dayList(page)).Anytime!.findIndex((words) => words.includes('Stretch')), title).toBe(place)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    await expect(page.locator('.in-hand')).toHaveCount(0)
+    await still(page)
+  }
+})
 test('a line that is removed while it is held is gone when it is let go', async ({ page }) => {
   await openStill(page)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
