@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test.ts'
 
 test('pages open with the keyboard, and the new page gets the keys', async ({ page }) => {
   await page.goto('/')

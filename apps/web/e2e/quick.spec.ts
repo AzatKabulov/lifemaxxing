@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { check, dayList, message, openDay, sheet, field as typing, undo, words } from './day.ts'
 import { carry, clickFast, finger, flick, spot } from './hand.ts'
 import { still } from './still.ts'
+import { test } from './test.ts'
 
 test.use({ timezoneId: 'UTC' })
 

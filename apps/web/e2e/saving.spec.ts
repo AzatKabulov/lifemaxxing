@@ -1,6 +1,7 @@
 import type { Profile, Rows } from '@lifemaxxing/core'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test as plain, type Page } from '@playwright/test'
 import { still } from './still.ts'
+import { test } from './test.ts'
 import { forgetCopy, onTwin, plugIn, startEmpty, unplug } from './twin.ts'
 
 // The first visit has something to save, so the tests can wait until that has arrived.
@@ -171,7 +172,8 @@ test('a change that the server refuses is taken back, with one simple sentence',
   ])
 })
 
-test('mistakes of the page are written down, but never the same one twice', async ({ page }) => {
+// It throws errors on purpose, so it is not the `test` that fails then.
+plain('mistakes of the page are written down, but never the same one twice', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(async () => {
     // Browsers report this one too, but it only says that something changed its size twice within one frame.

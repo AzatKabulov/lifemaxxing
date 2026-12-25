@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { check, dayList, openDay, words } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
+import { test } from './test.ts'
 import { forgetCopy, plugIn, unplug } from './twin.ts'
 
 // The preview once swallowed fast clicks during a move. These tests click with a real mouse, as fast as a hand can.

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './test.ts'
 
 // The site is built with the address of a login service that does not exist. The answers are made up here.
 test.use({ baseURL: 'http://localhost:4174' })

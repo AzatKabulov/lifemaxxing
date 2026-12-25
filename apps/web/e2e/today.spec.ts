@@ -1,8 +1,9 @@
 import type { Item, Rows } from '@lifemaxxing/core'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
 import { freeze } from './hand.ts'
 import { still } from './still.ts'
+import { test } from './test.ts'
 import { onTwin } from './twin.ts'
 
 test.use({ timezoneId: 'UTC' })

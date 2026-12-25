@@ -1,6 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { openDatabase, type TestDatabase } from '../../../supabase/tests/database.ts'
 import { restOf } from '../../../supabase/tests/rest.ts'
+import { test } from './test.ts'
 import { forgetCopy } from './twin.ts'
 
 // The copy of the site that has a login, with the real client. Behind it are the real tables and access rules.

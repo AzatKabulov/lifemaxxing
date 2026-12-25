@@ -1,8 +1,9 @@
 import { COLORS } from '@lifemaxxing/core'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
 import { check, field, openDay, sheet, words } from './day.ts'
 import { still } from './still.ts'
+import { test } from './test.ts'
 
 // Contrast is measured behind every word, pixel by pixel. That takes a busy computer a while.
 test.describe.configure({ timeout: 40_000 })
