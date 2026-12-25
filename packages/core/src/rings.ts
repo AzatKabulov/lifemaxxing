@@ -1,9 +1,9 @@
-import { glassOf } from './cards.ts'
 import type { Tables } from './changes.ts'
 import { linesOf } from './day.ts'
 import { habitDay, habitsOf } from './habits.ts'
 import { amountOn, hasLogs, targetOn } from './logged.ts'
 import type { Day } from './time.ts'
+import { glassesOf } from './water.ts'
 
 // Rings and scores are always worked out from what was logged. They are never saved as the truth.
 
@@ -17,7 +17,6 @@ export interface Ring {
 }
 
 const full = (have: number, of: number) => Math.min(1, have / of)
-const glasses = (ml: number, glass: number) => Math.round((ml / glass) * 10) / 10
 
 /** The rings of a day. One without anything to fill is left out. */
 export function ringsOf(rows: Tables, day: Day): Ring[] {
@@ -27,8 +26,7 @@ export function ringsOf(rows: Tables, day: Day): Ring[] {
   if (lines.length > 0) rings.push({ key: 'plan', have: done, of: lines.length, part: full(done, lines.length) })
   const goal = targetOn(rows, 'water_ml', day)?.value
   const water = amountOn(rows, 'water_ml', day) ?? 0
-  const glass = glassOf(rows)
-  if (goal) rings.push({ key: 'water', have: glasses(water, glass), of: glasses(goal, glass), part: full(water, goal) })
+  if (goal) rings.push({ key: 'water', have: glassesOf(rows, water), of: glassesOf(rows, goal), part: full(water, goal) })
   const habits = habitsOf(rows, day).map((habit) => habitDay(rows, habit, day)).filter(({ counts }) => counts)
   const kept = habits.filter((habit) => habit.done).length
   if (habits.length > 0) rings.push({ key: 'habits', have: kept, of: habits.length, part: full(kept, habits.length) })
