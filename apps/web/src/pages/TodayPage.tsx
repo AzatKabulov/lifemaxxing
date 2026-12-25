@@ -1,6 +1,7 @@
 import { addDays, dayStartOf, formatDay, greeting, minutesOfDay, scoreOf, todayOf, weekdayName, weekdayOf, type Day, type World } from '@lifemaxxing/core'
 import { useRef } from 'react'
 import { DayCard } from '../day/DayCard.tsx'
+import { QuickTasks } from '../day/QuickTasks.tsx'
 import { RingsCard } from '../day/RingsCard.tsx'
 import { TellDay } from '../day/TellDay.tsx'
 import { useOpenDay } from '../day/useOpenDay.ts'
@@ -58,6 +59,7 @@ export function TodayPage() {
             <TellDay world={world} day={day} field={field} />
             <RingsCard world={world} day={day} />
           </div>
+          <QuickTasks world={world} />
         </div>
       ) : (
         <Waiting>
@@ -67,6 +69,7 @@ export function TodayPage() {
               <div className="card quiet" />
               <div className="card quiet" />
             </div>
+            <div className="card quiet quick" />
           </div>
         </Waiting>
       )}
