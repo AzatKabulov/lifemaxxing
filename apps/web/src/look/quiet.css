@@ -74,3 +74,68 @@
   margin-top: 1.75rem;
 }
 
+/* My projects --------------------------------------------------------------- */
+.projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.75rem 2.5rem;
+  margin-top: 1rem;
+}
+.project {
+  min-width: 0;
+}
+.project-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  text-align: left;
+  cursor: pointer;
+}
+.project-head > b {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.project-head > svg {
+  flex: none;
+}
+.project-head > small {
+  flex: none;
+  margin-left: auto;
+  font-size: 1.0625rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.project [role='progressbar'] {
+  margin: 0.25rem 0 0.375rem;
+}
+.project-done {
+  padding: 0.75rem 0;
+  font-size: 1.125rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.new-step {
+  margin-top: 0.75rem;
+}
+.new-step-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.new-step-field .field {
+  padding-block: 0.45rem;
+}
+.projects-empty {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: 1.25rem 0 0.5rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  color: rgb(255 255 255 / 0.8);
+}
+
