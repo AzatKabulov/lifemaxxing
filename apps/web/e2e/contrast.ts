@@ -20,12 +20,22 @@ function findText(): Piece[] {
   const pieces: Piece[] = []
   const add = (element: Element, text: string, color: string, boxes: Iterable<DOMRect>) => {
     let opacity = 1
+    // What is scrolled out of sight lies behind other things.
+    const seen = { left: 0, top: 0, right: Infinity, bottom: Infinity }
     for (let up: Element | null = element; up; up = up.parentElement) {
       const style = getComputedStyle(up)
       if (style.visibility === 'hidden' || style.display === 'none') return
       opacity *= Number(style.opacity)
+      if (style.overflowY === 'visible' || element instanceof SVGElement) continue
+      const { left, top, right, bottom } = up.getBoundingClientRect()
+      seen.left = Math.max(seen.left, left)
+      seen.top = Math.max(seen.top, top)
+      seen.right = Math.min(seen.right, right)
+      seen.bottom = Math.min(seen.bottom, bottom)
     }
-    for (const { x, y, width, height } of boxes) {
+    for (const box of boxes) {
+      const [x, y] = [Math.max(box.left, seen.left), Math.max(box.top, seen.top)]
+      const [width, height] = [Math.min(box.right, seen.right) - x, Math.min(box.bottom, seen.bottom) - y]
       if (width < 2 || height < 2) continue
       pieces.push({ text, color, opacity, x, y, width, height })
     }

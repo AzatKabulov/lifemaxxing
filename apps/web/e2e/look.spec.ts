@@ -60,6 +60,17 @@ test.describe('on the Today page', () => {
       await read()
     })
   }
+
+  test('the contrast check leaves out words that are scrolled out of sight', async ({ page }) => {
+    await openDay(page)
+    await words(page, 'Gym').click()
+    // At 1040 the word "Note" is right behind the button "Remove".
+    for (const height of [1060, 1050, 1040, 1030]) {
+      await page.setViewportSize({ width: 1920, height })
+      await still(page)
+      expect(await weakText(page, sheet(page)), `${height} high`).toEqual([])
+    }
+  })
 })
 
 test('the contrast check finds text that is too weak', async ({ page }) => {
