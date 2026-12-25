@@ -6,7 +6,7 @@ import { useAct, type Make } from '../planner/useAct.ts'
 
 export interface Reaching {
   metric: MetricKey
-  /** What shines when this step reaches the goal. */
+  /** What shines when this step reaches the goal: the dot number in it, or all of it. */
   number: RefObject<Element | null>
   words: string
   make: Make
@@ -28,7 +28,7 @@ export function useReach(day: Day, today: Day) {
           isReached = !isMet(before, metric, day) && isMet(after, metric, day)
           return words
         }, make)
-        if (step && isReached && day === today && number.current) burst(number.current)
+        if (step && isReached && day === today && number.current) burst(number.current.querySelector('.digits') ?? number.current)
         return step
       },
     [act, day, today],

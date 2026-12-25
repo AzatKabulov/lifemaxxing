@@ -1,0 +1,16 @@
+/* Sleep, Move my body and Reading. Values come from design/preview.html, 16px there is 1rem here. */
+
+/* On a day that has not come yet. What can only be read keeps its strength. */
+.not-yet[aria-disabled='true'] :is(.button, .pill, .step-field, .dial) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.reading {
+  display: grid;
+  gap: 1.375rem;
+  margin-top: 1.25rem;
+}
+.reading > .button {
+  justify-self: start;
+}
