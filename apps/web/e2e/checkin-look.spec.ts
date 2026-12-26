@@ -54,6 +54,7 @@ test('on a phone it fills the screen, the buttons stay in their place, and nothi
     return Math.round((await main(page).boundingBox())!.y)
   }
   await openDay(page, { at: '08:00', morning: true })
+  await expect(layer(page)).toBeVisible()
   await still(page)
   const places = new Set<number>()
   for (let left = await steps(page); left > 0; left--) {
