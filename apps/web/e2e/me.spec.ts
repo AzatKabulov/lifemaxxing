@@ -141,6 +141,28 @@ test('holding "+" is one change with one Undo', async ({ page }) => {
   await expect.poll(() => profile(page)).toMatchObject({ evening_at: 1260 })
 })
 
+test('from the field to "+" and on to "-" is one step with one Undo', async ({ page }) => {
+  await openMe(page)
+  const [later, earlier] = ['later', 'earlier'].map((way) => page.getByRole('button', { name: `Evening check-in from, ${way}` }))
+  await evening(page).click()
+  await page.keyboard.type('19:00')
+  const press = async (button: typeof later) => {
+    await page.mouse.move(...(await spot(button!)))
+    await page.mouse.down()
+    await page.mouse.up()
+  }
+  await press(later)
+  await press(later)
+  await press(earlier)
+  await expect(evening(page)).toHaveValue('19:15')
+  // Nothing was said in between.
+  await expect(message(page)).toBeEmpty()
+  await expect(message(page)).toContainText('Evening check-in from 19:15 on')
+  await undo(page)
+  await expect(evening(page)).toHaveValue('21:00')
+  await expect.poll(() => profile(page)).toMatchObject({ evening_at: 1260 })
+})
+
 test('a time that makes no sense is not kept, also not its first half', async ({ page }) => {
   await openMe(page)
   await start(page).click()
