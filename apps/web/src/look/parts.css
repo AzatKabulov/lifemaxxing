@@ -159,7 +159,8 @@
   }
 }
 .chip[data-tone='warm'] {
-  color: var(--w);
+  /* A little white in it, or it is too weak over the bright spot of the background. */
+  color: color-mix(in srgb, var(--w) 80%, white);
   border-color: color-mix(in srgb, var(--w) 50%, transparent);
 }
 
@@ -223,7 +224,8 @@
   transition: background-color var(--quick);
 }
 :is(.field, .step-field input)::placeholder {
-  color: rgb(255 255 255 / 0.72);
+  /* Still readable when the field stands over the bright spot of the background. */
+  color: rgb(255 255 255 / 0.88);
 }
 .field:focus {
   background: rgb(255 255 255 / 0.12);
