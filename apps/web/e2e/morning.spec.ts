@@ -194,6 +194,27 @@ test('words in the field are kept when it is closed', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'Water the plants' })).toBeVisible()
 })
 
+test('an answer that was taken back is not lit any more, and the next click counts', async ({ page }) => {
+  await openMorning(page)
+  await goTo(page, 'Still open from before')
+  const pill = (name: string) => layer(page).getByRole('group', { name: 'Send the parcel' }).getByRole('button', { name })
+  await pill('Today').click()
+  await pill('Later').click()
+  await expect(pill('Later')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Control+z')
+  await expect(pill('Today')).toHaveAttribute('aria-pressed', 'true')
+  await expect(pill('Later')).toHaveAttribute('aria-pressed', 'false')
+  await pill('Later').click()
+  await expect.poll(() => lineOn(page, 'Send the parcel')).toMatchObject({ day: null, status: 'open' })
+
+  // What the next step does with it counts as well.
+  await main(page).click()
+  await idea(page, 'Send the parcel').click()
+  await layer(page).getByRole('button', { name: 'Back' }).click()
+  await expect(pill('Today')).toHaveAttribute('aria-pressed', 'true')
+  await expect(pill('Later')).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('Ctrl+Z takes back one answer after the other', async ({ page }) => {
   await openMorning(page)
   await goTo(page, 'How do you feel?')
