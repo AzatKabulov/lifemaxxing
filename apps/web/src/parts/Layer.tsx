@@ -57,7 +57,13 @@ function Panel({ side, title, onClose, children, actions }: PanelProps) {
   const panel = useRef<HTMLDivElement>(null)
   // Closing counts from the first moment, not from the end of the fade: the page below can be clicked at once.
   const present = useIsPresent()
-  const [before] = useState(() => document.activeElement)
+  const [before, setBefore] = useState(() => document.activeElement)
+  // While it still fades it can open again for something else. Then the keys go back to what has opened it last.
+  const [wasPresent, setWasPresent] = useState(present)
+  if (present !== wasPresent) {
+    setWasPresent(present)
+    if (present) setBefore(document.activeElement)
+  }
 
   useLayoutEffect(() => {
     const layer = root.current

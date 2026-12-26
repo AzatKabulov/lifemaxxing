@@ -1,4 +1,6 @@
 import { expect } from '@playwright/test'
+import { openDay, sheet, words } from './day.ts'
+import { still } from './still.ts'
 import { test } from './test.ts'
 
 test('pages open with the keyboard, and the new page gets the keys', async ({ page }) => {
@@ -58,6 +60,26 @@ test('a dialog keeps the keys inside, closes with Esc and gives them back', asyn
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
   await expect(opener).toBeFocused()
+})
+
+test.describe('on Today', () => {
+  test.use({ timezoneId: 'UTC' })
+
+  test('a sheet that opens again while the last one still fades gives the keys back to its own line', async ({ page }) => {
+    await openDay(page)
+    await still(page)
+    const [first, second] = [words(page, 'Gym'), words(page, 'Call Mum')]
+    await first.focus()
+    await page.keyboard.press('Enter')
+    await expect(sheet(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await second.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Call Mum' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(second).toBeFocused()
+  })
 })
 
 test('a line ticks with the space key', async ({ page }) => {
