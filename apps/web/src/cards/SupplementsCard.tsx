@@ -1,23 +1,21 @@
 import { clockWords, pillOf, type HabitDay } from '@lifemaxxing/core'
 import { Pill, Plus } from 'lucide-react'
-import { useCallback, useState } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 import { Chip } from '../parts/Chip.tsx'
 import { Suggestions } from '../parts/Suggestions.tsx'
 import type { CardProps } from './card.ts'
-import type { HabitTarget } from './habitDraft.ts'
 import { ideasOf } from './habitIdeas.ts'
 import { HabitLines, useHabitsOn, useWelcome } from './HabitLines.tsx'
 import { HabitSheet } from './HabitSheet.tsx'
 import { habitWords } from './habitWords.ts'
 import { SupplementPill } from './SupplementPill.tsx'
+import { useOpened } from './useOpened.ts'
 
 /** One line for each: its pill, name and dose, the time, and the circle. */
 export function SupplementsCard(props: CardProps) {
   const { world, day, today } = props
-  const [open, setOpen] = useState<HabitTarget | null>(null)
-  const onClose = useCallback(() => setOpen(null), [])
+  const { open, setOpen, onClose, plus } = useOpened()
   const all = useHabitsOn(props, 'supplements')
   const welcome = useWelcome(all.length === 0)
   const due = all.filter((one) => one.due)
@@ -46,7 +44,7 @@ export function SupplementsCard(props: CardProps) {
               <span className="supplements-taken">taken</span>
             </Chip>
           )}
-          <RoundButton label="New supplement" className="card-button" onClick={() => setOpen({ place: 'supplements' })}>
+          <RoundButton ref={plus} label="New supplement" className="card-button" onClick={() => setOpen({ place: 'supplements' })}>
             <Plus className="size-4.5" />
           </RoundButton>
         </>

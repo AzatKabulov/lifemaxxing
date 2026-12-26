@@ -1,16 +1,15 @@
 import type { HabitDay } from '@lifemaxxing/core'
 import { Flame, ListChecks, Plus } from 'lucide-react'
-import { useCallback, useState } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 import { iconNamed } from '../parts/icons.ts'
 import { Suggestions } from '../parts/Suggestions.tsx'
 import type { CardProps } from './card.ts'
-import type { HabitTarget } from './habitDraft.ts'
 import { ideasOf } from './habitIdeas.ts'
 import { HabitLines, useHabitsOn, useWelcome } from './HabitLines.tsx'
 import { HabitSheet } from './HabitSheet.tsx'
 import { habitIcon } from './habitWords.ts'
+import { useOpened } from './useOpened.ts'
 
 /** Shown from here on. One day in a row is only a day. */
 const FIRST_STREAK = 2
@@ -29,8 +28,7 @@ function Streak({ streak, week }: HabitDay) {
 /** Everything to do regularly that has no card of its own. */
 export function HabitsCard(props: CardProps) {
   const { world, day, today } = props
-  const [open, setOpen] = useState<HabitTarget | null>(null)
-  const onClose = useCallback(() => setOpen(null), [])
+  const { open, setOpen, onClose, plus } = useOpened()
   const all = useHabitsOn(props, 'habits')
   const welcome = useWelcome(all.length === 0)
 
@@ -51,7 +49,7 @@ export function HabitsCard(props: CardProps) {
       icon={<ListChecks className="size-6" />}
       className="list-card"
       aside={
-        <RoundButton label="New habit" className="card-button" onClick={() => setOpen({ place: 'habits' })}>
+        <RoundButton ref={plus} label="New habit" className="card-button" onClick={() => setOpen({ place: 'habits' })}>
           <Plus className="size-4.5" />
         </RoundButton>
       }

@@ -203,6 +203,40 @@ test('ideas only show while the name is empty, so nobody adds two at once', asyn
   await expect.poll(async () => (await habits(page)).map((habit) => habit.name)).toEqual(['Gym'])
 })
 
+for (const { name, titles, plus } of [
+  { name: 'Supplements', titles: ['Vitamin D', 'Omega-3'], plus: 'New supplement' },
+  { name: 'Habits', titles: ['Read', 'Make the bed'], plus: 'New habit' },
+  { name: 'People I love', titles: ['Call family', 'Message a friend'], plus: /^(Add|Your own)$/ },
+] as const) {
+  test(`${name}: after "Remove" with the keys, they go on from the button that adds one`, async ({ page }) => {
+    await openDay(page, { empty: true })
+    await add(page, name, ...titles)
+    // The second time it was the last one.
+    for (const title of titles) {
+      await wordsOf(page, name, title).press('Enter')
+      await sheet(page).getByRole('button', { name: 'Remove' }).press('Enter')
+      await expect(line(page, name, title)).toHaveCount(0)
+      await expect(sheet(page)).toHaveCount(0)
+      await expect(card(page, name).getByRole('button', { name: plus })).toBeFocused()
+    }
+  })
+}
+
+test('quitting: after "Remove" with the keys, they go on from the button that adds one', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await card(page, 'Quitting').getByRole('button', { name: 'Add Sugar-free' }).click()
+  await card(page, 'Sugar-free').getByRole('button', { name: 'Add Smoke-free' }).click()
+  for (const [title, next] of [
+    ['Sugar-free', 'Smoke-free'],
+    ['Smoke-free', 'Quitting'],
+  ] as const) {
+    await card(page, title).getByRole('button', { name: title, exact: true }).press('Enter')
+    await sheet(page).getByRole('button', { name: 'Remove' }).press('Enter')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(card(page, next).getByRole('button', { name: 'Something new to quit' })).toBeFocused()
+  }
+})
+
 test('leaving the page keeps a new one, and never twice', async ({ page }) => {
   await openDay(page, { empty: true })
   await card(page, 'Habits').getByRole('button', { name: 'New habit' }).click()

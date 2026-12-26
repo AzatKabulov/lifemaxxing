@@ -1,6 +1,6 @@
 import { habitsOf, quitOn, slip, type QuitDay } from '@lifemaxxing/core'
 import { Plus } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Steps } from '../parts/Bars.tsx'
 import { Button, RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
@@ -11,12 +11,12 @@ import { Pills } from '../parts/Pills.tsx'
 import { Suggestions } from '../parts/Suggestions.tsx'
 import { useAct } from '../planner/useAct.ts'
 import type { CardProps } from './card.ts'
-import type { HabitTarget } from './habitDraft.ts'
 import { ideasOf } from './habitIdeas.ts'
 import { useWelcome } from './HabitLines.tsx'
 import { HabitSheet } from './HabitSheet.tsx'
 import { bestWords } from './habitWords.ts'
 import { NOT_YET } from './useHabitActs.ts'
+import { useOpened } from './useOpened.ts'
 
 const YEAR = 365
 /** "14d", and from the first year on "1y". */
@@ -25,8 +25,7 @@ const markWords = (days: number) => (days < YEAR ? `${days}d` : `${days / YEAR}y
 /** Something to stay away from: how many days, the next medal, and a way to begin again without any blame. */
 export function QuitCard({ world, day, today }: CardProps) {
   const { rows } = world
-  const [open, setOpen] = useState<HabitTarget | null>(null)
-  const onClose = useCallback(() => setOpen(null), [])
+  const { open, setOpen, onClose, plus } = useOpened()
   const [picked, setPicked] = useState<string | null>(null)
   const all = habitsOf(rows, day).filter(({ kind }) => kind === 'quit')
   const habit = all.find(({ id }) => id === picked) ?? all[0]
@@ -37,7 +36,8 @@ export function QuitCard({ world, day, today }: CardProps) {
     <Card
       title={
         habit ? (
-          <button type="button" className="quit-name" onClick={() => setOpen({ id: habit.id })}>
+          // Another one is another button. Or the keys would stand on the name of the next one after "Remove".
+          <button key={habit.id} type="button" className="quit-name" onClick={() => setOpen({ id: habit.id })}>
             {habit.name}
           </button>
         ) : (
@@ -48,7 +48,7 @@ export function QuitCard({ world, day, today }: CardProps) {
       aside={
         <>
           {seen && seen.best > 0 && <Chip tone="warm">Best run {seen.best}</Chip>}
-          <RoundButton label="Something new to quit" className="card-button" onClick={() => setOpen({ place: 'quit' })}>
+          <RoundButton ref={plus} label="Something new to quit" className="card-button" onClick={() => setOpen({ place: 'quit' })}>
             <Plus className="size-4.5" />
           </RoundButton>
         </>

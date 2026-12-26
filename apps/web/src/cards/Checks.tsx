@@ -1,12 +1,11 @@
 import type { Habit } from '@lifemaxxing/core'
 import { Plus } from 'lucide-react'
-import { useCallback, useState } from 'react'
 import { Suggestions } from '../parts/Suggestions.tsx'
 import type { CardProps } from './card.ts'
-import type { HabitTarget } from './habitDraft.ts'
 import { ideasOf } from './habitIdeas.ts'
 import { HabitLines, useHabitsOn, useWelcome } from './HabitLines.tsx'
 import { HabitSheet } from './HabitSheet.tsx'
+import { useOpened } from './useOpened.ts'
 
 interface ChecksProps extends CardProps {
   card: NonNullable<Habit['card']>
@@ -17,8 +16,7 @@ interface ChecksProps extends CardProps {
  * It doesn't know on which page it is.
  */
 export function Checks({ world, day, today, card }: ChecksProps) {
-  const [open, setOpen] = useState<HabitTarget | null>(null)
-  const onClose = useCallback(() => setOpen(null), [])
+  const { open, setOpen, onClose, plus } = useOpened()
   const all = useHabitsOn({ world, day, today }, card)
   const welcome = useWelcome(all.length === 0)
 
@@ -27,7 +25,7 @@ export function Checks({ world, day, today, card }: ChecksProps) {
       <div className="checks" {...welcome.box}>
         {welcome.shows && <Suggestions world={world} offers={ideasOf(world, card, day)} />}
         <HabitLines world={world} day={day} today={today} label="Checks" habits={all} onOpen={(id) => setOpen({ id })} />
-        <button type="button" className="pill pill-add" onClick={() => setOpen({ place: card })}>
+        <button ref={plus} type="button" className="pill pill-add" onClick={() => setOpen({ place: card })}>
           <Plus className="size-4" />
           {all.length === 0 ? 'Your own' : 'Add'}
         </button>
