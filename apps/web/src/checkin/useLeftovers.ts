@@ -32,8 +32,9 @@ export function useLeftovers(world: World, { which, day }: { which: CheckIn; day
     const item = world.rows.items.get(id)
     const answered = answers.get(id)
     if (!item || item.deleted_at || item.status === 'done') return []
-    if (answered?.answer) return [{ item, ...answered }]
-    return open.has(id) ? [{ item, from: item.day!, answer: null }] : []
+    // Also after Undo, which puts it back without a word.
+    if (open.has(id)) return [{ item, from: item.day!, answer: null }]
+    return answered?.answer ? [{ item, ...answered }] : []
   })
 
   const place = (some: readonly Leftover[], answer: Answer | null) => {
