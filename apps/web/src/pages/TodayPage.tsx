@@ -30,7 +30,7 @@ function Title({ world, day, today }: { world: World; day: Day; today: Day }) {
   return (
     <>
       {good} <b className="font-medium">{part}</b>
-      {name && `, ${name}`}
+      {name && <span className="wrap-anywhere">, {name}</span>}
     </>
   )
 }
