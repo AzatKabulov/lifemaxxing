@@ -19,6 +19,9 @@ export async function openDay(page: Page, { at = '13:10', path = '/', empty = fa
 }
 
 export const field = (page: Page) => page.getByRole('textbox', { name: 'Tell me your day' })
+/** What the field suggests. A card can suggest the same, as "Meditate" for every day. */
+export const suggestion = (page: Page, title: string) =>
+  page.getByRole('region', { name: 'Tell me your day' }).getByRole('button', { name: `Add ${title}` })
 export const check = (page: Page, title: string) => page.getByRole('checkbox', { name: title, exact: true })
 /** The words of a line. A click on them opens it. */
 export const words = (page: Page, title: string) =>

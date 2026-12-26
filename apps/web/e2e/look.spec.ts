@@ -1,7 +1,7 @@
 import { COLORS } from '@lifemaxxing/core'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
-import { check, field, openDay, sheet, words } from './day.ts'
+import { check, field, openDay, sheet, suggestion, words } from './day.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 
@@ -57,7 +57,7 @@ test.describe('on the Today page', () => {
       await page.keyboard.press('Escape')
       await expect(sheet(page)).toHaveCount(0)
 
-      await page.getByRole('button', { name: 'Add Walk' }).click()
+      await suggestion(page, 'Walk').click()
       for (const title of ['Walk', 'Gym', 'Call Mum', 'Evening close', 'Read 20 pages']) await check(page, title).click()
       await expect(page.getByRole('button', { name: 'Done (8)' })).toBeVisible()
       for (let i = 0; i < 3; i += 1) await quick.getByRole('button', { name: /^Done/ }).click()

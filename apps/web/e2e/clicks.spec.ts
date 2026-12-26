@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { check, dayList, field, message, openDay, sheet, words } from './day.ts'
+import { check, dayList, field, message, openDay, sheet, suggestion, words } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
@@ -44,8 +44,8 @@ test.describe('on the Today page', () => {
       await spot(check(page, 'Gym')),
       await spot(check(page, 'Call Mum')),
       await spot(check(page, 'Evening close')),
-      await spot(page.getByRole('button', { name: 'Add Meditate' })),
-      await spot(page.getByRole('button', { name: 'Add Plan tomorrow' })),
+      await spot(suggestion(page, 'Meditate')),
+      await spot(suggestion(page, 'Plan tomorrow')),
       await spot(page.getByRole('radio', { name: 'Dark red' })),
     ]
     await clickFast(page, spots, 120)
@@ -67,8 +67,8 @@ test.describe('on the Today page', () => {
       await spot(check(page, 'Evening close')),
       { from: await spot(words(page, 'Read 20 pages'), 0.3), to: [morning + 200, height] as const },
       [across, height + 6] as const,
-      await spot(page.getByRole('button', { name: 'Add Meditate' })),
-      await spot(page.getByRole('button', { name: 'Add Plan tomorrow' })),
+      await spot(suggestion(page, 'Meditate')),
+      await spot(suggestion(page, 'Plan tomorrow')),
       await spot(page.getByRole('radio', { name: 'Dark red' })),
     ]
     await clickFast(page, spots, 100)

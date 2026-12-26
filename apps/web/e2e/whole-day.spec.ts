@@ -1,6 +1,6 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, type Locator, type Page } from '@playwright/test'
-import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
+import { check, dayList, field, message, openDay, sheet, suggestion, undo, words } from './day.ts'
 import { carry, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
@@ -25,7 +25,7 @@ const counted = async (page: Page) => {
 test('a day is planned and finished with the mouse only', async ({ page }) => {
   await openDay(page, { at: '08:00', empty: true })
   await expect(page.getByText('Nothing planned yet.')).toBeVisible()
-  for (const title of ['Gym', 'Deep work', 'Read 20 pages', 'Walk']) await page.getByRole('button', { name: `Add ${title}` }).click()
+  for (const title of ['Gym', 'Deep work', 'Read 20 pages', 'Walk']) await suggestion(page, title).click()
 
   await words(page, 'Gym').click()
   await sheet(page).getByRole('radio', { name: 'Fixed' }).click()
@@ -134,7 +134,7 @@ test('a minute without a connection, many clicks and a reload in between: nothin
   await unplug(page)
 
   await check(page, 'Gym').click()
-  await page.getByRole('button', { name: 'Add Meditate' }).click()
+  await suggestion(page, 'Meditate').click()
   await field(page).fill('call the bank 5pm, 2 glasses')
   await field(page).press('Enter')
   await words(page, 'Call Mum').click()

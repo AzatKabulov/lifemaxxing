@@ -1,6 +1,6 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
-import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
+import { check, dayList, field, message, openDay, sheet, suggestion, undo, words } from './day.ts'
 import { freeze } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
@@ -10,7 +10,6 @@ test.use({ timezoneId: 'UTC' })
 
 const nextUp = (page: Page) => page.locator('.next')
 const rings = (page: Page) => page.getByRole('region', { name: 'Rings' })
-const suggestion = (page: Page, title: string) => page.getByRole('button', { name: `Add ${title}` })
 const day = (page: Page, name: RegExp) => page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name })
 const item = async (page: Page, title: string) => ((await onTwin(page, 'items')) as Item[]).findLast((one) => one.title === title)
 
