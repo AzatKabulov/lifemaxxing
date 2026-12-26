@@ -161,6 +161,8 @@ describe('leftovers', () => {
     expect(all(close(world, 'morning', addDays(TODAY, -3)))).toEqual([1, 2, 3])
     expect(all(close(world, 'evening', YESTERDAY))).toEqual([1])
     expect(all(begin(world, 'evening', YESTERDAY))).toEqual([1, 2, 3, 4, 5, 6, 7])
+    // The evening of today can be opened once more, and still asks about the days before.
+    expect(titles(leftoversOf(close(at(world, '21:30'), 'evening'), { which: 'evening', day: TODAY }))).toHaveLength(8)
     // The one that is open right now has not asked yet.
     expect(all(begin(world, 'morning'))).toEqual([1, 2, 3, 4, 5, 6, 7])
   })
@@ -241,6 +243,7 @@ describe('placing a leftover', () => {
     )
     const world = after(before, step)
     expect(titles(linesOf(world.rows, TODAY))).toEqual(['Read', 'Gym'])
+    expect(new Set(linesOf(world.rows, TODAY).map(({ sort }) => sort)).size).toBe(2)
     expect(back(world, step).rows.items).toEqual(before.rows.items)
     expect(titles(leftoversOf(back(world, step), { which: 'morning', day: TODAY }))).toEqual(['Read', 'Gym'])
   })

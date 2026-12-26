@@ -342,6 +342,8 @@ describe('the score to show', () => {
     const evening = seal(log(startedWorld(), { metric: 'water_ml', value: 750 }), TODAY)
     const other = after(evening, set('days', rowOf(evening, TODAY)!, { score: 77 }))
     expect(dayScoreOf(other, TODAY)).toBe(50)
+    const newer = after(other, set('days', rowOf(other, TODAY)!, { facts: { v: 2 } }))
+    expect(dayScoreOf(newer, TODAY)).toBe(50)
   })
 })
 
