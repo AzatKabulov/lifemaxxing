@@ -1,6 +1,6 @@
 import { changeNight, clockWords, nightWith, sleepGoalOn, type SleepGoal } from '@lifemaxxing/core'
 import { SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 import { Chip } from '../parts/Chip.tsx'
@@ -18,8 +18,13 @@ const Moon = () => (
   </svg>
 )
 
-function chipOf(minutes: number, goal: SleepGoal): string {
-  if (minutes < goal.from) return 'Under your goal'
+function chipOf(minutes: number, goal: SleepGoal): ReactNode {
+  if (minutes < goal.from)
+    return (
+      <span>
+        Under <span className="sleep-your">your </span>goal
+      </span>
+    )
   return minutes > goal.to ? 'Long night' : 'On track'
 }
 

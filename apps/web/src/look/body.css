@@ -77,8 +77,13 @@
 .sleep-card {
   container-type: inline-size;
 }
-/* "Under your goal" is long. The number and the goal say the same. */
-@container (width < 18.7rem) {
+/* "Under your goal" is long. On a phone it says "Under goal", and the words below say it again. */
+@container (width < 19.5rem) {
+  .sleep-your {
+    display: none;
+  }
+}
+@container (width < 17.4rem) {
   .sleep-card .card-head .chip {
     display: none;
   }
