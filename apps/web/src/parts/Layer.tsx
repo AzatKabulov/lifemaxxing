@@ -119,6 +119,8 @@ function Panel({ kind, title, onClose, children, actions }: PanelProps) {
         // A wide one can open by itself, so a click beside it may have been meant for the page.
         // The second click of a double click belongs to the one that has opened it.
         onClick={({ detail }) => kind !== 'wide' && detail < 2 && onClose()}
+        // It stays open then, so the keys stay in it too. In the others the click closes, and a field saves when it is left.
+        onMouseDown={(event) => kind === 'wide' && event.preventDefault()}
       />
       <motion.div
         ref={panel}
