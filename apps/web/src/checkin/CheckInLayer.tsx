@@ -1,0 +1,129 @@
+import { X } from 'lucide-react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { useLessMotion } from '../look/look.ts'
+import { FADE, QUICK } from '../look/timing.ts'
+import { Button, RoundButton } from '../parts/Button.tsx'
+
+export interface CheckInStep {
+  key: string
+  /** The question, as a title. */
+  question: string
+  /** The main button says "Next" from then on, and not "Skip". */
+  isAnswered: boolean
+  /** What the main button says instead. */
+  next?: string
+  content: ReactNode
+}
+
+const BUILD = { ...QUICK, duration: 0.32 }
+
+interface StepBoxProps extends Pick<CheckInStep, 'question' | 'content'> {
+  place: string
+  isBack: boolean
+  ref?: Ref<HTMLElement>
+}
+
+/** One step. The new one can be used from its first frame, and the old one only fades. */
+function StepBox({ question, content, place, isBack, ref }: StepBoxProps) {
+  const less = useLessMotion()
+  const isThere = useIsPresent()
+  const box = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const side = isBack ? -24 : 24
+
+  useLayoutEffect(() => {
+    const first = box.current?.querySelector<HTMLElement>('input, textarea, [tabindex="0"], button')
+    // On a phone, a text field would open the keyboard over half of the step.
+    const opensKeys = first?.matches('input, textarea') && matchMedia('(pointer: coarse)').matches
+    ;(first && !opensKeys ? first : box.current)?.focus({ preventScroll: true })
+  }, [])
+
+  return (
+    <motion.section
+      ref={ref}
+      className="checkin-step"
+      aria-labelledby={`${id}-question`}
+      aria-describedby={`${id}-place`}
+      inert={!isThere}
+      initial={{ opacity: 0, x: less ? 0 : side }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, transition: FADE }}
+      transition={{ ...BUILD, opacity: FADE }}
+    >
+      <h3 id={`${id}-question`}>{question}</h3>
+      <p id={`${id}-place`} className="sr-only">
+        {place}
+      </p>
+      <div ref={box} tabIndex={-1} className="outline-none">
+        {content}
+      </div>
+    </motion.section>
+  )
+}
+
+/** Buttons do their own thing with Enter. For what is only picked or ticked there is Space, so Enter can go on. */
+const hasOwnEnter = (target: EventTarget) =>
+  target instanceof Element && target.closest('button, a') !== null && !target.closest('[role="radio"], [role="checkbox"]')
+
+interface CheckInLayerProps {
+  title: string
+  steps: readonly CheckInStep[]
+  /** Where it is. The first one, if this is none of them. */
+  step: string | null
+  onStep: (key: string) => void
+  /** After the last step. */
+  onEnd: () => void
+  onLeave: () => void
+}
+
+/** The frame of both check-ins: dots, one question, "Back" and one main button that never moves. */
+export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: CheckInLayerProps) {
+  const [isBack, setBack] = useState(false)
+  const at = Math.max(0, steps.findIndex(({ key }) => key === step))
+  const now = steps[at]!
+
+  const go = (by: 1 | -1) => {
+    setBack(by < 0)
+    const next = steps[at + by]
+    if (next) onStep(next.key)
+    else if (by > 0) onEnd()
+  }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.defaultPrevented || event.repeat || hasOwnEnter(event.target)) return
+    event.preventDefault()
+    go(1)
+  }
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the parts inside it don't need
+    <div className="checkin" onKeyDown={onKeyDown}>
+      <header>
+        <h2>{title}</h2>
+        <ol className="checkin-dots" aria-hidden="true">
+          {steps.map(({ key }, i) => (
+            <li key={key} data-is={i === at ? 'now' : i < at ? 'done' : undefined} />
+          ))}
+        </ol>
+        <RoundButton label="Close" onClick={onLeave}>
+          <X className="size-5" />
+        </RoundButton>
+      </header>
+      <div className="checkin-steps">
+        <AnimatePresence initial={false} mode="popLayout">
+          <StepBox key={now.key} question={now.question} content={now.content} place={`Step ${at + 1} of ${steps.length}`} isBack={isBack} />
+        </AnimatePresence>
+      </div>
+      <footer>
+        {at > 0 && (
+          <Button kind="quiet" onClick={() => go(-1)}>
+            Back
+          </Button>
+        )}
+        <Button kind={now.isAnswered || now.next ? 'strong' : 'plain'} className="checkin-next" onClick={() => go(1)}>
+          {now.next ?? (now.isAnswered ? 'Next' : 'Skip')}
+        </Button>
+      </footer>
+    </div>
+  )
+}

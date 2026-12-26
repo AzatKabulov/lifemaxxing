@@ -1,0 +1,184 @@
+/* The check-ins. The rest of the look comes from parts.css. */
+
+/* The frame ----------------------------------------------------------------- */
+.checkin {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.checkin > header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem 2rem 0.5rem;
+}
+.checkin > header h2 {
+  font-size: 1.25rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.checkin-dots {
+  display: flex;
+  gap: 0.5rem;
+  margin-right: auto;
+}
+.checkin-dots li {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 99rem;
+  background: rgb(255 255 255 / 0.28);
+  transition: background-color var(--quick) var(--ease);
+}
+.checkin-dots li[data-is='done'] {
+  background: rgb(255 255 255 / 0.7);
+}
+.checkin-dots li[data-is='now'] {
+  background: var(--a);
+}
+.checkin-steps {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.checkin-step {
+  width: 100%;
+  padding: 1rem 2rem 1.75rem;
+}
+.checkin-step > h3 {
+  margin-bottom: 1.5rem;
+  font-size: 2.125rem;
+  font-weight: 300;
+  line-height: 1.2;
+}
+.checkin > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 2rem;
+  border-top: 1px solid var(--line);
+}
+.checkin-next {
+  min-width: 9rem;
+  margin-left: auto;
+}
+@media (width < 640px) {
+  .checkin > header {
+    padding: 1rem 1.25rem 0.25rem;
+  }
+  .checkin-step {
+    padding: 0.75rem 1.25rem 1.5rem;
+  }
+  .checkin-step > h3 {
+    font-size: 1.75rem;
+  }
+  .checkin > footer {
+    padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Shared steps --------------------------------------------------------------- */
+
+/* Five answers in a row, also on a phone */
+.scale-part + .scale-part {
+  margin-top: 2rem;
+}
+.scale-part h4 {
+  margin-bottom: 0.75rem;
+  font-size: 1.25rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.scale button {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0;
+  border-radius: 1.25rem;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+.scale i {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border: 1.4px solid var(--line-strong);
+  border-radius: 99rem;
+  background: rgb(255 255 255 / 0.07);
+  font-size: 1.375rem;
+  font-style: normal;
+  transition:
+    scale var(--tap) var(--ease),
+    background-color var(--quick) var(--ease);
+}
+.scale button:active i {
+  scale: calc(1 - 0.05 * var(--travel));
+}
+@media (hover: hover) {
+  .scale button:hover i {
+    background: rgb(255 255 255 / 0.17);
+  }
+}
+.scale button[aria-checked='true'] i {
+  border-color: transparent;
+  background: #fff;
+  color: var(--p);
+  font-weight: 600;
+}
+.scale button[aria-checked='true'] {
+  font-weight: 600;
+}
+
+.leftovers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.leftovers li > span {
+  flex: 1 1 14rem;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.leftovers small {
+  display: block;
+  font-size: 1rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.leftovers li > div {
+  display: flex;
+  gap: 0.5rem;
+}
+.leftovers .pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: #fff;
+  color: var(--p);
+}
+
+/* The morning ---------------------------------------------------------------- */
+
+/* The evening ---------------------------------------------------------------- */
+.evening-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1.25rem;
+  font-size: 1.375rem;
+  animation: glow 260ms var(--ease) backwards;
+}
+.evening-card span {
+  color: rgb(255 255 255 / 0.8);
+}
+.evening-card > div:last-child {
+  display: flex;
+  gap: 0.5rem;
+}
