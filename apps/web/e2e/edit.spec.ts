@@ -86,6 +86,30 @@ test('a card gets wide and small, and the row fills up without a hole', async ({
   await expect(row(page, 'Quick tasks').getByRole('radio')).toHaveCount(0)
 })
 
+test('the picked size can be read: its white copy lies exactly on the button', async ({ page }) => {
+  await openEdit(page)
+  for (const to of ['Small', 'Wide'] as const) {
+    await size(page, 'Sleep', to).click()
+    await still(page)
+    const button = (await size(page, 'Sleep', to).boundingBox())!
+    const copy = (await row(page, 'Sleep').locator('.picked .pill', { hasText: to }).boundingBox())!
+    expect(Math.hypot(copy.x - button.x, copy.y - button.y), to).toBeLessThan(1)
+  }
+})
+
+test('the card in the hand shows its name', async ({ page }) => {
+  await openEdit(page)
+  await carry(page, await spot(row(page, 'Sleep'), 0.4), await spot(row(page, 'Quitting'), 0.42, 0.7))
+  await still(page)
+  const word = page.locator('.in-hand .edit-name')
+  const picture = async () => page.screenshot({ clip: (await word.boundingBox())! })
+  const shown = await picture()
+  await word.evaluate((element) => (element.style.visibility = 'hidden'))
+  expect(shown.equals(await picture())).toBe(false)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+})
+
 test('a card can be dragged, and the small Today shows it before it is let go', async ({ page }) => {
   await openEdit(page)
   const from = await spot(row(page, 'Quote'), 0.4)

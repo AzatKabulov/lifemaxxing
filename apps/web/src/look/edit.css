@@ -40,6 +40,8 @@
     border-bottom-color: transparent;
   }
   .edit-row {
+    /* So its words lie above the glass of the copy in the hand. */
+    position: relative;
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) auto auto;
     align-items: center;
