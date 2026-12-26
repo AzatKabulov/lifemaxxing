@@ -62,6 +62,24 @@ test('from the first question to the start of the day', async ({ page }) => {
   expect(await answers(page)).toMatchObject({ energy: 4, mood: 5 })
 })
 
+test('the night has the same length and times everywhere', async ({ page }) => {
+  await openMorning(page)
+  const night = async () => {
+    const metric = ((await onTwin(page, 'metrics')) as Rows['metrics'][]).find(({ key }) => key === 'sleep_min')
+    const logs = ((await onTwin(page, 'logs')) as Rows['logs'][]).filter((log) => log.metric_id === metric?.id && log.day === TODAY)
+    return logs.map(({ value, meta }) => [value, meta])
+  }
+  const [from, to] = [23 * 60 + 30, 7 * 60]
+  expect(await night()).toEqual([[450, { from, to }]])
+
+  // A longer night began earlier, because the owner still got up at 07:00.
+  await layer(page).getByRole('slider', { name: 'Sleep' }).press('ArrowRight')
+  await expect.poll(night).toEqual([[465, { from: from - 15, to }]])
+  await page.keyboard.press('Escape')
+  await expect(layer(page)).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Sleep' })).toContainText('23:15 to 07:00')
+})
+
 test('with the keys alone', async ({ page }) => {
   await openMorning(page)
   await page.keyboard.press('Enter')
