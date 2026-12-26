@@ -207,6 +207,8 @@ test('an answer that was taken back is not lit any more, and the next click coun
   await expect(pill('Later')).toHaveAttribute('aria-pressed', 'false')
   await pill('Later').click()
   await expect.poll(() => lineOn(page, 'Send the parcel')).toMatchObject({ day: null, status: 'open' })
+  await pill('Later').click()
+  await expect.poll(() => lineOn(page, 'Send the parcel')).toMatchObject({ day: YESTERDAY, status: 'open' })
 
   // What the next step does with it counts as well.
   await main(page).click()
@@ -255,12 +257,15 @@ test('a second click on an idea puts it back, also onto a later day and after "B
 
 test('a click beside the panel takes nothing away: the words stay, and so do the keys', async ({ page }) => {
   await openMorning(page)
-  await goTo(page, 'Your 3 big things today')
-  await layer(page).getByRole('textbox').fill('One')
-  await page.keyboard.press('Enter')
+  await goTo(page, 'How do you feel?')
+  const mood = layer(page).getByRole('radiogroup', { name: 'Mood' })
+  await mood.getByRole('radio', { name: 'Good' }).click()
   await page.mouse.click(30, 500)
   await page.keyboard.press('Control+z')
-  await expect(layer(page).locator('.big-things li[data-picked]')).toHaveCount(0)
+  await expect(mood.locator('[aria-checked="true"]')).toHaveCount(0)
+  await page.mouse.click(30, 500)
+  await page.keyboard.press('Enter')
+  await goTo(page, 'Your 3 big things today')
   await page.keyboard.type('report')
   await page.mouse.click(30, 500)
   await expect(layer(page).getByRole('textbox')).toBeFocused()
