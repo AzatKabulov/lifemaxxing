@@ -17,7 +17,8 @@
     grid-template: none / repeat(2, minmax(0, 1fr));
   }
 }
-@media (width < 700px) {
+/* Beside the menu there is no room for two cards in a row any more. */
+@media (width < 900px) {
   .stack {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -450,7 +451,7 @@
     grid-column: span var(--half);
   }
 }
-@media (width < 700px) {
+@media (width < 900px) {
   .card-place {
     grid-column: 1 / -1;
   }
@@ -480,8 +481,10 @@
 .quick-head p {
   text-align: center;
 }
+/* As high as the button beside it, so nothing below moves when it opens. */
 .quick-head .field {
-  padding-block: 0.45rem;
+  height: 2.3rem;
+  padding-block: 0;
   font-weight: 400;
 }
 .quick-head > :last-child {

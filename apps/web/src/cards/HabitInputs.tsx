@@ -32,7 +32,7 @@ import { AMOUNTS, habitIcon } from './habitWords.ts'
 import { SupplementPill } from './SupplementPill.tsx'
 
 const NAMES: Record<HabitPlace, string> = {
-  habits: 'Stretch, learn Spanish, early to bed',
+  habits: 'Stretch, learn Spanish',
   supplements: 'The name on the pack',
   quit: 'Sugar-free, no late snacks',
   food: 'A small thing to tick',

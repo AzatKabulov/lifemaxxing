@@ -1,4 +1,4 @@
-import { amountOn, breathAt, spentOn, wholeMinutes, type Calm } from '@lifemaxxing/core'
+import { amountOn, breathAt, NOT_YET, spentOn, wholeMinutes, type Calm } from '@lifemaxxing/core'
 import { Wind } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLessMotion } from '../look/look.ts'
@@ -8,6 +8,7 @@ import { Chip } from '../parts/Chip.tsx'
 import { Digits } from '../parts/Digits.tsx'
 import { Pills } from '../parts/Pills.tsx'
 import type { CardProps } from './card.ts'
+import { Checks } from './Checks.tsx'
 import { useBreathing } from './useBreathing.ts'
 
 const LENGTHS = [
@@ -28,12 +29,13 @@ export function CalmCard({ world, day, today }: CardProps) {
       aside={isToday && minutes > 0 && <Chip>{minutes} min today</Chip>}
     >
       {isToday ? <Breathing /> : <OtherDay minutes={minutes} isAhead={day > today} />}
+      <Checks world={world} day={day} today={today} card="calm" />
     </Card>
   )
 }
 
 function OtherDay({ minutes, isAhead }: { minutes: number; isAhead: boolean }) {
-  if (minutes === 0) return <p className="calm-none">{isAhead ? 'That day has not come yet.' : 'No calm minutes on this day.'}</p>
+  if (minutes === 0) return <p className="card-hint">{isAhead ? NOT_YET : 'No calm minutes on this day.'}</p>
   return (
     <div className="calm-minutes">
       <Digits value={String(minutes)} size={0.6} label={`${minutes} minutes`} />

@@ -24,10 +24,10 @@ export function QuoteCard({ world, day }: CardProps) {
         icon={<Quote className="size-6" />}
         aside={
           <>
-            <RoundButton label="Another quote" className="card-button" onClick={() => setAsked({ day, turn: turn + 1 })}>
+            <RoundButton label="Another quote" onClick={() => setAsked({ day, turn: turn + 1 })}>
               <RefreshCw className="size-4.5" />
             </RoundButton>
-            <RoundButton label="Your quotes" className="card-button" onClick={() => setOpen(true)}>
+            <RoundButton label="Your quotes" onClick={() => setOpen(true)}>
               <SlidersHorizontal className="size-4.5" />
             </RoundButton>
           </>

@@ -375,6 +375,9 @@ describe('a slip', () => {
     expect(quit(slipped(slipped(clean), TODAY, false))).toMatchObject({ days: 34, slipped: false })
     expect(quit(slipped(clean, '2027-02-26'))).toMatchObject({ days: 12, best: 21 })
     expect(slip(clean, { id: theOne(clean).id, slipped: false })).toEqual([])
+    const takenBack = slipped(slipped(clean), TODAY, false)
+    const later = { ...takenBack, now: new Date(takenBack.now.getTime() + 1000) }
+    expect(slip(later, { id: theOne(clean).id, slipped: false })).toEqual([])
   })
 
   test('is not a tick, and a tick is not a slip', () => {

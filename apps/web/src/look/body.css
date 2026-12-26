@@ -41,12 +41,12 @@
 /* All equally wide, so a tap never moves the next one away under the hand. */
 .moves {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
 }
 @container (min-width: 40rem) {
   .moves {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 .moves .pill {
@@ -55,6 +55,12 @@
 .moves small {
   font-size: 0.9375rem;
   opacity: 0.85;
+}
+/* On a very narrow card the word alone has to do. */
+@container (width < 18.5rem) {
+  .moves small {
+    display: none;
+  }
 }
 .moves .pill[data-done] {
   border-color: transparent;
@@ -68,6 +74,20 @@
   color: rgb(255 255 255 / 0.8);
 }
 
+.sleep-card {
+  container-type: inline-size;
+}
+/* "Under your goal" is long. On a phone it says "Under goal", and the words below say it again. */
+@container (width < 19.5rem) {
+  .sleep-your {
+    display: none;
+  }
+}
+@container (width < 17.4rem) {
+  .sleep-card .card-head .chip {
+    display: none;
+  }
+}
 .sleep-card .dial {
   margin-top: 0.375rem;
 }

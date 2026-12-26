@@ -70,25 +70,27 @@ const newPictures = async (page: Page, wait = 300) => {
 const atRest = (page: Page) => expect.poll(() => newPictures(page), { timeout: 8000 }).toBe(0)
 
 test('one tap changes the card, the ring and the score, Undo takes it back, and it is still there later', async ({ page }) => {
-  await openDay(page)
-  await says(page, { glasses: '4', liters: '1 of 1.5 L' })
-  await expect(score(page, 55)).toBeVisible()
+  // Nothing is planned and there are no habits, so the score is how full the water ring is: 1 of 6 glasses is 17.
+  await openDay(page, { empty: true })
+  await button(page, '+ glass').click()
+  await says(page, { glasses: '1', liters: '0.25 of 1.5 L' })
+  await expect(score(page, 17)).toBeVisible()
 
   await button(page, '+ glass').click()
-  await says(page, { glasses: '5', liters: '1.25 of 1.5 L' })
-  await expect(score(page, 63)).toBeVisible()
+  await says(page, { glasses: '2', liters: '0.5 of 1.5 L' })
+  await expect(score(page, 33)).toBeVisible()
 
   await button(page, 'Undo').click()
-  await says(page, { glasses: '4', liters: '1 of 1.5 L' })
-  await expect(score(page, 55)).toBeVisible()
-  await expect.poll(() => drunk(page)).toEqual([250, 250, 250, 250])
+  await says(page, { glasses: '1', liters: '0.25 of 1.5 L' })
+  await expect(score(page, 17)).toBeVisible()
+  await expect.poll(() => drunk(page)).toEqual([250])
 
   await button(page, '+ glass').click()
-  await expect.poll(() => drunk(page)).toHaveLength(5)
+  await expect.poll(() => drunk(page)).toHaveLength(2)
   await forgetCopy(page)
   await page.reload()
-  await says(page, { glasses: '5', liters: '1.25 of 1.5 L' })
-  await expect(score(page, 63)).toBeVisible()
+  await says(page, { glasses: '2', liters: '0.5 of 1.5 L' })
+  await expect(score(page, 33)).toBeVisible()
 })
 
 test('Ctrl+Z takes back a glass and says so, and also brings back what the button "Undo" took', async ({ page }) => {

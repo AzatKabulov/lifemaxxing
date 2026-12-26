@@ -245,26 +245,29 @@ test.describe('moving', () => {
   })
 
   test('a tap ticks the open line, with its minutes, the ring and the score, and Undo takes all of it back', async ({ page }) => {
-    await openDay(page)
+    await openDay(page, { empty: true })
+    await field(page).fill('gym 2pm, read 20 pages')
+    await page.keyboard.press('Enter')
     const move = card(page, 'Move my body')
     await expect(move).toContainText('No workout yet')
-    await expect(rings(page)).toContainText('3 of 7 done')
-    await expect(score(page)).toHaveAccessibleName(/55/)
+    await expect(rings(page)).toContainText('0 of 2 done')
+    await expect(score(page)).toHaveAccessibleName(/nothing logged yet/)
     await move.getByRole('button', { name: /^Gym/ }).click()
     await expect(page.locator('.effect-pop')).toHaveText('+1')
     await expect(move).toContainText('60 min workout')
-    await expect(rings(page)).toContainText('4 of 7 done')
-    await expect(score(page)).toHaveAccessibleName(/62/)
-    await expect(page.getByRole('button', { name: 'Done (4)' })).toBeVisible()
+    await expect(rings(page)).toContainText('1 of 2 done')
+    // Half of the plan, and no water yet: (50 + 0) / 2.
+    await expect(score(page)).toHaveAccessibleName('Day score 25 of 100')
+    await expect(page.getByRole('button', { name: 'Done (1)' })).toBeVisible()
 
     await move.getByRole('button', { name: /^Gym/ }).click()
     await expect(message(page)).toContainText('"Gym" is done already.')
-    await expect(rings(page)).toContainText('4 of 7 done')
+    await expect(rings(page)).toContainText('1 of 2 done')
 
     await page.keyboard.press('Control+z')
     await expect(move).toContainText('No workout yet')
-    await expect(rings(page)).toContainText('3 of 7 done')
-    await expect(score(page)).toHaveAccessibleName(/55/)
+    await expect(rings(page)).toContainText('0 of 2 done')
+    await expect(score(page)).toHaveAccessibleName(/nothing logged yet/)
   })
 
   // The day has lines already. The very first one of an empty day makes the list above lower, and all cards move up.
@@ -529,9 +532,15 @@ for (const { name, opener: called, label, typed, words } of SHEETS) {
       await expect(message(page).last()).toContainText(`Your goal is ${words(typed[i]!)} now`)
       await expect(opener).toBeFocused()
     }
-    await opener.click()
-    await page.keyboard.press('Escape')
     await undo(page)
+    await expect(card(page, name)).toContainText(words(typed[3]))
+
+    // Without a change there is nothing to say, and nothing to take back.
+    await opener.click()
+    await expect(sheet(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(message(page)).toBeEmpty()
     await expect(card(page, name)).toContainText(words(typed[3]))
   })
 }

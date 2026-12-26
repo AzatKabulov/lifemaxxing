@@ -28,9 +28,9 @@ const ICONS = [
 ] as const
 
 /** Its picture. As long as none was picked, it is a folder. */
-export function projectIcon({ icon }: Pick<Project, 'icon'>) {
+export function projectIcon({ icon }: Pick<Project, 'icon'>, size = 'size-6') {
   const Icon = iconNamed(icon || ICONS[0][0])
-  return <Icon className="size-6" />
+  return <Icon className={size} />
 }
 
 const STATUSES = [
@@ -85,7 +85,7 @@ export function ProjectSheet({ world, id, onClose }: ProjectSheetProps) {
     key,
     name: (
       <>
-        {projectIcon({ icon: key })}
+        {projectIcon({ icon: key }, 'size-5')}
         <span className="sr-only">{name}</span>
       </>
     ),
@@ -145,7 +145,7 @@ export function ProjectSheet({ world, id, onClose }: ProjectSheetProps) {
             <Pills label="Now it is" options={STATUSES} value={shown.status} onChange={(status) => setFields({ ...fields, status })} />
           </div>
         )}
-        <div>
+        <div className="icon-pills">
           <Caption aria-hidden="true">Icon</Caption>
           <Pills
             label="Icon"
