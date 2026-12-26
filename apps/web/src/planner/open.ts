@@ -7,6 +7,7 @@ import { say } from '../parts/messages.ts'
 import { errorNotes } from './errors.ts'
 import { lookKeeper } from './look.ts'
 import { sealKeeper } from './seal.ts'
+import { undoWithKeys } from './undo.ts'
 
 // From the first moment on, also before anybody is signed in. The notes wait until a planner is open.
 const { note, writeTo } = errorNotes(import.meta.env.VITE_VERSION, () => window.location.pathname)
@@ -15,12 +16,6 @@ window.addEventListener('error', ({ error, message }) => {
   if (!message.startsWith('ResizeObserver loop')) note(error ?? message)
 })
 window.addEventListener('unhandledrejection', ({ reason }) => note(reason))
-
-/** In a text field, Ctrl+Z belongs to the text. */
-const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]')
-
-const isUndo = ({ key, ctrlKey, metaKey, shiftKey, altKey }: KeyboardEvent) =>
-  key.toLowerCase() === 'z' && (ctrlKey || metaKey) && !shiftKey && !altKey
 
 /** Opens the planner of one person and ties it to this browser: its connection, its keys, its look and its mistakes. */
 export function openPlanner(userId: string, server: Server): Store {
@@ -61,10 +56,7 @@ export function openPlanner(userId: string, server: Server): Store {
   document.addEventListener(
     'keydown',
     (event) => {
-      if (!isUndo(event) || event.defaultPrevented || isTyping(event.target) || isCovered()) return
-      event.preventDefault()
-      const words = store.undo()
-      say(words === null ? 'There is nothing left to undo.' : `Undone: ${words}`)
+      if (!isCovered()) undoWithKeys(store, event)
     },
     { signal },
   )
