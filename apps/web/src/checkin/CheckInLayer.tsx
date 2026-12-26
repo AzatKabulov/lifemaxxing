@@ -15,6 +15,8 @@ export interface CheckInStep {
   isAnswered: boolean
   /** What the main button says instead. */
   next?: string
+  /** Quick clicks that were meant for the steps before don't end it. */
+  holds?: boolean
   content: ReactNode
 }
 
@@ -37,8 +39,10 @@ function StepBox({ question, content, place, isBack, ref }: StepBoxProps) {
   useLayoutEffect(() => {
     const first = box.current?.querySelector<HTMLElement>('input, textarea, [tabindex="0"], button')
     // On a phone, a text field would open the keyboard over half of the step.
-    const opensKeys = first?.matches('input, textarea') && matchMedia('(pointer: coarse)').matches
-    ;(first && !opensKeys ? first : box.current)?.focus({ preventScroll: true })
+    const opensKeys = first?.matches('input, textarea') && isTouched()
+    // The ring is for the keys. It doesn't show on a check-in that opens by itself or after a click.
+    const usesKeys = document.activeElement?.matches(':focus-visible')
+    ;(first && !opensKeys ? first : box.current)?.focus({ preventScroll: true, ...(!usesKeys && { focusVisible: false }) })
   }, [])
 
   return (
@@ -64,9 +68,15 @@ function StepBox({ question, content, place, isBack, ref }: StepBoxProps) {
   )
 }
 
-/** Buttons do their own thing with Enter. For what is only picked or ticked there is Space, so Enter can go on. */
+const isTouched = () => matchMedia('(pointer: coarse)').matches
+
+/**
+ * Buttons do their own thing with Enter. For what is only picked or ticked there is Space, so Enter can go on.
+ * On a phone, Enter is the only way to a new line.
+ */
 const hasOwnEnter = (target: EventTarget) =>
-  target instanceof Element && target.closest('button, a') !== null && !target.closest('[role="radio"], [role="checkbox"]')
+  target instanceof Element &&
+  (target.matches('textarea') ? isTouched() : target.closest('button, a') !== null && !target.closest('[role="radio"], [role="checkbox"]'))
 
 interface CheckInLayerProps {
   title: string
@@ -136,7 +146,7 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
             Back
           </Button>
         )}
-        <Button kind={now.isAnswered || now.next ? 'strong' : 'plain'} className="checkin-next" onClick={() => go(1)}>
+        <Button kind={now.isAnswered || now.next ? 'strong' : 'plain'} className="checkin-next" onClick={({ detail }) => (detail < 2 || !now.holds) && go(1)}>
           {now.next ?? (now.isAnswered ? 'Next' : 'Skip')}
         </Button>
       </footer>
