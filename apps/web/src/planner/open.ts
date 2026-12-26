@@ -6,6 +6,7 @@ import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'
 import { errorNotes } from './errors.ts'
 import { lookKeeper } from './look.ts'
+import { sealKeeper } from './seal.ts'
 
 // From the first moment on, also before anybody is signed in. The notes wait until a planner is open.
 const { note, writeTo } = errorNotes(import.meta.env.VITE_VERSION, () => window.location.pathname)
@@ -24,6 +25,7 @@ const isUndo = ({ key, ctrlKey, metaKey, shiftKey, altKey }: KeyboardEvent) =>
 /** Opens the planner of one person and ties it to this browser: its connection, its keys, its look and its mistakes. */
 export function openPlanner(userId: string, server: Server): Store {
   const look = lookKeeper()
+  const seals = sealKeeper({ isHidden: () => document.hidden })
 
   const store = openStore({
     userId,
@@ -42,6 +44,8 @@ export function openPlanner(userId: string, server: Server): Store {
       // A note that is refused is not worth another note.
       if (changes.every(({ table }) => table === 'client_errors')) return
       note(error, JSON.stringify(changes))
+      // The owner didn't do that one, so there is nothing to say.
+      if (seals.refused(changes)) return
       say("Your last change couldn't be saved, so it was taken back.")
     },
   })
@@ -73,7 +77,7 @@ export function openPlanner(userId: string, server: Server): Store {
     },
     { signal },
   )
-  const stops = [writeTo(store), look.tieTo(store)]
+  const stops = [writeTo(store), look.tieTo(store), seals.tieTo(store)]
 
   return {
     ...store,
