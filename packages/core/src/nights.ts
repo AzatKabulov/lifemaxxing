@@ -42,6 +42,8 @@ export interface SaidNight {
   minutes?: number | undefined
   from?: number | undefined
   to?: number | undefined
+  /** Where the first number of this night was said. */
+  source?: Log['source']
 }
 
 /** What is known about a night once this was said. The third of its three numbers follows from the other two. */
@@ -63,10 +65,16 @@ export function nightWith(rows: Tables, { day, minutes, ...said }: SaidNight): N
 }
 
 /** Changes the night of a day, or writes down the first one. */
-export const changeNight: Action<SaidNight> = (world, said) => {
+export const changeNight: Action<SaidNight> = (world, { source, ...said }) => {
   const { minutes, from, to } = nightWith(world.rows, said)
   if (minutes === null || !(minutes >= 0 && minutes <= LONGEST_NIGHT) || said.day > todayOf(world)) return []
-  return setMetric(world, { metric: 'sleep_min', value: minutes, day: said.day, ...(from !== null && to !== null && { meta: { from, to } }) })
+  return setMetric(world, {
+    metric: 'sleep_min',
+    value: minutes,
+    day: said.day,
+    ...(source && { source }),
+    ...(from !== null && to !== null && { meta: { from, to } }),
+  })
 }
 
 // ---------------------------------------------------------------------------
