@@ -253,6 +253,22 @@ test('a second click on an idea puts it back, also onto a later day and after "B
   await expect.poll(() => bigOnes(page)).toEqual([])
 })
 
+test('a click beside the panel takes nothing away: the words stay, and so do the keys', async ({ page }) => {
+  await openMorning(page)
+  await goTo(page, 'Your 3 big things today')
+  await layer(page).getByRole('textbox').fill('One')
+  await page.keyboard.press('Enter')
+  await page.mouse.click(30, 500)
+  await page.keyboard.press('Control+z')
+  await expect(layer(page).locator('.big-things li[data-picked]')).toHaveCount(0)
+  await page.keyboard.type('report')
+  await page.mouse.click(30, 500)
+  await expect(layer(page).getByRole('textbox')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(layer(page)).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: 'report' })).toBeVisible()
+})
+
 test('Ctrl+Z takes back one answer after the other', async ({ page }) => {
   await openMorning(page)
   await goTo(page, 'How do you feel?')
