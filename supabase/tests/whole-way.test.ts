@@ -175,8 +175,8 @@ test('projects and their steps', async () => {
 
   laptop.closeAll()
   const rows = (await visit()).read().rows!
-  const said = projectsOf(rows).map(({ project, done, next }) => [project.name, done, ...next.map(({ title, day }) => `${title} ${day}`)])
-  expect(said).toEqual([['Build a shed', 1, `Buy the wood ${addDays(DAY, 1)}`, 'Paint it null']])
+  const said = projectsOf(rows).map(({ project, done, next }) => [project.name, done, next.map(({ title, day }) => `${title} ${day}`)])
+  expect(said).toEqual([['Build a shed', 1, [`Buy the wood ${addDays(DAY, 1)}`, 'Paint it null']]])
   expect(restingProjectsOf(rows).map(({ project }) => project.name)).toEqual(['Sell the boat'])
 })
 
