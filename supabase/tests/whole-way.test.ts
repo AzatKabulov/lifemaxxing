@@ -9,6 +9,7 @@ import {
   finishItem,
   GROUPS,
   habitOn,
+  linesOf,
   logMetric,
   METRICS,
   moveItem,
@@ -25,10 +26,12 @@ import {
   snoozeItem,
   TABLES,
   tickHabit,
+  tickLine,
   understand,
   type Change,
   type HabitFields,
   type MetricKey,
+  type Tables,
   type World,
 } from '@lifemaxxing/core'
 import { supabaseServer, type Server } from '@lifemaxxing/data'
@@ -141,6 +144,26 @@ test('habits, ticks and a slip', async () => {
   expect(ringsOf(rows, DAY).at(-1)).toMatchObject({ key: 'habits', have: 2, of: 3 })
 })
 
+const yoga = (rows: Tables | null) => [...rows!.habits.values()].find(({ name }) => name === 'Yoga')!
+
+test('a habit and the line with its name', async () => {
+  const store = await visit()
+  store.act((world) => understand(world, { text: 'yoga 2pm, yoga', day: DAY }).changes)
+  store.act((world) => finishItem(world, { id: find(store, 'Yoga').id }))
+  store.act((world) => addHabit(world, { name: 'Yoga', times_per_week: 3 }))
+  store.act((world) => tickHabit(world, { id: yoga(world.rows).id, done: false }), 'Yoga not done')
+  expect(store.undo()).toBe('Yoga not done')
+  await settled(store)
+  expect(refused).toEqual([])
+  expect(await loadedAnew()).toEqual(plain(store.read().rows))
+
+  laptop.closeAll()
+  const { rows } = (await visit()).read()
+  const habit = yoga(rows)
+  expect(habitOn(rows!, habit, DAY, DAY)).toMatchObject({ done: true, week: { have: 1, of: 3 } })
+  expect(itemsOf(rows).filter(({ title }) => title === 'Yoga').map(({ habit_id }) => habit_id)).toEqual([habit.id, habit.id])
+})
+
 const TITLES = ['Gym', 'read 20 min', 'x'.repeat(500), '  a \n b\t ', '👩‍🚀'.repeat(90), '\uD83D', "Robert'); drop --", '0', '\u0000 zero']
 const COLORS = ['violet', 'gold', 'red'] as const
 const NUMBERS = [0, -5, 0.1 + 0.2, 7.25, 1_000_000, 123_456.789_012, 250]
@@ -173,6 +196,10 @@ function something(world: World, roll: (sides: number) => number): Change[] {
     () => changeHabit(world, { id: habit, ...said(), day: lately }),
     () => removeHabit(world, { id: habit, day: lately }),
     () => tickHabit(world, { id: habit, day: lately, done: roll(3) > 0 }),
+    () => {
+      const lines = linesOf(world.rows, lately)
+      return lines.length > 0 ? tickLine(world, { line: pick(lines), day: lately, done: roll(3) > 0 }) : []
+    },
     () => slip(world, { id: habit, day: lately, slipped: roll(3) > 0 }),
     () => setGoal(world, { metric: pick(Object.keys(METRICS) as MetricKey[]), value: pick(NUMBERS), day: lately }),
     () => understand(world, { text: `${pick(TITLES)} ${roll(24)}:${10 + roll(50)}, ${pick(TITLES)}`, day: pick([DAY, day]) }).changes,
@@ -194,6 +221,7 @@ function something(world: World, roll: (sides: number) => number): Change[] {
         window_to: numbers(),
         metric_id: pick([null, ...world.rows.metrics.keys()]),
         area_id: pick([null, ...world.rows.areas.keys()]),
+        habit_id: pick([null, ...world.rows.habits.keys()]),
         amount: pick([null, ...NUMBERS]),
       }),
     () => moveItem(world, { id, to: pick([{ day }, { group: pick(GROUPS), before: null }]) }),
