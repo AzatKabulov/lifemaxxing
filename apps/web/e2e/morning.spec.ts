@@ -284,7 +284,8 @@ test('a double click on an X takes one big thing away, not two', async ({ page }
   await page.mouse.dblclick(...(await spot(picked.first().getByRole('button'))))
   await expect(picked).toHaveText(names.slice(1))
   // The keys press it as well.
-  await picked.first().getByRole('button').focus()
+  await picked.last().getByRole('button').focus()
+  await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Enter')
   await expect(picked).toHaveText(names.slice(2))
 })
@@ -313,6 +314,20 @@ test('words in the field are still there after a reload', async ({ page }) => {
   await layer(page).getByRole('textbox').fill('Paint the fence')
   await main(page).click()
   await expect.poll(() => bigOnes(page)).toEqual(['Paint the fence'])
+})
+
+test('after the button that has opened it is gone, the keys go on in the page', async ({ page }) => {
+  await openMorning(page)
+  await page.keyboard.press('Escape')
+  const button = page.getByRole('button', { name: 'Morning check-in' })
+  await button.click()
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
+  await button.click()
+  await goTo(page, 'Your 3 big things today')
+  await main(page).click()
+  await expect(button).toHaveCount(0)
+  await expect(page.getByRole('main')).toBeFocused()
 })
 
 test('Ctrl+Z takes back one answer after the other', async ({ page }) => {

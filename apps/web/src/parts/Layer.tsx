@@ -92,8 +92,13 @@ function Panel({ kind, title, onClose, children, actions }: PanelProps) {
       const giveBack = layer.contains(document.activeElement) || document.activeElement === document.body
       remove()
       if (giveBack && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true })
+      // The button that has opened a wide one is often gone when it closes. Then the keys go on in the page.
+      if (!giveBack || kind !== 'wide') return
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && !isCovered()) ground?.querySelector('main')?.focus({ preventScroll: true })
+      })
     }
-  }, [present, before])
+  }, [present, before, kind])
 
   // Also before the first paint, so Esc works from the first moment.
   useLayoutEffect(() => {
