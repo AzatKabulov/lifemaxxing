@@ -22,6 +22,7 @@ import { say } from '../parts/messages.ts'
 import { StepField } from '../parts/StepField.tsx'
 import { useRest } from '../parts/useRest.ts'
 import type { CardProps } from './card.ts'
+import { Checks } from './Checks.tsx'
 import { GoalSheet, type GoalField } from './GoalSheet.tsx'
 import { NotYet } from './NotYet.tsx'
 import { useReach } from './useReach.ts'
@@ -136,6 +137,7 @@ export function MoveCard({ world, day, today }: CardProps) {
           {workoutWords(amountOn(rows, 'workout_min', day) ?? 0, targetOn(rows, 'workout_min', day)?.value)}
         </p>
       </NotYet>
+      <Checks world={world} day={day} today={today} card="move" />
       <GoalSheet world={world} day={day} open={isOpen} onClose={() => setOpen(false)} title="Move my body" goals={GOALS} />
     </Card>
   )
