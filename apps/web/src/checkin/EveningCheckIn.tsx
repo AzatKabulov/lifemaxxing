@@ -1,4 +1,4 @@
-import { dayRowOf, feelingOf, finishCheckIn, saveGoodThing } from '@lifemaxxing/core'
+import { dayRowOf, dayScoreOf, feelingOf, finishCheckIn, saveGoodThing } from '@lifemaxxing/core'
 import { useCallback, useState } from 'react'
 import { useAct } from '../planner/useAct.ts'
 import type { CheckInProps } from './checkIn.ts'
@@ -30,6 +30,7 @@ export function EveningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
   /** It can be done again: then the day is sealed with what was changed after that. */
   const finish = () => act('Day closed', (now) => finishCheckIn(now, { which, day }))
 
+  const score = step === LAST ? dayScoreOf(world, day) : null
   const steps: CheckInStep[] = []
   if (hasDoables(world, day)) {
     steps.push({ key: 'done', question: 'What got done?', isAnswered: false, next: 'Next', content: <DoneStep world={world} day={day} /> })
@@ -62,6 +63,7 @@ export function EveningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
       isAnswered: true,
       next: 'Good night',
       holds: true,
+      ...(score !== null && { says: `Day score ${score} of 100` }),
       content: <ScoreStep world={world} day={day} />,
     },
   )
