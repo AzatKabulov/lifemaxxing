@@ -1,12 +1,12 @@
 import { set, type Action, type Change, type Tables, type World } from './changes.ts'
-import { byText, dayStartOf, lifeMinutes, todayOf } from './day.ts'
+import { byText, lifeMinutes, todayOf } from './day.ts'
 import { byDay, changeDay, dayRowOf, type CheckIn } from './days.ts'
 import { feelingOf, type Feeling } from './feelings.ts'
 import { amountOn, daysWith, hasLogs, lastLogOn, logsOn, targetOn } from './logged.ts'
 import { ringsOf, scoreOf, type Ring } from './rings.ts'
 import type { Item, Rows } from './rows.ts'
 import { METRICS, type MetricKey } from './start.ts'
-import { lifeDay, MINUTES_PER_DAY, type Day } from './time.ts'
+import { MINUTES_PER_DAY, type Day } from './time.ts'
 
 // Every day that is over is kept as a few numbers. The year view and the patterns read them, so they don't have to go
 // through all logs again, and a new habit or a later version of the rules can't change what an old day was.
@@ -137,30 +137,33 @@ export function factsOf(rows: Tables, day: Day): Facts | null {
 /** Another device can already have a newer version of the site. What that one wrote, this one doesn't understand. */
 const isNewer = (row: Rows['days'] | undefined) => ((row?.facts?.v as number | undefined) ?? 0) > VERSION
 
-/** Sealed, after the day was over, and nothing of the day was changed since then. In the evening it was not over yet. */
-function fits({ rows, timezone }: World, row: Rows['days']): boolean {
-  if (isNewer(row)) return true
-  const wasOver = row.sealed_at !== null && lifeDay(new Date(row.sealed_at), timezone, dayStartOf(rows)) > row.day
-  return wasOver && stampedAs(row) === stampOf(rows, row.day)
-}
+/**
+ * Sealed, and nothing of the day was changed since then. It only looks at what is saved, never at the clock or the
+ * place of now: after a flight or with another start of the day, every old day would want a new seal.
+ */
+const fits = (rows: Tables, row: Rows['days']): boolean =>
+  isNewer(row) || (row.sealed_at !== null && stampedAs(row) === stampOf(rows, row.day))
 
 /** The score of a day to show. An old day has the one of its seal, as long as that is right. */
 export function dayScoreOf(world: World, day: Day): number | null {
   const { rows } = world
   const row = dayRowOf(rows, day)
-  return row?.facts && day < todayOf(world) && fits(world, row) ? row.score : scoreOf(asPlanned(rows, day), day)
+  return row?.facts && day < todayOf(world) && fits(rows, row) ? row.score : scoreOf(asPlanned(rows, day), day)
 }
 
-/** Keeps the score and the facts of a day, or takes the seal off when nothing is known about the day any more. */
+/**
+ * Keeps the score and the facts of a day, or takes the seal off when nothing is known about the day any more.
+ * A day that is closed in the evening isn't over yet, so it gets no `sealed_at`, and is sealed once more later.
+ */
 export const sealDay: Action<{ day: Day }> = (world, { day }) => {
   const { rows } = world
   const today = todayOf(world)
   const row = dayRowOf(rows, day)
-  if (day > today || (row?.facts && (day === today ? isNewer(row) : fits(world, row)))) return []
+  if (day > today || (row?.facts && fits(rows, row))) return []
   const facts = factsOf(rows, day)
   if (!facts) return row ? set('days', row, { score: null, facts: null, sealed_at: null }) : []
-  if (day === today && row && stampedAs(row) === facts.stamp) return []
-  return changeDay(world, day, { score: scoreOf(asPlanned(rows, day), day), facts, sealed_at: world.now.toISOString() })
+  const score = scoreOf(asPlanned(rows, day), day)
+  return changeDay(world, day, { score, facts, sealed_at: day < today ? world.now.toISOString() : null })
 }
 
 /** The days that are over and have no seal, or one that is not right any more. The oldest comes first. */
@@ -172,7 +175,7 @@ export function daysToSeal(world: World): Day[] {
   return [...new Set([...logged, ...byDay(rows.items).keys(), ...seals.keys()])]
     .filter((day) => {
       const seal = seals.get(day)
-      return day < today && (seal ? !fits(world, seal) : isKnown(rows, day))
+      return day < today && (seal ? !fits(rows, seal) : isKnown(rows, day))
     })
     .toSorted(byText)
 }

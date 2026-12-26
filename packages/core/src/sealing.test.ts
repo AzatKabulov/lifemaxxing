@@ -3,6 +3,7 @@ import { addItem, changeItem, changeProfile, finishItem, logMetric, removeItem, 
 import { add, set, undo, type Change, type World } from './changes.ts'
 import { changeDay, dayRowOf } from './days.ts'
 import { saveFeeling } from './feelings.ts'
+import { addHabit } from './habit-actions.ts'
 import { ringsOf, scoreOf } from './rings.ts'
 import type { Item } from './rows.ts'
 import { dayRingsOf, dayScoreOf, daysToSeal, factsOf, movedOnFrom, sealDay, sealDays } from './sealing.ts'
@@ -32,6 +33,10 @@ const leave = (world: World, title: string, day: Day | null) => {
   const note = add(world, 'item_days', { item_id: id, day: YESTERDAY, status: 'skipped', moved_to: day })
   return after(world, [...changeItem(world, { id, day }), note])
 }
+
+/** Today, closed at half past nine, and the same planner the next morning. */
+const evening = () => seal({ ...log(startedWorld(), { metric: 'water_ml', value: 750 }), now: new Date('2027-03-10T21:30:00Z') }, TODAY)
+const morning = (world: World) => ({ ...world, now: new Date('2027-03-11T08:00:00Z') })
 
 const water = (world: World) => [...world.rows.logs.values()].find(({ value }) => value === 750)!
 const goal = (world: World, from_day: Day) =>
@@ -252,14 +257,41 @@ describe('which days have to be sealed', () => {
     expect(daysToSeal({ ...world, now: new Date('2027-03-11T04:00:00Z') })).toEqual([TODAY])
   })
 
-  test('never today, because it is not over. What was sealed in the evening is sealed once more in the morning', () => {
-    const evening = { ...log(startedWorld(), { metric: 'pages', value: 4 }), now: new Date('2027-03-10T21:30:00Z') }
-    const sealed = seal(evening, TODAY)
-    expect(rowOf(sealed, TODAY)?.sealed_at).toBe('2027-03-10T21:30:00.000Z')
-    expect(daysToSeal(log(sealed, { metric: 'water_ml', value: 250 }))).toEqual([])
-    const morning = { ...sealed, now: new Date('2027-03-11T08:00:00Z') }
-    expect(daysToSeal(morning)).toEqual([TODAY])
-    expect(daysToSeal(seal(morning, TODAY))).toEqual([])
+  describe('a day that was closed in the evening', () => {
+    test('has its score, but it is only sealed when it is over', () => {
+      const world = evening()
+      expect(rowOf(world, TODAY)).toMatchObject({ score: 50, facts: { logged: { water_ml: 750 } }, sealed_at: null })
+      expect(daysToSeal(world)).toEqual([])
+      expect(daysToSeal(morning(world))).toEqual([TODAY])
+      const sealed = seal(morning(world), TODAY)
+      expect(rowOf(sealed, TODAY)).toMatchObject({ score: 50, sealed_at: '2027-03-11T08:00:00.000Z' })
+      expect(daysToSeal(sealed)).toEqual([])
+    })
+
+    test('is left alone when a newer version has closed it', () => {
+      const world = evening()
+      const newer = after(world, set('days', rowOf(world, TODAY)!, { facts: { v: 2 } }))
+      expect(sealDay(newer, { day: TODAY })).toEqual([])
+    })
+
+    test('counts the glass at 23:50, and the habit that was new that night', () => {
+      const late = { ...evening(), now: new Date('2027-03-10T23:50:00Z') }
+      expect(rowOf(seal(morning(log(late, { metric: 'water_ml', value: 750 })), TODAY), TODAY)).toMatchObject({ score: 100 })
+      const habit = after(late, addHabit(late, { name: 'Stretch' }))
+      expect(rowOf(seal(morning(habit), TODAY), TODAY)).toMatchObject({ score: 25 })
+    })
+  })
+
+  test.each<[string, (world: World) => World]>([
+    ['in another part of the world', (world) => ({ ...world, timezone: 'America/Los_Angeles' })],
+    ['on the other side of it', (world) => ({ ...world, timezone: 'Pacific/Auckland' })],
+    ['when the day starts much later now', (world) => after(world, changeProfile(world, { day_start: h(10) }))],
+    ['when a clock is wrong', (world) => ({ ...world, now: new Date('2037-01-01T00:00:00Z') })],
+  ])('a sealed one stays as it is %s', (_, move) => {
+    const world = move({ ...seal(usual()), now: new Date('2027-03-12T20:00:00Z') })
+    expect(daysToSeal(world)).toEqual([])
+    const other = after(world, set('days', rowOf(world)!, { score: 77 }))
+    expect(dayScoreOf(other, YESTERDAY)).toBe(77)
   })
 
   test.each<[string, (world: World) => Change[]]>([
