@@ -3,6 +3,7 @@ import {
   clockWords,
   dayWords,
   finishStep,
+  NOT_YET,
   projectsOf,
   restingProjectsOf,
   type Day,
@@ -116,7 +117,7 @@ function ProjectPart({ world, day, today, project, steps, done, onOpen, onOpenSt
   /** Tells whether anything changed. Without a change there is nothing to celebrate. */
   const tick = (item: Item, isDone: boolean): boolean => {
     if (day > today) {
-      say('That day has not come yet.')
+      say(NOT_YET)
       return false
     }
     const before = ticked.current.get(item.id)

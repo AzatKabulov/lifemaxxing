@@ -1,4 +1,4 @@
-import { habitsOf, quitOn, slip, type QuitDay } from '@lifemaxxing/core'
+import { habitsOf, NOT_YET, quitOn, slip, type QuitDay } from '@lifemaxxing/core'
 import { Plus } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { Steps } from '../parts/Bars.tsx'
@@ -15,7 +15,6 @@ import { ideasOf } from './habitIdeas.ts'
 import { useWelcome } from './HabitLines.tsx'
 import { HabitSheet } from './HabitSheet.tsx'
 import { bestWords } from './habitWords.ts'
-import { NOT_YET } from './useHabitActs.ts'
 import { useOpened } from './useOpened.ts'
 
 const YEAR = 365

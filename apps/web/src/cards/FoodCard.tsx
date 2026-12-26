@@ -5,6 +5,7 @@ import {
   lastLogOn,
   litres,
   logMetric,
+  NOT_YET,
   removeLog,
   settingsOf,
   targetOn,
@@ -70,7 +71,7 @@ export function FoodCard({ world, day, today }: CardProps) {
   const canUndo = !isAhead && lastLogOn(rows, 'water_ml', day) !== undefined
 
   const drink = (size: 'glass' | 'bottle', at: number) => {
-    if (isAhead) return say('That day has not come yet.')
+    if (isAhead) return say(NOT_YET)
     let isReached = false
     const step = act(
       (before, after) => {
