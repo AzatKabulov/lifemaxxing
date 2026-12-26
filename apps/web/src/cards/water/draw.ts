@@ -67,6 +67,9 @@ export function startWater(canvas: HTMLCanvasElement): Basin {
     for (let i = 0; i < POINTS; i++) paper.lineTo(left + ((right - left) * i) / (POINTS - 1), top - water.heights[i]! * calm())
     paper.lineTo(WIDTH, top - water.heights[POINTS - 1]! * calm())
     paper.lineTo(WIDTH, HEIGHT)
+    // A small dent below the glass, where nobody sees it. Without it still water is a simple rectangle. The browser
+    // draws that in another way, and learning it stops the page for 150 ms, just when the water comes to rest.
+    paper.lineTo(WIDTH / 2, HEIGHT - 2)
     const fill = paper.createLinearGradient(0, top, 0, HEIGHT)
     fill.addColorStop(0, 'rgb(255 255 255 / 0.95)')
     fill.addColorStop(1, colors.deep)
