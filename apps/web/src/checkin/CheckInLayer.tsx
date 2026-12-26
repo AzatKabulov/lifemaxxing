@@ -17,6 +17,8 @@ export interface CheckInStep {
   next?: string
   /** Quick clicks and keys that were meant for the steps before don't end it. */
   holds?: boolean
+  /** What a screen reader says when it comes to a step without anything to answer. */
+  says?: string
   content: ReactNode
 }
 
@@ -25,14 +27,14 @@ const HOLDS = 500
 
 const BUILD = { ...QUICK, duration: 0.32 }
 
-interface StepBoxProps extends Pick<CheckInStep, 'question' | 'content'> {
+interface StepBoxProps extends Pick<CheckInStep, 'question' | 'content' | 'says'> {
   place: string
   isBack: boolean
   ref?: Ref<HTMLElement>
 }
 
 /** One step. The new one can be used from its first frame, and the old one only fades. */
-function StepBox({ question, content, place, isBack, ref }: StepBoxProps) {
+function StepBox({ question, content, says, place, isBack, ref }: StepBoxProps) {
   const less = useLessMotion()
   const isThere = useIsPresent()
   const box = useRef<HTMLDivElement>(null)
@@ -67,7 +69,7 @@ function StepBox({ question, content, place, isBack, ref }: StepBoxProps) {
       <p id={`${id}-place`} className="sr-only">
         {place}
       </p>
-      <div ref={box} tabIndex={-1} className="outline-none">
+      <div ref={box} tabIndex={-1} className="outline-none" {...(says && { role: 'group', 'aria-label': says })}>
         {content}
       </div>
     </motion.section>
@@ -158,7 +160,14 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
       </header>
       <div className="checkin-steps">
         <AnimatePresence initial={false} mode="popLayout">
-          <StepBox key={now.key} question={now.question} content={now.content} place={`Step ${at + 1} of ${steps.length}`} isBack={isBack} />
+          <StepBox
+            key={now.key}
+            question={now.question}
+            content={now.content}
+            says={now.says}
+            place={`Step ${at + 1} of ${steps.length}`}
+            isBack={isBack}
+          />
         </AnimatePresence>
       </div>
       <footer>

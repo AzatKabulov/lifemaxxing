@@ -147,6 +147,16 @@ test('a second quick Enter does not close the score before it was seen', async (
   await expect(layer(page)).toHaveCount(0)
 })
 
+test('the score is read out, and after "Good night" the keys go on in the page', async ({ page }) => {
+  await openEvening(page)
+  await goTo(page, 'Your day')
+  const { score } = (await dayRow(page))!
+  await expect(step(page).getByRole('group', { name: `Day score ${score} of 100` })).toBeFocused()
+  await main(page).click()
+  await expect(layer(page)).toHaveCount(0)
+  await expect(page.getByRole('main')).toBeFocused()
+})
+
 test('many leftovers: all of them with one click, and Ctrl+Z takes back all of it', async ({ page }) => {
   await openDay(page, { at: '21:30' })
   const names = ['Wash the car', 'Call the bank', 'Fix the bike', 'Iron the shirts', 'Sort the mail', 'Clean the desk', 'Buy stamps']
