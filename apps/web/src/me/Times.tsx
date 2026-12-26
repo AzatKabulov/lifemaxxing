@@ -73,9 +73,10 @@ function TimeField({ world, label, value, help, fits, problem, words, make }: Ti
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the field inside it hears
     <div
-      onBlur={({ target }) => {
-        // When only the window loses the keys, the field still has the focus in it.
-        if (draft !== undefined && target !== document.activeElement) close()
+      onBlur={({ target, currentTarget, relatedTarget }) => {
+        // From the field to "+" is still the same visit, and when only the window loses the keys, the focus stays too.
+        const stays = currentTarget.contains(relatedTarget) || target === document.activeElement
+        if (draft !== undefined && !stays) close()
       }}
       onKeyDown={({ key, target }) => {
         if (key === 'Enter' && target instanceof HTMLInputElement && draft !== undefined) close()
