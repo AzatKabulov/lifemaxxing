@@ -2,6 +2,7 @@ import {
   addDays,
   clockWords,
   groupOf,
+  itemLine,
   lineWords,
   linesOf,
   moveItem,
@@ -10,6 +11,7 @@ import {
   type Day,
   type Group,
   type Item,
+  type Line,
   type Place,
   type World,
 } from '@lifemaxxing/core'
@@ -77,7 +79,7 @@ interface DayListProps {
   isOver: boolean
   showsDone: boolean
   onShowDone: (shows: boolean) => void
-  onOpen: (id: string) => void
+  onOpen: (line: Line) => void
   onPlan: () => void
 }
 
@@ -97,59 +99,62 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
       const to = find(now)
       return to ? moveItem(now, { id: item.id, to }) : []
     })
-  const { held, isDay, seen, inHand, x, y, lists, onPointerDown } = useLineDrag(world, (item, to) => move(item, () => to))
+  const { held, isDay, seen, inHand, x, y, lists, onPointerDown } = useLineDrag(world, day, (item, to) => move(item, () => to))
 
   const lines = useMemo(() => linesOf(seen, day), [seen, day])
   const waiting = useLinger(useMemo(() => lines.map(({ id, status }) => ({ id, done: status === 'done' })), [lines]))
-  const isFolded = ({ id, status }: Item) => status === 'done' && !waiting.has(id)
-  const open = lines.filter((item) => !isFolded(item))
+  const isFolded = ({ id, status }: Line) => status === 'done' && !waiting.has(id)
+  const open = lines.filter((line) => !isFolded(line))
   const done = lines.filter(isFolded)
 
   const box = useSteady<HTMLDivElement>(lines.length, held?.leaves === 'no')
   const walk = useWalk(box, open.map(({ id }) => id), showsDone ? done.map(({ id }) => id) : [])
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const item = rows.items.get(lineOf(event.target) ?? '')
-    if (!item || event.altKey || event.shiftKey) return
+    const id = lineOf(event.target)
+    const line = lines.find((one) => one.id === id)
+    if (!line || event.altKey || event.shiftKey) return
+    const { item } = line
     if (event.ctrlKey || event.metaKey) {
       const beside = BESIDE[event.key]
-      if (!beside || item.status !== 'open') return
-      move(item, (now) => beside(now, item.id))
+      if (!beside || line.status !== 'open') return
+      if (item) move(item, (now) => beside(now, item.id))
     } else if (event.key === 'Enter' || event.key === 'Delete') {
       // Holding the key would go on with the next line.
       if (event.repeat) return event.preventDefault()
-      if (event.key === 'Enter') onOpen(item.id)
-      else remove(item)
-    } else if (!walk.go(event.key, item.id)) return
+      if (event.key === 'Enter') onOpen(line)
+      else if (item) remove(item)
+    } else if (!walk.go(event.key, line.id)) return
     event.preventDefault()
   }
 
-  const words = (item: Item) => (
+  const words = (line: Line) => (
     <CheckLine
-      title={item.title}
-      done={item.status === 'done'}
-      time={item.start_min === null ? 'any' : clockWords(rows, item.start_min)}
-      note={isFolded(item) ? undefined : lineWords(rows, item)}
-      tabIndex={item.id === walk.stop ? 0 : -1}
-      onToggle={(next) => tick(item, next)}
-      onOpen={() => onOpen(item.id)}
+      title={line.title}
+      done={line.status === 'done'}
+      time={line.start_min === null ? 'any' : clockWords(rows, line.start_min)}
+      note={isFolded(line) ? undefined : lineWords(rows, line, day)}
+      tabIndex={line.id === walk.stop ? 0 : -1}
+      onToggle={(next) => tick(line, day, next)}
+      onOpen={() => onOpen(line)}
     />
   )
-  const row = (item: Item) => {
-    const isHeld = held?.id === item.id
+  const row = (line: Line) => {
+    const isHeld = held?.id === line.id
     return (
       <SlidingLine
-        key={item.id}
-        data-line={item.id}
+        key={line.id}
+        data-line={line.id}
+        data-stays={line.item ? undefined : ''}
         data-held={isHeld ? held.leaves : undefined}
         transition={{ layout: isHeld ? { duration: 0 } : SPRING.snap }}
       >
-        {words(item)}
+        {words(line)}
       </SlidingLine>
     )
   }
   const clock = profileOf(rows)?.clock_24h === false ? '12' : undefined
-  const isIn = (group: Group) => (item: Item) => groupOf(rows, item) === group
+  const isIn = (group: Group) => (line: Line) => groupOf(rows, line) === group
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the buttons inside it hear
@@ -213,7 +218,7 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
             aria-hidden="true"
             inert
           >
-            <div style={{ transformOrigin: held.grip }}>{words(inHand)}</div>
+            <div style={{ transformOrigin: held.grip }}>{words(itemLine(inHand))}</div>
           </motion.div>,
           document.body,
         )}

@@ -1,6 +1,6 @@
 import type { Tables } from './changes.ts'
-import { linesOf } from './day.ts'
 import { habitDay, habitsOf } from './habits.ts'
+import { linesOf } from './lines.ts'
 import { amountOn, hasLogs, targetOn } from './logged.ts'
 import type { Day } from './time.ts'
 import { glassesOf } from './water.ts'

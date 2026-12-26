@@ -1,4 +1,4 @@
-import { apply, moveItem, same, type Day, type Group, type Item, type Place, type World } from '@lifemaxxing/core'
+import { apply, linesOf, moveItem, same, type Day, type Group, type Item, type Place, type World } from '@lifemaxxing/core'
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { restOf, useDrag, type Spot } from '../parts/useDrag.ts'
 import { lineOf } from './useWalk.ts'
@@ -57,9 +57,10 @@ function dayAt(strip: Element, { x, y }: Spot): Day | null {
 
 /**
  * Lines can be dragged to another place of their day, or onto another day of the week strip.
+ * Habits stay where they are, because their time counts for every day.
  * `seen` is the day as it will be when the line is let go: the others make room, and it already has its new time.
  */
-export function useLineDrag(world: World, onDrop: (item: Item, to: Place) => void) {
+export function useLineDrag(world: World, day: Day, onDrop: (item: Item, to: Place) => void) {
   const { rows } = world
   /** The box around all lines of the day. */
   const lists = useRef<HTMLDivElement>(null)
@@ -73,13 +74,16 @@ export function useLineDrag(world: World, onDrop: (item: Item, to: Place) => voi
   }
 
   const placeAt = (id: string, spot: Spot): Place | null => {
-    const day = dayAt(cardOf(lists.current)!.querySelector('.days')!, spot)
-    if (day) return { day }
+    const other = dayAt(cardOf(lists.current)!.querySelector('.days')!, spot)
+    if (other) return { day: other }
     const box = lists.current!.getBoundingClientRect()
     const card = cardOf(lists.current)!.getBoundingClientRect()
     if (outside(spot.x, card.left, card.right) > AROUND || outside(spot.y, box.top, card.bottom) > AROUND) return null
 
-    slots.current ??= { all: slotsFor(lists.current!, id, (other) => rows.items.get(other)?.status === 'open'), now: null }
+    if (!slots.current) {
+      const open = new Set(linesOf(rows, day).flatMap((line) => (line.status === 'open' ? line.id : [])))
+      slots.current = { all: slotsFor(lists.current!, id, (other) => open.has(other)), now: null }
+    }
     const { all, now } = slots.current
     const across = ({ left, right }: Slot) => outside(spot.x - box.left, left, right)
     const away = (slot: Slot) => Math.abs(slot.middle + box.top - spot.middle) - (slot === now ? KEEPS : 0)

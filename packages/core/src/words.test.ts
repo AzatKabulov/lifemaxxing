@@ -3,6 +3,7 @@ import { addItem, changeItem, changeProfile, type ItemFields } from './actions.t
 import { add, type World } from './changes.ts'
 import { moveItem } from './move.ts'
 import { removeProject } from './projects.ts'
+import { linesOf } from './lines.ts'
 import { after, startedWorld } from './testing.ts'
 import { changeWords, lineWords } from './words.ts'
 
@@ -14,7 +15,7 @@ const withLine = (fields: ItemFields, world = startedWorld()): World =>
 const theLine = (world: World) => [...world.rows.items.values()][0]!
 const words = (fields: ItemFields, world?: World) => {
   const next = withLine(fields, world)
-  return lineWords(next.rows, theLine(next))
+  return lineWords(next.rows, linesOf(next.rows, TODAY)[0]!, TODAY)
 }
 
 describe('the small words under a line', () => {

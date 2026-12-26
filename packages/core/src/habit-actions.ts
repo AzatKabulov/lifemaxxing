@@ -1,9 +1,10 @@
-import { BIGGEST_VALUE, momentOn, oneLine, onClock } from './actions.ts'
-import { add, same, set, type Action, type Change, type World } from './changes.ts'
+import { BIGGEST_VALUE, finishItem, momentOn, oneLine, onClock, reopenItem } from './actions.ts'
+import { add, apply, same, set, type Action, type Change, type World } from './changes.ts'
 import { todayOf } from './day.ts'
 import { setGoal } from './goals.ts'
 import { livesOn, pastRulesOf, PILL_COLORS, PILL_SHAPES, reachedOn, ruleOn, type Habit, type PastRule, type Pill, type Rule } from './habits.ts'
 import { fixedId } from './ids.ts'
+import type { Line } from './lines.ts'
 import { logsOn, targetOn, tidySum } from './logged.ts'
 import { BLANK, type JsonObject } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
@@ -233,4 +234,13 @@ export const tickHabit: Action<{ id: string; day?: Day; done: boolean }> = (worl
 export const slip: Action<{ id: string; day?: Day; slipped: boolean }> = (world, { id, day = todayOf(world), slipped }) => {
   const habit = findHabit(world, id)
   return habit?.kind === 'quit' ? tick(world, habit, day, slipped) : []
+}
+
+/** Ticks a line of the day list, whatever stands behind it. Of several supplements it ticks the rest. */
+export const tickLine: Action<{ line: Pick<Line, 'item' | 'habits'>; day: Day; done: boolean }> = (world, { line, day, done }) => {
+  if (line.item) return (done ? finishItem : reopenItem)(world, { id: line.item.id })
+  const changes: Change[] = []
+  // Each one sees what the ones before it did: two habits can count the same thing.
+  for (const { id } of line.habits) changes.push(...tickHabit({ ...world, rows: apply(world.rows, changes) }, { id, day, done }))
+  return changes
 }

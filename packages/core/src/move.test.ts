@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { addItem, finishItem, removeItem, type ItemFields } from './actions.ts'
 import type { World } from './changes.ts'
-import { linesOf } from './day.ts'
+import { linesOf } from './lines.ts'
 import { moveItem, placeBeside, startAt, type Place } from './move.ts'
 import { after, startedWorld } from './testing.ts'
 import { formatClock } from './time.ts'

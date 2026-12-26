@@ -1,6 +1,8 @@
 import { amountOf } from './actions.ts'
 import type { Tables, World } from './changes.ts'
 import { isStep, profileOf, todayOf } from './day.ts'
+import { reachedOn } from './habits.ts'
+import type { Line } from './lines.ts'
 import type { Item } from './rows.ts'
 import { addDays, formatClock, formatDay, formatLength, type Day } from './time.ts'
 
@@ -22,8 +24,10 @@ export function dayWords(world: World, day: Day): string {
   return formatDay(day, 'short') + (year === today.slice(0, 4) ? '' : ` ${year}`)
 }
 
-/** The small words under a line: "fixed, 20 min", "flexible, 12:00 to 18:00", or only how long it takes. */
-export function lineWords(rows: Tables, { timing, length_min, window_from, window_to }: Item): string {
+/** The small words under a line: "fixed, 20 min", "flexible, 12:00 to 18:00", only how long it takes, or "1 of 2 taken". */
+export function lineWords(rows: Tables, { timing, length_min, window_from, window_to, habits }: Line, day: Day): string {
+  const taken = habits.filter((habit) => reachedOn(rows, habit, day).done).length
+  if (taken > 0 && taken < habits.length) return `${taken} of ${habits.length} taken`
   if (window_from !== null && window_to !== null) {
     return `flexible, ${clockWords(rows, window_from)} to ${clockWords(rows, window_to)}`
   }

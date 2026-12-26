@@ -1,8 +1,9 @@
 import { addItem, changeItem, finishItem, logMetric, type ItemFields } from './actions.ts'
 import { settingsOf } from './cards.ts'
 import { apply, rowId, type Change, type Tables, type World } from './changes.ts'
-import { linesOf, profileOf, quickTasksOf, todayOf } from './day.ts'
+import { profileOf, quickTasksOf, todayOf } from './day.ts'
 import { usualOf } from './known.ts'
+import { linesOf } from './lines.ts'
 import type { Item } from './rows.ts'
 import type { MetricKey } from './start.ts'
 import { formatLength, type Day } from './time.ts'
@@ -130,7 +131,7 @@ export interface Named {
 /** What is meant by some words: the same title, else titles with all of these words. Open ones come first. */
 function findByWords(world: World, { text, day, fits = () => true }: Named): Item[] {
   const words = wordsOf(text)
-  const all = [...linesOf(world.rows, day), ...quickTasksOf(world.rows, todayOf(world))]
+  const all = [...linesOf(world.rows, day).flatMap(({ item }) => item ?? []), ...quickTasksOf(world.rows, todayOf(world))]
   const same = all.filter((item) => wordsOf(item.title).join(' ') === words.join(' '))
   const near = same.length > 0 ? same : all.filter((item) => words.every((word) => wordsOf(item.title).includes(word)) && fits(item))
   const open = near.filter((item) => item.status === 'open')

@@ -164,11 +164,11 @@
 [data-clock='12'] .line[data-timed] {
   grid-template-columns: 5.1rem 1fr auto;
 }
-/* Lines can be dragged. The open hand shows between the words and the circle. */
+/* Lines can be dragged. The open hand shows between the words and the circle. Habits stay where they are. */
 .day-list {
   user-select: none;
 }
-.day-list .line-box:not([data-done]) {
+.day-list :not([data-stays]) > .line-box:not([data-done]) {
   cursor: grab;
 }
 [data-holding] {

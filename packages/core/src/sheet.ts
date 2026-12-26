@@ -1,6 +1,7 @@
 import type { ItemFields } from './actions.ts'
 import type { World } from './changes.ts'
-import { dayStartOf, EASY, freeStart, lengthOf, nowOf, QUARTER, todayOf } from './day.ts'
+import { dayStartOf, EASY, lengthOf, nowOf, QUARTER, todayOf } from './day.ts'
+import { freeStart } from './lines.ts'
 import type { Item, Timing } from './rows.ts'
 import { MINUTES_PER_DAY, partOfDay } from './time.ts'
 import { PARTS } from './when.ts'

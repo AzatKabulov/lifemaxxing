@@ -8,7 +8,6 @@ import {
   GROUPS,
   lengthOf,
   lifeMinutes,
-  linesOf,
   nowOf,
   QUARTER,
   roundDown,
@@ -16,6 +15,7 @@ import {
   todayOf,
   type Group,
 } from './day.ts'
+import { linesOf, type Line } from './lines.ts'
 import type { Item } from './rows.ts'
 import { MINUTES_PER_DAY, type Day, type DayPart } from './time.ts'
 
@@ -29,7 +29,7 @@ const EVENING = 18 * 60
 const USUAL: Record<DayPart, number> = { morning: 9 * 60, afternoon: 14 * 60, evening: 19 * 60 }
 
 /** The lines that can be seen in a group. Those that are done are folded away. */
-const openLines = (world: World, day: Day, group: Group): Item[] =>
+const openLines = (world: World, day: Day, group: Group): Line[] =>
   linesOf(world.rows, day).filter((line) => line.status === 'open' && groupOf(world.rows, line) === group)
 
 /** Its new time, and in which order the lines at that time come. `null` when it stays where it is. */
@@ -40,17 +40,18 @@ function landing(world: World, item: Item, { group, before }: Exclude<Place, { d
   if (at < 0 || lines[at]?.id === item.id || lines[at - 1]?.id === item.id) return null
 
   const start_min = group === 'anytime' ? null : clockTime(startBetween(world, day, group, item, lines[at - 1], lines[at]))
-  const same = (line: Item) => line.id !== item.id && line.start_min === start_min
-  const order = [...lines.slice(0, at).filter(same), item, ...lines.slice(at).filter(same)]
+  // Habits always come first at their time, so only items get a place there.
+  const same = (some: Line[]) => some.flatMap((line) => (line.item && line.id !== item.id && line.start_min === start_min ? line.item : []))
+  const order = [...same(lines.slice(0, at)), item, ...same(lines.slice(at))]
   return { day, start_min, order }
 }
 
-function startBetween(world: World, day: Day, part: DayPart, item: Item, above?: Item, below?: Item): number {
+function startBetween(world: World, day: Day, part: DayPart, item: Item, above?: Line, below?: Line): number {
   const { rows } = world
   const dayStart = dayStartOf(rows)
   const from = { morning: dayStart, afternoon: NOON, evening: EVENING }[part]
   const to = { morning: NOON, afternoon: EVENING, evening: dayStart + MINUTES_PER_DAY }[part]
-  const startOf = (line: Item) => lifeMinutes(rows, line.start_min!)
+  const startOf = (line: Line) => lifeMinutes(rows, line.start_min!)
 
   if (above) {
     const next = below ? startOf(below) : to

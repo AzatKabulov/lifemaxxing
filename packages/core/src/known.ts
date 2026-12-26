@@ -1,6 +1,7 @@
 import { addItem, type ItemFields } from './actions.ts'
 import type { Action, Tables, World } from './changes.ts'
-import { lifeMinutes, linesOf, nowOf, todayOf } from './day.ts'
+import { lifeMinutes, nowOf, todayOf } from './day.ts'
+import { linesOf } from './lines.ts'
 import type { Item } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
 import { addDays, type Day } from './time.ts'
@@ -96,7 +97,9 @@ export function suggestionsOf(world: World, day: Day): Suggestion[] {
     return { title: times.at(-1)!.title, start_min: over ? null : (start ?? null) }
   })
 
-  const there = new Set(linesOf(rows, day).map((item) => item.title.toLowerCase()))
+  const lines = linesOf(rows, day)
+  const names = [...lines.map(({ title }) => title), ...lines.flatMap(({ habits }) => habits.map(({ name }) => name))]
+  const there = new Set(names.map((name) => name.toLowerCase()))
   const all = new Map<string, Suggestion>()
   for (const one of [...past, ...AT_THE_START.map((title): Suggestion => ({ title }))]) {
     const key = one.title.toLowerCase()

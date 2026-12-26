@@ -31,7 +31,7 @@ export function DayCard({ world, day, today, onPick, onPlan }: DayCardProps) {
           isOver={day < today}
           showsDone={showsDone ?? day < today}
           onShowDone={setShowsDone}
-          onOpen={setOpened}
+          onOpen={({ item }) => setOpened(item?.id ?? null)}
           onPlan={onPlan}
         />
       </Card>

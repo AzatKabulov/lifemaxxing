@@ -1,6 +1,7 @@
 import { add, set, type Action, type Change, type Tables, type World } from './changes.ts'
-import { dayStartOf, freeStart, isInside, profileOf, todayOf, windowOf } from './day.ts'
+import { dayStartOf, isInside, profileOf, todayOf, windowOf } from './day.ts'
 import { fixedId } from './ids.ts'
+import { freeStart } from './lines.ts'
 import { BLANK, type Item, type Log, type Profile, type Rows } from './rows.ts'
 import { findMetric, type MetricKey } from './start.ts'
 import { addDays, MINUTES_PER_DAY, momentOf, type Day } from './time.ts'

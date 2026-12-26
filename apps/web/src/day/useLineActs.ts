@@ -1,4 +1,4 @@
-import { changeWords, finishItem, removeItem, reopenItem, type Item } from '@lifemaxxing/core'
+import { changeWords, removeItem, tickLine, type Day, type Item, type Line } from '@lifemaxxing/core'
 import { useMemo } from 'react'
 import { useAct, type Make } from '../planner/useAct.ts'
 
@@ -7,8 +7,8 @@ export function useLineActs() {
   const { act, tell } = useAct()
   return useMemo(
     () => ({
-      tick: ({ id, title }: Item, done: boolean) =>
-        done ? act(`${title} done`, (now) => finishItem(now, { id })) : act(`${title} not done`, (now) => reopenItem(now, { id })),
+      tick: (line: Line, day: Day, done: boolean) =>
+        act(`${line.title} ${done ? 'done' : 'not done'}`, (now) => tickLine(now, { line, day, done })),
       /** Changes or moves it, and says what came out of it. */
       change: ({ id }: Item, make: Make) =>
         tell((before, after) => {
