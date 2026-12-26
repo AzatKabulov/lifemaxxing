@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { RoundButton } from './Button.tsx'
 import { useHold } from './useHold.ts'
 
@@ -14,8 +14,8 @@ interface StepFieldProps {
   read: (text: string) => number | null
   /** The value one step further. */
   step: (value: number | null, by: 1 | -1) => number
-  /** What is being typed can still be half a number: "8" on the way to "8000". */
-  onChange: (value: number | null, isTyping: boolean) => void
+  /** `isHeld` while a number is being typed, "8" on the way to "8000", or a button is held: `onRest` comes after it. */
+  onChange: (value: number | null, isHeld: boolean) => void
   /** Called when a button is let go, after Enter, and when the field is left. */
   onRest?: () => void
   /** Shown when it isn't clear. */
@@ -44,28 +44,33 @@ export function StepField(props: StepFieldProps) {
     const next = read(text)
     if (next !== null || (empty !== undefined && text.trim() === '')) onChange(next, true)
   }
-  const go = (by: 1 | -1) => {
+  const go = (by: 1 | -1, isHeld: boolean) => {
     setTyped(null)
-    onChange(step(value, by), false)
+    onChange(step(value, by), isHeld)
   }
   const tidy = () => {
     if (isWrong) setAsked(true)
     else setTyped(null)
-    onRest?.()
+  }
+  const onBlur = (event: FocusEvent) => {
+    tidy()
+    // On the way to its own minus or plus it goes on, and rests when that is let go.
+    if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) onRest?.()
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault()
-      go(event.key === 'ArrowUp' ? 1 : -1)
+      go(event.key === 'ArrowUp' ? 1 : -1, false)
     } else if (event.key === 'Enter') {
       // Enter also closes a sheet, but not with something in it that isn't clear.
       if (isWrong) event.preventDefault()
       tidy()
+      onRest?.()
     }
   }
 
-  const less = useHold(() => go(-1), onRest)
-  const more = useHold(() => go(1), onRest)
+  const less = useHold(() => go(-1, true), onRest)
+  const more = useHold(() => go(1, true), onRest)
   return (
     <div className={className}>
       <label htmlFor={field} className={isLabelHidden ? 'sr-only' : 'mb-1.5 block text-lg text-soft'}>
@@ -84,7 +89,7 @@ export function StepField(props: StepFieldProps) {
           aria-describedby={`${field}-words`}
           onChange={(event) => change(event.target.value)}
           onFocus={(event) => event.target.select()}
-          onBlur={tidy}
+          onBlur={onBlur}
           onKeyDown={onKeyDown}
         />
         <RoundButton label={steps[1]} kind="quiet" tabIndex={-1} {...more}>

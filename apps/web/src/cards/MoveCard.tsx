@@ -115,7 +115,7 @@ export function MoveCard({ world, day, today }: CardProps) {
             write={String}
             read={readSteps}
             step={(value, by) => Math.min(MOST_STEPS, Math.max(0, (value ?? 0) + by * STEP))}
-            onChange={(value, isTyping) => value !== null && move(() => value, isTyping)}
+            onChange={(value, isHeld) => value !== null && move(() => value, isHeld)}
             onRest={rest}
             problem="That is not a number. Try 6000"
             empty="0"
