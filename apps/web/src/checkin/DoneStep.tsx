@@ -1,4 +1,4 @@
-import { clockWords, habitOn, habitsOf, itemsOn, type Day, type HabitDay, type Tables, type World } from '@lifemaxxing/core'
+import { clockWords, habitOn, habitsOf, itemsOn, standsFor, type Day, type HabitDay, type Tables, type World } from '@lifemaxxing/core'
 import { useState } from 'react'
 import { habitWords } from '../cards/habitWords.ts'
 import { useHabitActs } from '../cards/useHabitActs.ts'
@@ -11,9 +11,9 @@ interface Doable extends Pick<CheckLineProps, 'title' | 'done' | 'note' | 'onTog
 
 /** The habits that are due. One that is enough for this week already doesn't ask, and a line that stands for one ticks it too. */
 function habitsLeft(rows: Tables, day: Day): HabitDay[] {
-  const standsIn = new Set(itemsOn(rows, day).map(({ habit_id }) => habit_id))
+  const lines = itemsOn(rows, day)
   return habitsOf(rows, day)
-    .filter(({ id, kind }) => kind === 'build' && !standsIn.has(id))
+    .filter((habit) => habit.kind === 'build' && !lines.some((item) => standsFor(rows, item, habit)))
     .map((habit) => habitOn(rows, habit, day, day))
     .filter(({ due, canTick, done, week }) => due && canTick && (done || week === null || week.have < week.of))
 }

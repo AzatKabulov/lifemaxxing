@@ -6,6 +6,7 @@ import { linesOf } from './lines.ts'
 import type { Item } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
 import { addDays, type Day } from './time.ts'
+import { sameTitle } from './titles.ts'
 
 // What an item is about, worked out from its words. Whatever the owner changed the last time counts more.
 
@@ -33,8 +34,6 @@ const KNOWN: Known[] = [
 ]
 
 const PAGES = /^(?:read|reading)\b.*?\b(\d+) pages?\b/i
-
-export const sameTitle = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 export type Usual = Pick<Item, 'length_min' | 'metric_id' | 'area_id' | 'amount' | 'habit_id'>
 
