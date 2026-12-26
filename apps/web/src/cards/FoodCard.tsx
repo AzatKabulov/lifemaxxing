@@ -5,6 +5,7 @@ import {
   lastLogOn,
   litres,
   logMetric,
+  NOT_YET,
   removeLog,
   settingsOf,
   targetOn,
@@ -24,6 +25,7 @@ import { Digits } from '../parts/Digits.tsx'
 import { say } from '../parts/messages.ts'
 import { useAct } from '../planner/useAct.ts'
 import type { CardProps } from './card.ts'
+import { Checks } from './Checks.tsx'
 import { FoodSheet } from './FoodSheet.tsx'
 import type { Basin } from './water/draw.ts'
 import { Glass } from './water/Glass.tsx'
@@ -70,7 +72,7 @@ export function FoodCard({ world, day, today }: CardProps) {
   const canUndo = !isAhead && lastLogOn(rows, 'water_ml', day) !== undefined
 
   const drink = (size: 'glass' | 'bottle', at: number) => {
-    if (isAhead) return say('That day has not come yet.')
+    if (isAhead) return say(NOT_YET)
     let isReached = false
     const step = act(
       (before, after) => {
@@ -109,7 +111,7 @@ export function FoodCard({ world, day, today }: CardProps) {
         <>
           <Chip>{chip}</Chip>
           <RoundButton label="Goal and sizes" onClick={() => setOpen(true)}>
-            <SlidersHorizontal className="size-4" />
+            <SlidersHorizontal className="size-4.5" />
           </RoundButton>
         </>
       }
@@ -140,6 +142,7 @@ export function FoodCard({ world, day, today }: CardProps) {
           Undo
         </Button>
       </div>
+      <Checks world={world} day={day} today={today} card="food" />
       <FoodSheet world={world} day={day} open={isOpen} onClose={() => setOpen(false)} />
     </Card>
   )

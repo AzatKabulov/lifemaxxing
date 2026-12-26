@@ -5,6 +5,7 @@ import { useEffect, useState, type FocusEvent } from 'react'
 import { TICK_WAIT } from '../look/timing.ts'
 import { useAct, type Make } from '../planner/useAct.ts'
 import { usePlanner } from '../planner/usePlanner.ts'
+import { onePress } from './Button.tsx'
 import { hush } from './messages.ts'
 
 export interface Offer {
@@ -84,7 +85,7 @@ export function Suggestions({ world, offers, hidden = false }: SuggestionsProps)
       {list.map((one) => {
         const isAdded = isThere(world, steps.get(one.title))
         return (
-          <button key={one.title} type="button" className="pill" aria-pressed={isAdded} aria-label={`Add ${one.title}`} onClick={() => pick(one)}>
+          <button key={one.title} type="button" className="pill" aria-pressed={isAdded} aria-label={`Add ${one.title}`} onKeyDown={onePress} onClick={() => pick(one)}>
             {isAdded ? <Check className="size-4" /> : <Plus className="size-4" />}
             {one.title}
             {one.small && <small>{one.small}</small>}

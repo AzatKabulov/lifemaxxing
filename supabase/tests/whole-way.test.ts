@@ -2,11 +2,15 @@ import 'fake-indexeddb/auto'
 import {
   addDays,
   addHabit,
+  addProject,
+  addStep,
   addTask,
   changeHabit,
   changeItem,
   changeProfile,
+  changeProject,
   finishItem,
+  finishStep,
   GROUPS,
   habitOn,
   linesOf,
@@ -15,12 +19,16 @@ import {
   moveItem,
   noteError,
   profileOf,
+  projectsOf,
   quitOn,
   removeHabit,
   removeItem,
   removeLog,
+  removeProject,
   reopenItem,
+  restingProjectsOf,
   ringsOf,
+  rowId,
   setGoal,
   slip,
   snoozeItem,
@@ -144,6 +152,34 @@ test('habits, ticks and a slip', async () => {
   expect(ringsOf(rows, DAY).at(-1)).toMatchObject({ key: 'habits', have: 2, of: 3 })
 })
 
+test('projects and their steps', async () => {
+  const store = await visit()
+  const start = (name: string, ...steps: string[]) => {
+    const step = store.act((world) => addProject(world, { name, icon: 'hammer' }), name)
+    const id = step!.changes.map((change) => (change.op === 'add' ? rowId(change) : '')).join('')
+    for (const title of steps) store.act((world) => addStep(world, { project_id: id, title }))
+    return id
+  }
+  const shed = start('Build a shed', 'Draw it', 'Buy the wood', 'Paint it')
+  const boat = start('Sell the boat', 'Take pictures')
+  const attic = start('Clear the attic', 'Carry the boxes down')
+  store.act((world) => finishStep(world, { id: find(store, 'Draw it').id, day: DAY }))
+  store.act((world) => changeItem(world, { id: find(store, 'Buy the wood').id, day: addDays(DAY, 1) }))
+  store.act((world) => changeProject(world, { id: boat, status: 'paused' }))
+  store.act((world) => removeProject(world, { id: shed }), 'Shed removed')
+  expect(store.undo()).toBe('Shed removed')
+  store.act((world) => removeProject(world, { id: attic }), 'Attic removed')
+  await settled(store)
+  expect(refused).toEqual([])
+  expect(await loadedAnew()).toEqual(plain(store.read().rows))
+
+  laptop.closeAll()
+  const rows = (await visit()).read().rows!
+  const said = projectsOf(rows).map(({ project, done, next }) => [project.name, done, next.map(({ title, day }) => `${title} ${day}`)])
+  expect(said).toEqual([['Build a shed', 1, [`Buy the wood ${addDays(DAY, 1)}`, 'Paint it null']]])
+  expect(restingProjectsOf(rows).map(({ project }) => project.name)).toEqual(['Sell the boat'])
+})
+
 const yoga = (rows: Tables | null) => [...rows!.habits.values()].find(({ name }) => name === 'Yoga')!
 
 test('a habit and the line with its name', async () => {
@@ -174,6 +210,7 @@ const DAYS_OF_A_WEEK = [null, [], [1, 3, 5], [7, 7, 9, 0.5], [1, 2, 3, 4, 5, 6, 
 function something(world: World, roll: (sides: number) => number): Change[] {
   const pick = <Kind>(from: readonly Kind[]): Kind => from[roll(from.length)]!
   const id = pick([...world.rows.items.keys(), 'gone'])
+  const project = pick([...world.rows.projects.keys(), 'gone'])
   const day = addDays(DAY, roll(500) - 100)
   const numbers = () => pick([null, roll(1600) - 100, roll(1440) + 0.5])
   const habit = pick([...world.rows.habits.keys(), 'gone'])
@@ -225,6 +262,11 @@ function something(world: World, roll: (sides: number) => number): Change[] {
         amount: pick([null, ...NUMBERS]),
       }),
     () => moveItem(world, { id, to: pick([{ day }, { group: pick(GROUPS), before: null }]) }),
+    () => addProject(world, { name: pick(TITLES), icon: pick(TITLES), area_id: pick([null, ...world.rows.areas.keys()]) }),
+    () => changeProject(world, { id: project, name: pick(TITLES), status: pick(['active', 'paused', 'done']) }),
+    () => addStep(world, { project_id: project, title: pick(TITLES) }),
+    () => finishStep(world, { id, day }),
+    () => removeProject(world, { id: project }),
     () => logMetric(world, { metric: pick(Object.keys(METRICS) as MetricKey[]), value: pick(NUMBERS), day }),
     () => removeLog(world, { id: pick([...world.rows.logs.keys(), 'gone']) }),
     () => changeProfile(world, { color: pick(COLORS), sound: roll(2) === 0, less_motion: roll(2) === 0 }),

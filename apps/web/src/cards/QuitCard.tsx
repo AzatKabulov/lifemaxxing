@@ -1,4 +1,4 @@
-import { habitsOf, quitOn, slip, type QuitDay } from '@lifemaxxing/core'
+import { habitsOf, NOT_YET, quitOn, slip, type QuitDay } from '@lifemaxxing/core'
 import { Plus } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { Steps } from '../parts/Bars.tsx'
@@ -15,7 +15,6 @@ import { ideasOf } from './habitIdeas.ts'
 import { useWelcome } from './HabitLines.tsx'
 import { HabitSheet } from './HabitSheet.tsx'
 import { bestWords } from './habitWords.ts'
-import { NOT_YET } from './useHabitActs.ts'
 import { useOpened } from './useOpened.ts'
 
 const YEAR = 365
@@ -48,7 +47,7 @@ export function QuitCard({ world, day, today }: CardProps) {
       aside={
         <>
           {seen && seen.best > 0 && <Chip tone="warm">Best run {seen.best}</Chip>}
-          <RoundButton ref={plus} label="Something new to quit" className="card-button" onClick={() => setOpen({ place: 'quit' })}>
+          <RoundButton ref={plus} label="Something new to quit" onClick={() => setOpen({ place: 'quit' })}>
             <Plus className="size-4.5" />
           </RoundButton>
         </>
@@ -100,7 +99,7 @@ function Run({ seen: { habit, days, next, marks, slipped }, day, today }: { seen
       <div className="quit-marks">
         <Steps tone="warm" parts={marks.map(({ at, part }) => ({ key: String(at), value: part, name: markWords(at) }))} />
       </div>
-      <Button className="mt-5" onClick={onSlip}>
+      <Button className="mt-5" aria-disabled={day > today} onClick={onSlip}>
         {slipped ? 'Take it back' : day === today ? 'I slipped today' : 'I slipped that day'}
       </Button>
     </>

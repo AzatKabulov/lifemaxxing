@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TICK_WAIT } from '../look/timing.ts'
 import { burst, pop } from '../look/effects.ts'
 import { play } from '../look/sounds.ts'
+import { onePress } from './Button.tsx'
 
 const Tick = () => (
   <span className="check-circle">
@@ -88,13 +89,14 @@ export function CheckLine(props: CheckLineProps) {
             aria-label={title}
             aria-describedby={`${about}-time ${about}-note ${about}-aside`}
             tabIndex={tabIndex}
+            onKeyDown={onePress}
             onClick={toggle}
           >
             <Tick />
           </button>
         </div>
       ) : (
-        <button type="button" role="checkbox" className="line line-all" data-timed={timed} data-beside={beside} aria-checked={done} onClick={toggle}>
+        <button type="button" role="checkbox" className="line line-all" data-timed={timed} data-beside={beside} aria-checked={done} onKeyDown={onePress} onClick={toggle}>
           {clock}
           <span className="line-words">{words}</span>
           {besideIt}

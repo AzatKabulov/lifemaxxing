@@ -22,6 +22,11 @@
   font-size: 1.5rem;
   font-weight: 500;
 }
+/* As high as a chip beside it. So all titles stand equally high, with a button or without one. */
+.card-head .button-round {
+  width: 2.3rem;
+  height: 2.3rem;
+}
 
 /* The light that follows the mouse. Only the spot moves, the card is never painted again.
    The browser needs 100 to 300 ms for a kind of drawing it has not done yet, and the page waits for it.
@@ -154,7 +159,8 @@
   }
 }
 .chip[data-tone='warm'] {
-  color: var(--w);
+  /* A little white in it, or it is too weak over the bright spot of the background. */
+  color: color-mix(in srgb, var(--w) 80%, white);
   border-color: color-mix(in srgb, var(--w) 50%, transparent);
 }
 
@@ -189,6 +195,13 @@
     background: rgb(255 255 255 / 0.17);
   }
 }
+/* A long name goes on in the next line, or it would run out of its card. */
+.pills .pill {
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* One white sheet with dark words. Only the shape cut out of it moves, so it stays whole on its way. */
 .pills-picked {
   --pick-round: 1.25rem;
@@ -211,7 +224,8 @@
   transition: background-color var(--quick);
 }
 :is(.field, .step-field input)::placeholder {
-  color: rgb(255 255 255 / 0.72);
+  /* Still readable when the field stands over the bright spot of the background. */
+  color: rgb(255 255 255 / 0.88);
 }
 .field:focus {
   background: rgb(255 255 255 / 0.12);
@@ -356,6 +370,10 @@ textarea.field {
   background: var(--a);
   border-color: var(--a);
 }
+/* On a day that has not come yet, habits and steps can't be ticked. */
+[data-ahead] .check-circle {
+  opacity: 0.45;
+}
 .check-circle path {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
@@ -390,6 +408,8 @@ textarea.field {
 /* Dot numbers ------------------------------------------------------------ */
 .digits {
   display: block;
+  /* Without room for all of it, the dots get smaller. */
+  max-width: 100%;
   overflow: visible;
 }
 .dot-glow {

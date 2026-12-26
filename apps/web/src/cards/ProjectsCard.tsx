@@ -3,6 +3,7 @@ import {
   clockWords,
   dayWords,
   finishStep,
+  NOT_YET,
   projectsOf,
   restingProjectsOf,
   type Day,
@@ -56,20 +57,20 @@ export function ProjectsCard({ world, day, today }: CardProps) {
         title="My projects"
         icon={<FolderOpen className="size-6" />}
         aside={
-          <RoundButton ref={plus} label="New project" className="card-button" onClick={() => setOpened(NEW_PROJECT)}>
-            <Plus className="size-5" />
+          <RoundButton ref={plus} label="New project" onClick={() => setOpened(NEW_PROJECT)}>
+            <Plus className="size-4.5" />
           </RoundButton>
         }
       >
         {projects.length === 0 ? (
           <div className="projects-empty">
-            <p>Something bigger, like "Paint the kitchen", gets easy in small steps.</p>
+            <p className="card-hint">Something bigger, like "Paint the kitchen", gets easy in small steps.</p>
             <Button kind="strong" onClick={() => setOpened(NEW_PROJECT)}>
               New project
             </Button>
           </div>
         ) : (
-          <div className="projects">
+          <div className="projects" data-ahead={day > today ? '' : undefined}>
             {projects.map((one) => (
               <ProjectPart
                 key={one.project.id}
@@ -116,7 +117,7 @@ function ProjectPart({ world, day, today, project, steps, done, onOpen, onOpenSt
   /** Tells whether anything changed. Without a change there is nothing to celebrate. */
   const tick = (item: Item, isDone: boolean): boolean => {
     if (day > today) {
-      say('That day has not come yet.')
+      say(NOT_YET)
       return false
     }
     const before = ticked.current.get(item.id)

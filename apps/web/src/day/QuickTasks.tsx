@@ -166,7 +166,7 @@ export function QuickTasks({ world }: { world: World }) {
               />
             )}
             <RoundButton ref={plus} label="New quick task" aria-expanded={text !== null} onClick={onPlus}>
-              <Plus className="size-5" />
+              <Plus className="size-4.5" />
             </RoundButton>
           </header>
           <div className="quick-row">
