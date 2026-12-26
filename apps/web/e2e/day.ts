@@ -9,11 +9,14 @@ interface Opening {
   path?: string
   /** A planner that was never used, instead of the made-up day. */
   empty?: boolean
+  /** The morning check-in was not done yet, so it opens by itself. */
+  morning?: boolean
 }
 
-export async function openDay(page: Page, { at = '13:10', path = '/', empty = false }: Opening = {}) {
+export async function openDay(page: Page, { at = '13:10', path = '/', empty = false, morning = false }: Opening = {}) {
   await page.clock.setFixedTime(new Date(`2027-09-10T${at}:00Z`))
   if (empty) await startEmpty(page)
+  if (morning) await page.addInitScript(() => localStorage.setItem('twin-fresh-morning', ''))
   await page.goto(path)
   await page.getByRole('region', { name: 'Rings' }).waitFor()
 }
