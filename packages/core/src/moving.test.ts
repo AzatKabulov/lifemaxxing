@@ -134,6 +134,21 @@ describe('the four pills', () => {
     expect(MOVES.map((word) => minutes(tap(world, word)))).toEqual(promised)
   })
 
+  test('say how long the line of that day is, not the one that came after it', () => {
+    const world = planned({ title: 'Gym', day: YESTERDAY, length_min: 90 }, { title: 'Gym', length_min: 45 })
+    expect(pills(world, YESTERDAY)[2]).toBe('Gym 90')
+    expect(pills(world)[2]).toBe('Gym 45')
+  })
+
+  test('a new one belongs to the same area as the last one', () => {
+    const area = [...startedWorld().rows.areas.values()].find(({ id }) => id !== usualOf(startedWorld().rows, 'Run').area_id)!.id
+    const world = tap(planned({ title: 'Run', day: YESTERDAY, area_id: area }), 'Run')
+    expect(items(world).map(({ day, area_id }) => [day, area_id])).toEqual([
+      [YESTERDAY, area],
+      [TODAY, area],
+    ])
+  })
+
   test('show what was done on that day, and only there', () => {
     let world = startedWorld()
     for (const word of MOVES) world = tap(world, word)

@@ -34,6 +34,18 @@ describe('how long a night was', () => {
 })
 
 describe('a night on the dial', () => {
+  test('takes the usual time when the length was typed and the dial moves it', () => {
+    let world = say(startedWorld(), { from: h(23), to: h(6, 30) }, YESTERDAY)
+    world = after(world, setMetric(world, { metric: 'sleep_min', value: h(7), day: TODAY }))
+    expect(night(world)).toEqual({ minutes: h(7), from: null, to: null })
+    expect(saved(say(world, { minutes: h(8) }))).toEqual([h(8), { from: h(22, 30), to: h(6, 30) }])
+  })
+
+  test('never takes the time of a later night', () => {
+    const world = say(startedWorld(), { from: h(23), to: h(6, 30) }, TODAY)
+    expect(night(world, YESTERDAY)).toEqual({ minutes: null, from: null, to: null })
+  })
+
   test('has only a length at first, because nobody said a time', () => {
     const world = say(startedWorld(), { minutes: h(7, 30) })
     expect(saved(world)).toEqual([h(7, 30), {}])
