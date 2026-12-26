@@ -26,7 +26,7 @@ function NameField({ name }: { name: string }) {
       label="Name"
       autoComplete="given-name"
       maxLength={LONGEST_NAME}
-      placeholder="How should Today greet you?"
+      help="Today greets you with it."
       value={fields.name ?? name}
       onChange={(event) => setFields({ name: event.target.value })}
       onBlur={close}
