@@ -36,14 +36,17 @@ function StepBox({ question, content, place, isBack, ref }: StepBoxProps) {
   const id = useId()
   const side = isBack ? -24 : 24
 
+  // Also when it comes back while it still fades out, like after a quick "Back".
   useLayoutEffect(() => {
-    const first = box.current?.querySelector<HTMLElement>('input, textarea, [tabindex="0"], button')
+    if (!isThere) return
+    // Never a plain button: Enter would press it and not go on, and nothing shows which one it is.
+    const first = box.current?.querySelector<HTMLElement>('input, textarea, [tabindex="0"], [role="checkbox"]')
     // On a phone, a text field would open the keyboard over half of the step.
     const opensKeys = first?.matches('input, textarea') && isTouched()
     // The ring is for the keys. It doesn't show on a check-in that opens by itself or after a click.
     const usesKeys = document.activeElement?.matches(':focus-visible')
     ;(first && !opensKeys ? first : box.current)?.focus({ preventScroll: true, ...(!usesKeys && { focusVisible: false }) })
-  }, [])
+  }, [isThere])
 
   return (
     <motion.section
@@ -74,9 +77,8 @@ const isTouched = () => matchMedia('(pointer: coarse)').matches
  * Buttons do their own thing with Enter. For what is only picked or ticked there is Space, so Enter can go on.
  * On a phone, Enter is the only way to a new line.
  */
-const hasOwnEnter = (target: EventTarget) =>
-  target instanceof Element &&
-  (target.matches('textarea') ? isTouched() : target.closest('button, a') !== null && !target.closest('[role="radio"], [role="checkbox"]'))
+const hasOwnEnter = (target: Element) =>
+  target.matches('textarea') ? isTouched() : target.matches('button, a') && !target.matches('[role="radio"], [role="checkbox"]')
 
 interface CheckInLayerProps {
   title: string
@@ -97,9 +99,13 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
   const now = steps[at]!
   const frame = useRef<HTMLDivElement>(null)
 
-  // When the button that had the focus is gone, the keys still belong to the check-in.
+  /** What was clicked last. It has the focus, but Enter was not meant for it: after an answer it goes on. */
+  const clicked = useRef<EventTarget | null>(null)
+
+  // When the button that had the focus is gone, or nothing here could take it, the keys still belong to the check-in.
   useEffect(() => {
-    if (document.activeElement === document.body) frame.current?.focus({ preventScroll: true })
+    const has = document.activeElement
+    if (has !== frame.current && has?.contains(frame.current)) frame.current?.focus({ preventScroll: true })
   })
 
   const go = (by: 1 | -1) => {
@@ -116,14 +122,22 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
       event.preventDefault()
       return onLeave()
     }
-    if (event.key !== 'Enter' || event.shiftKey || event.repeat || event.nativeEvent.isComposing || hasOwnEnter(event.target)) return
+    if (event.key === 'Tab') clicked.current = null
+    if (event.key !== 'Enter' || event.shiftKey || event.repeat || event.nativeEvent.isComposing) return
+    if (event.target instanceof Element && event.target !== clicked.current && hasOwnEnter(event.target)) return
     event.preventDefault()
     go(1)
   }
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the parts inside it don't need
-    <div ref={frame} className="checkin outline-none" tabIndex={-1} onKeyDown={onKeyDown}>
+    <div
+      ref={frame}
+      className="checkin outline-none"
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      onPointerDown={({ target }) => (clicked.current = target instanceof Element ? target.closest('button') : null)}
+    >
       <header>
         <h2>{title}</h2>
         <ol className="checkin-dots" aria-hidden="true">
