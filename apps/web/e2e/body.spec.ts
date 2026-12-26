@@ -536,6 +536,139 @@ for (const { name, opener: called, label, typed, words } of SHEETS) {
   })
 }
 
+/** The goals the server has for something, and since when each one counts. */
+const goals = async (page: Page, key: string) => {
+  const metric = (await onTwin(page, 'metrics')).find((row) => 'key' in row && row.key === key)
+  const all = (await onTwin(page, 'metric_targets')) as { metric_id: string; from_day: string; value: number; value_to: number | null }[]
+  return all.filter(({ metric_id }) => metric_id === metric?.id).map(({ from_day, value, value_to }) => [from_day, value, value_to])
+}
+const nights = async (page: Page) => (await logs(page, 'sleep_min')).map(({ day: on, value, meta }) => [on, value, meta])
+const box = (page: Page, name: string) => sheet(page).getByRole('textbox', { name })
+const goOn = async (page: Page, to: string) => {
+  await page.clock.setFixedTime(new Date(to))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+}
+const heading = (page: Page) => page.getByRole('heading', { level: 1 })
+
+/** Friday, and "Back" leads to Thursday. */
+const openFriday = async (page: Page) => {
+  await openDay(page, { empty: true, path: '/?day=2027-09-09' })
+  await day(page, /^Friday, 10/).click()
+  await expect(heading(page)).toContainText('Good')
+}
+
+test.describe('another day opens under a sheet', () => {
+  test('goals: with "Back" they stay, and count for the day they were typed for', async ({ page }) => {
+    await openFriday(page)
+    await button(page, 'Goals for moving').click()
+    await box(page, 'Steps a day').fill('6000')
+    await page.goBack()
+    await expect(heading(page)).toHaveText('Yesterday')
+    await expect(box(page, 'Steps a day')).toHaveValue('6000')
+    await box(page, 'Workout a day').fill('45')
+    await expect(sheet(page)).not.toContainText('It counts from')
+    await button(page, 'OK').click()
+    await expect(message(page)).toContainText('Your goals changed')
+    await expect.poll(() => goals(page, 'steps')).toContainEqual(['2027-09-10', 6000, null])
+    await expect.poll(() => goals(page, 'workout_min')).toEqual([['2027-09-10', 45, null]])
+    await expect(card(page, 'Move my body')).toContainText('of 8000 steps')
+    await day(page, /^Friday, 10/).click()
+    await expect(card(page, 'Move my body')).toContainText('of 6000 steps')
+  })
+
+  test('goals: a new day begins and they stay with the old one, but a sheet without a change goes along', async ({ page }) => {
+    await openDay(page, { empty: true, at: '03:59' })
+    await button(page, 'Goals for moving').click()
+    await box(page, 'Steps a day').fill('6000')
+    await goOn(page, '2027-09-10T04:00:00Z')
+    await expect(sheet(page)).toContainText('It counts from yesterday on.')
+    await expect(box(page, 'Steps a day')).toHaveValue('6000')
+    await page.keyboard.press('Escape')
+    await expect.poll(() => goals(page, 'steps')).toContainEqual(['2027-09-09', 6000, null])
+
+    // What was typed and taken out again is no change.
+    await button(page, 'Goals for moving').click()
+    await box(page, 'Workout a day').fill('30')
+    await box(page, 'Workout a day').fill('')
+    await goOn(page, '2027-09-11T09:00:00Z')
+    await expect(day(page, /^Saturday, 11/)).toBeChecked()
+    await expect(sheet(page)).not.toContainText('It counts from')
+    await box(page, 'Workout a day').fill('45')
+    await page.keyboard.press('Escape')
+    await expect.poll(() => goals(page, 'workout_min')).toEqual([['2027-09-11', 45, null]])
+  })
+
+  test('sleep: with "Back" both times, the length and the goal are saved for the same day', async ({ page }) => {
+    await openFriday(page)
+    await button(page, 'Goal and times').click()
+    await box(page, 'Fell asleep').fill('23:30')
+    await box(page, 'At most').fill('10')
+    await page.goBack()
+    await expect(heading(page)).toHaveText('Yesterday')
+    await expect(sheet(page)).toContainText('Last night')
+    await expect(box(page, 'Fell asleep')).toHaveValue('23:30')
+    await box(page, 'Got up').fill('7')
+    await expect(sheet(page)).toContainText('That makes 7 h 30 min.')
+    await button(page, 'OK').click()
+    await expect(message(page)).toContainText('Sleep changed')
+    await expect.poll(() => nights(page)).toEqual([['2027-09-10', 450, { from: 1410, to: 420 }]])
+    await expect.poll(() => goals(page, 'sleep_min')).toContainEqual(['2027-09-10', 420, 600])
+    expect((await goals(page, 'sleep_min')).filter(([from]) => from === '2027-09-09')).toEqual([])
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+    await expect(card(page, 'Sleep')).toContainText('Goal: 7 to 9 hours')
+    await day(page, /^Friday, 10/).click()
+    await expect(card(page, 'Sleep')).toContainText('23:30 to 07:00')
+    await expect(card(page, 'Sleep')).toContainText('Goal: 7 to 10 hours')
+  })
+
+  test('sleep: a new day begins and the night stays with the old one, but a sheet without a change goes along', async ({ page }) => {
+    await openDay(page, { empty: true, at: '03:59' })
+    await button(page, 'Goal and times').click()
+    await box(page, 'Fell asleep').fill('23')
+    await goOn(page, '2027-09-10T04:00:00Z')
+    await expect(sheet(page)).toContainText('The night before yesterday')
+    await expect(box(page, 'Fell asleep')).toHaveValue('23')
+    await box(page, 'Got up').fill('3:30')
+    await page.keyboard.press('Escape')
+    await expect(message(page)).toContainText('Sleep, 23:00 to 03:30')
+    await expect.poll(() => nights(page)).toEqual([['2027-09-09', 270, { from: 1380, to: 210 }]])
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+
+    await button(page, 'Goal and times').click()
+    await expect(sheet(page)).toContainText('Last night')
+    await goOn(page, '2027-09-11T09:00:00Z')
+    await expect(day(page, /^Saturday, 11/)).toBeChecked()
+    await expect(sheet(page)).toContainText('Last night')
+    await box(page, 'Fell asleep').fill('22')
+    await box(page, 'Got up').fill('6')
+    await page.keyboard.press('Escape')
+    await expect.poll(() => nights(page)).toContainEqual(['2027-09-11', 480, { from: 1320, to: 360 }])
+    expect(await nights(page)).toHaveLength(2)
+  })
+
+  test('sleep: the laptop is closed at night with the sheet open, and the next morning nothing is saved twice', async ({ page }) => {
+    await openDay(page, { empty: true, at: '23:59' })
+    await button(page, 'Goal and times').click()
+    await box(page, 'Fell asleep').fill('23:30')
+    await box(page, 'Got up').fill('7')
+    const night = ['2027-09-10', 450, { from: 1410, to: 420 }]
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect.poll(() => nights(page)).toEqual([night])
+    await page.evaluate(() => Reflect.deleteProperty(document, 'hidden'))
+    await goOn(page, '2027-09-11T09:00:00Z')
+    await expect(sheet(page)).toContainText('The night before yesterday')
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+    await button(page, '+ 10 pages').click()
+    await expect.poll(() => values(page, 'pages', '2027-09-11')).toEqual([10])
+    expect(await nights(page)).toEqual([night])
+  })
+})
+
 test('a past day can be filled in, and today does not change', async ({ page }) => {
   await openDay(page, { empty: true })
   await openYesterday(page)
