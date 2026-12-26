@@ -430,7 +430,7 @@ test('the water is there again after the browser lost its picture', async ({ pag
   await glass(page).scrollIntoViewIfNeeded()
   await atRest(page)
   const before = await level(page)
-  // A graphics card that starts again can't be had in every browser of the tests. This leaves the same behind:
+  // A real crash of the graphics process would also hit the other tests in this browser. This leaves the same behind:
   // an empty canvas, and the word that it can be drawn on again.
   await glass(page).locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
     canvas.getContext('2d')!.reset()
