@@ -64,7 +64,7 @@ export function ProjectsCard({ world, day, today }: CardProps) {
       >
         {projects.length === 0 ? (
           <div className="projects-empty">
-            <p>Something bigger, like "Paint the kitchen", gets easy in small steps.</p>
+            <p className="card-hint">Something bigger, like "Paint the kitchen", gets easy in small steps.</p>
             <Button kind="strong" onClick={() => setOpened(NEW_PROJECT)}>
               New project
             </Button>

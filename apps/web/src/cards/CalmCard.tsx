@@ -35,7 +35,7 @@ export function CalmCard({ world, day, today }: CardProps) {
 }
 
 function OtherDay({ minutes, isAhead }: { minutes: number; isAhead: boolean }) {
-  if (minutes === 0) return <p className="calm-none">{isAhead ? NOT_YET : 'No calm minutes on this day.'}</p>
+  if (minutes === 0) return <p className="card-hint">{isAhead ? NOT_YET : 'No calm minutes on this day.'}</p>
   return (
     <div className="calm-minutes">
       <Digits value={String(minutes)} size={0.6} label={`${minutes} minutes`} />

@@ -77,14 +77,10 @@
   min-width: 5.25rem;
 }
 .calm-foot p,
-.calm-none,
 .calm-minutes p {
   font-size: 1.125rem;
   line-height: 1.5rem;
   color: rgb(255 255 255 / 0.8);
-}
-.calm-none {
-  padding: 1rem 0;
 }
 .calm-minutes {
   display: grid;
@@ -151,10 +147,6 @@
   display: grid;
   justify-items: start;
   gap: 1rem;
-  padding: 1.25rem 0 0.5rem;
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  color: rgb(255 255 255 / 0.8);
 }
 
 /* Quote --------------------------------------------------------------------- */
