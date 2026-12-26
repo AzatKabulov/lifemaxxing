@@ -94,6 +94,27 @@ test('a habit that is due stands there too, and its tick is the one of its card'
   await expect(habits.getByRole('checkbox', { name: 'Make the bed' })).toBeChecked()
 })
 
+test('with the keys alone', async ({ page }) => {
+  await openDay(page, { at: '21:30' })
+  await page.getByRole('button', { name: 'Close my day' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(question(page)).toHaveText('What got done?')
+  await page.keyboard.press('Space')
+  await expect(tick(page, 'Read 20 pages')).toBeChecked()
+  await page.keyboard.press('Enter')
+  await expect(question(page)).toHaveText('How was your day?')
+  await page.keyboard.press('ArrowLeft')
+  await expect(step(page).getByRole('radio', { name: 'Great' })).toBeChecked()
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Sun')
+  await page.keyboard.press('Enter')
+  await expect(question(page)).toHaveText('Your day')
+  await main(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(layer(page)).toHaveCount(0)
+  await expect.poll(async () => await dayRow(page)).toMatchObject({ evening_skipped: false, good_thing: 'Sun' })
+})
+
 test('many leftovers: all of them with one click, and Ctrl+Z takes back all of it', async ({ page }) => {
   await openDay(page, { at: '21:30' })
   const names = ['Wash the car', 'Call the bank', 'Fix the bike', 'Iron the shirts', 'Sort the mail', 'Clean the desk', 'Buy stamps']

@@ -83,6 +83,17 @@ test('without a connection it comes a little later, but never in the middle of a
   await expect(again(page)).toBeVisible()
 })
 
+test('a tab that stayed open all night asks at the first move of the hand', async ({ page }) => {
+  await openDay(page, { at: '21:30' })
+  await page.mouse.move(300, 300)
+  await page.clock.setFixedTime(new Date('2027-09-11T07:00:00Z'))
+  await page.waitForTimeout(300)
+  await expect(layer(page)).toHaveCount(0)
+  await page.mouse.move(320, 320)
+  await expect(layer(page)).toBeVisible()
+  await expect(question(page)).toHaveText('How long did you sleep?')
+})
+
 test('a click beside it does nothing, and the page below gets nothing either', async ({ page }) => {
   await openDay(page, { at: '08:00', morning: true })
   await expect(layer(page)).toBeVisible()
