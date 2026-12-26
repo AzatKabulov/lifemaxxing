@@ -7,6 +7,7 @@ import { Chip } from '../parts/Chip.tsx'
 import { Dial } from '../parts/Dial.tsx'
 import { useAct } from '../planner/useAct.ts'
 import type { CardProps } from './card.ts'
+import { Checks } from './Checks.tsx'
 import { NotYet } from './NotYet.tsx'
 import { goalWords, SleepSheet, sleepWords } from './SleepSheet.tsx'
 
@@ -72,6 +73,7 @@ export function SleepCard({ world, day, today }: CardProps) {
         )}
         <span className="ml-auto">Goal: {goalWords(goal)}</span>
       </div>
+      <Checks world={world} day={day} today={today} card="sleep" />
       <SleepSheet world={world} day={day} open={isOpen} onClose={() => setOpen(false)} />
     </Card>
   )
