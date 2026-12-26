@@ -9,6 +9,7 @@ import { moveItem, placeBeside } from './move.ts'
 import { ringsOf, scoreOf } from './rings.ts'
 import { after, startedWorld } from './testing.ts'
 import { formatClock } from './time.ts'
+import { understand } from './typing.ts'
 import { lineWords } from './words.ts'
 
 const TODAY = '2027-03-10'
@@ -128,6 +129,11 @@ const list = (world: World, day = TODAY) =>
   })
 
 /** How it is, and its small words. */
+/** How many lines there are with this habit at 21:00 and these typed words. */
+const linesWith = (text: string, habit: NewHabit): number => {
+  const world = withHabits(planned('09:00'), { at_min: h(21), ...habit })
+  return linesOf(after(world, understand(world, { text, day: TODAY }).changes).rows, TODAY).length
+}
 const words = (world: World) => {
   const [line] = linesOf(world.rows, TODAY)
   return [line!.status, lineWords(world.rows, line!, TODAY)]
@@ -169,6 +175,13 @@ describe('habits with a time', () => {
     const world = withHabits(startedWorld(), { name: 'Read', at_min: h(21), counts: 'pages' })
     expect(list(world)).toEqual(['21:00 Read'])
     expect(list(tick(world, 'Read'))).toEqual(['21:00 Read *'])
+  })
+
+  test('that count something are left out too when a line with their name counts the same', () => {
+    expect(linesWith('meditate 9pm 10 min', { name: 'Meditate', counts: 'calm_min' })).toBe(1)
+    expect(linesWith('read 20 pages', { name: 'Read', counts: 'pages' })).toBe(1)
+    expect(linesWith('read 9pm', { name: 'Read', counts: 'pages' })).toBe(2)
+    expect(linesWith('gym 6pm', { name: 'Walk', counts: 'workout_min' })).toBe(2)
   })
 
   test('stand before other lines at the same time', () => {
