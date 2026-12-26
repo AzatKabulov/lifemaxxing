@@ -18,7 +18,8 @@ export interface Export {
 
 const HELP =
   'Everything you planned and logged. Times like start_min are minutes since midnight, so 540 is 09:00. ' +
-  'Lengths are minutes. A name that ends with _id points to the row with that id. What is empty is left out.'
+  'Lengths are minutes. A name that ends with _id points to the row with that id. ' +
+  'Only the source_id of a log can point to a line that was removed. What is empty is left out.'
 
 /** What belongs together stands together, and the biggest tables come last. */
 const ORDER: readonly ExportedTable[] = [
