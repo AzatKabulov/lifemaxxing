@@ -113,14 +113,18 @@ function ProjectPart({ world, day, today, project, steps, done, onOpen, onOpenSt
 
   /** What was ticked here. A second click takes back all of it: then the step has no day again. */
   const ticked = useRef(new Map<string, Step>())
-  const tick = (item: Item, isDone: boolean) => {
-    if (day > today) return say('That day has not come yet.')
+  /** Tells whether anything changed. Without a change there is nothing to celebrate. */
+  const tick = (item: Item, isDone: boolean): boolean => {
+    if (day > today) {
+      say('That day has not come yet.')
+      return false
+    }
     const before = ticked.current.get(item.id)
     ticked.current.delete(item.id)
-    if (isDone) {
-      const made = act(`${item.title} done`, (now) => finishStep(now, { id: item.id, day }))
-      if (made) ticked.current.set(item.id, made)
-    } else if (!before || planner.undo(before) === null) lines.tick(item, false)
+    if (!isDone) return (before && planner.undo(before) !== null) || lines.tick(item, false) !== null
+    const made = act(`${item.title} done`, (now) => finishStep(now, { id: item.id, day }))
+    if (made) ticked.current.set(item.id, made)
+    return made !== null
   }
 
   const box = useRef<HTMLDivElement>(null)

@@ -44,6 +44,21 @@ async function addProject(page: Page, name: string, ...steps: string[]) {
   }
   await page.keyboard.press('Escape')
 }
+/** Counts what a tick is celebrated with: the "+1", and the touch that its sound begins with. */
+async function countCheers(page: Page) {
+  await page.evaluate(() => {
+    const cheers = { pops: 0, sounds: 0 }
+    new MutationObserver((all) => {
+      for (const { addedNodes } of all) for (const node of addedNodes) if ((node as Element).className === 'effect-pop') cheers.pops += 1
+    }).observe(document.body, { childList: true, subtree: true })
+    AudioContext.prototype.createBufferSource = function count(this: AudioContext) {
+      cheers.sounds += 1
+      return new AudioBufferSourceNode(this)
+    }
+    Object.assign(window, { cheers })
+  })
+  return () => page.evaluate(() => (window as unknown as { cheers: { pops: number; sounds: number } }).cheers)
+}
 const steps = (page: Page, name: string) => project(page, name).locator('li:not([inert]) .line-title')
 
 /** The clock goes on here: steps stand in the order in which they were added. */
@@ -205,12 +220,16 @@ test.describe('my projects', () => {
     await openToday(page)
     await addProject(page, 'Kitchen', 'Measure', 'Pick a color')
     await page.getByRole('radio', { name: /^Saturday, 11/ }).click()
+    const cheers = await countCheers(page)
     await check(page, 'Measure').click()
     await expect(message(page)).toContainText('That day has not come yet.')
     await expect(project(page, 'Kitchen')).toContainText('0 of 2')
+    // Nothing was done, so nothing is celebrated.
+    expect(await cheers()).toEqual({ pops: 0, sounds: 0 })
     await page.getByRole('radio', { name: /^Thursday, 9/ }).click()
     await check(page, 'Measure').first().click()
     await expect(project(page, 'Kitchen')).toContainText('1 of 2')
+    expect(await cheers()).toEqual({ pops: 1, sounds: 1 })
     await expect.poll(async () => (await dayList(page)).Done).toContain('any Measure *')
     await page.getByRole('button', { name: 'Back to today' }).click()
     await expect(rings(page)).toContainText('3 of 7 done')
@@ -414,6 +433,12 @@ test.describe('all words of the three cards can be read', () => {
         expect(await weakText(page, card(page))).toEqual([])
       }
       await projects(page).getByRole('button', { name: /^Kitchen/ }).click()
+      await still(page)
+      expect(await weakText(page, sheet(page))).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(sheet(page)).toHaveCount(0)
+
+      await quotes(page).getByRole('button', { name: 'Your quotes' }).click()
       await still(page)
       expect(await weakText(page, sheet(page))).toEqual([])
       await page.keyboard.press('Escape')
