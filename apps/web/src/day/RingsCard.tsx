@@ -1,4 +1,4 @@
-import { ringsOf, type Day, type World } from '@lifemaxxing/core'
+import { dayRingsOf, type Day, type World } from '@lifemaxxing/core'
 import { Card } from '../parts/Card.tsx'
 import { Rings } from '../parts/Rings.tsx'
 
@@ -11,7 +11,7 @@ const PLACES = [
 
 /** How far the day is. The rings show it, and the words beside them say the same. */
 export function RingsCard({ world, day }: { world: World; day: Day }) {
-  const known = ringsOf(world.rows, day)
+  const known = dayRingsOf(world.rows, day)
   const rings = PLACES.map((place) => {
     const ring = known.find(({ key }) => key === place.key)
     return ring ? { ...place, ...ring, value: ring.part } : null
