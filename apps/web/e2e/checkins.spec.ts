@@ -1,9 +1,10 @@
+import type { Rows } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { goTo, layer, main, question, steps } from './checkin.ts'
 import { check, field, openDay } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { test } from './test.ts'
-import { forgetCopy, onTwin, unplug } from './twin.ts'
+import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 // When the check-ins come, and that they never come twice. What they ask is in morning.spec.ts and evening.spec.ts.
 
@@ -81,6 +82,70 @@ test('without a connection it comes a little later, but never in the middle of a
   await page.waitForTimeout(3500)
   await expect(layer(page)).toHaveCount(0)
   await expect(again(page)).toBeVisible()
+})
+
+/** This laptop is behind: the morning of the 11th was finished on another one, and the server doesn't answer. */
+async function finishedElsewhere(page: Page) {
+  const twin = () => page.evaluate(() => localStorage.getItem('twin')!)
+  const setTwin = (rows: string) => page.evaluate((text) => localStorage.setItem('twin', text), rows)
+  await openDay(page)
+  const before = await twin()
+  await nextMorning(page)
+  await expect(layer(page)).toBeVisible()
+  await goTo(page, 'Your 3 big things today')
+  await main(page).click()
+  await expect.poll(async () => await mornings(page)).toEqual([false])
+  const after = await twin()
+
+  await forgetCopy(page)
+  await setTwin(before)
+  await page.evaluate(() => localStorage.removeItem('check-in-came'))
+  await page.clock.setFixedTime(new Date('2027-09-10T13:10:00Z'))
+  await page.reload()
+  await page.getByRole('region', { name: 'Rings' }).waitFor()
+  await unplug(page)
+  await setTwin(after)
+  await nextMorning(page)
+  await expect(layer(page)).toBeVisible({ timeout: 6000 })
+}
+/** Whether the morning of the 11th counts as left out. */
+const mornings = async (page: Page) =>
+  ((await onTwin(page, 'days')) as Rows['days'][]).filter(({ day, morning_at }) => day === '2027-09-11' && morning_at).map((row) => row.morning_skipped)
+
+test('with a slow server it opens, and closes again when it was finished on another laptop', async ({ page }) => {
+  await finishedElsewhere(page)
+  await plugIn(page)
+  await expect(layer(page)).toHaveCount(0)
+  await expect(again(page)).toHaveCount(0)
+  await page.waitForTimeout(300)
+  expect(await mornings(page)).toEqual([false])
+})
+
+test('then the words that are being typed stay, and so does what was finished', async ({ page }) => {
+  await finishedElsewhere(page)
+  await goTo(page, 'Your 3 big things today')
+  await page.keyboard.type('Paint the fe')
+  await plugIn(page)
+  await expect(again(page)).toHaveCount(0)
+  await page.waitForTimeout(300)
+  await page.keyboard.type('nce')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('checkbox', { name: 'Paint the fence' })).toBeVisible()
+  expect(await mornings(page)).toEqual([false])
+})
+
+test('one that was left before the news came does not come again', async ({ page }) => {
+  await openDay(page)
+  await unplug(page)
+  await nextMorning(page)
+  await expect(layer(page)).toBeVisible({ timeout: 6000 })
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await expect(again(page)).toBeVisible()
+  await page.waitForTimeout(3500)
+  await expect(layer(page)).toHaveCount(0)
+  await plugIn(page)
+  await expect.poll(() => mornings(page)).toEqual([true])
 })
 
 test('a tab that stayed open all night asks at the first move of the hand', async ({ page }) => {
