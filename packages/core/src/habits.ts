@@ -65,8 +65,9 @@ export function reachedOn(rows: Tables, habit: Habit, day: Day): Reached {
   return { metric, have, of, done: have >= of }
 }
 
-const isDue = ({ weekdays, times_per_week }: Rule, day: Day) =>
-  times_per_week !== null || weekdays === null || weekdays.includes(weekdayOf(day))
+/** With times a week there are no weekdays, so any day will do. */
+const isDue = ({ weekdays }: Rule, day: Day) =>
+  weekdays === null || weekdays.includes(weekdayOf(day))
 
 /** The first day of a week is 0, the last one 6. */
 const placeInWeek = (rows: Tables, day: Day): number => (weekdayOf(day) - (profileOf(rows)?.week_start ?? 1) + 7) % 7

@@ -146,6 +146,7 @@ describe('the days of a habit', () => {
     ['no time at all', { at_min: Number.NaN }, [null, null, null]],
     ['a time on some days', { at_min: 450, weekdays: [2] }, [[2], null, 450]],
     ['times a week', { times_per_week: 3 }, [null, 3, null]],
+    ['once a week', { times_per_week: 1 }, [null, 1, null]],
     ['too many times', { times_per_week: 12 }, [null, 7, null]],
     ['not once', { times_per_week: 0 }, [null, null, null]],
     ['times a week stand alone', { times_per_week: 3, weekdays: [1], at_min: 450 }, [null, 3, null]],
@@ -303,6 +304,21 @@ describe('ticking', () => {
     expect(on(tick(higher))).toMatchObject({ done: true, have: 30 })
     expect(tick(higher).rows.logs.size).toBe(2)
     expect(on(untick(tick(higher)))).toMatchObject({ have: 12 })
+  })
+
+  test('that is not enough any more can not be taken back, because the circle is open already', () => {
+    const world = tick(log(withHabit({ counts: 'pages' }), 'pages', 12))
+    const higher = after(world, setGoal(world, { metric: 'pages', value: 30 }))
+    expect(tickHabit(higher, { id: theOne(higher).id, done: false })).toEqual([])
+  })
+
+  test('of its own stays when it counts pages in between', () => {
+    const own = tick(withHabit())
+    const pages = tick(change(own, { counts: 'pages' }))
+    expect(on(pages)).toMatchObject({ own: false, have: 20 })
+    const back = change(pages, { counts: null })
+    expect(on(back)).toMatchObject({ own: true, done: true })
+    expect(amountOn(untick(back).rows, 'pages', TODAY)).toBe(20)
   })
 
   test('reaches the goal without crumbs', () => {
