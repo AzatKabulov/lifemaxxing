@@ -14,7 +14,8 @@ const Tick = () => (
 export interface CheckLineProps {
   title: string
   done: boolean
-  onToggle: (done: boolean) => void
+  /** Gives back false when it can't be ticked. Then nothing is celebrated. */
+  onToggle: (done: boolean) => unknown
   /** With `onOpen` the words open the line, and only the circle ticks it. Without it the whole line ticks. */
   onOpen?: () => void
   /** For lines of the day: "14:00". An empty text keeps the column free. */
@@ -33,12 +34,10 @@ export function CheckLine({ title, done, onToggle, onOpen, time, note, icon, tab
   const about = useId()
 
   const toggle = () => {
-    if (!done) {
-      play('tick')
-      const circle = line.current?.querySelector('.check-circle')
-      if (circle) pop(circle, '+1')
-    }
-    onToggle(!done)
+    if (onToggle(!done) === false || done) return
+    play('tick')
+    const circle = line.current?.querySelector('.check-circle')
+    if (circle) pop(circle, '+1')
   }
 
   const words = (
