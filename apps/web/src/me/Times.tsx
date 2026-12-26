@@ -9,15 +9,17 @@ import {
   type Profile,
   type World,
 } from '@lifemaxxing/core'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Card } from '../parts/Card.tsx'
 import { StepField } from '../parts/StepField.tsx'
 import { useDraft } from '../parts/useDraft.ts'
 import { useAct } from '../planner/useAct.ts'
 
 const NOON = 12 * 60
-/** A hand that holds "+" or types "5:30" is one change with one Undo. So it counts after this short rest. (ms) */
+/** A hand that holds "+" makes one change with one Undo. So steps count after this short rest. (ms) */
 const REST = 700
+/** The time has its minutes, or says which half of the day. A "1" can still be on the way to "10:00". */
+const isWhole = (text: string) => /\d[:.]\d\d|\d{4}|[a-z]/i.test(text)
 const nobody = () => {}
 
 interface TimeFieldProps {
@@ -36,10 +38,18 @@ interface TimeFieldProps {
 function TimeField({ world, label, value, help, fits, problem, words, make }: TimeFieldProps) {
   const { rows } = world
   const { act, tell } = useAct()
+  /** What is being typed, or null when the last change was a step. */
+  const [typed, setTyped] = useState<string | null>(null)
   const { fields, setFields, close } = useDraft<{ minutes: number }>({
     id: label,
     isThere: true,
-    save: ({ minutes }, says) => void (says ? tell : act)(words(clockWords(rows, minutes)), (now) => make(now, minutes)),
+    save: ({ minutes }, says) => {
+      // The page is hidden in the middle of typing. The beginning of a time would move planned lines without a word,
+      // and that is worse than a time that has to be typed again.
+      if (!says && typed !== null && !isWhole(typed)) return
+      const change = says ? tell : act
+      change(words(clockWords(rows, minutes)), (now) => make(now, minutes))
+    },
     onClose: nobody,
   })
   const { minutes: draft } = fields
@@ -49,21 +59,33 @@ function TimeField({ world, label, value, help, fits, problem, words, make }: Ti
   useEffect(() => {
     latest.current = close
   })
+  // Typing can pause for as long as it likes. It counts with Enter, or when the field is left.
   useEffect(() => {
-    if (draft === undefined) return
+    if (draft === undefined || typed !== null) return
     const timer = setTimeout(() => latest.current(), REST)
     return () => clearTimeout(timer)
-  }, [draft])
+  }, [draft, typed])
 
   const read = (text: string) => {
     const minutes = clockFrom(rows, text, shown)
     return minutes !== null && fits(minutes) ? minutes : null
   }
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the field inside it hears
     <div
-      onBlur={() => draft !== undefined && close()}
-      // The "1" of "13:00" is a time too. It must not be kept when the whole thing isn't one.
-      onInput={({ target }) => read((target as HTMLInputElement).value) === null && setFields({})}
+      onBlur={({ target }) => {
+        // When only the window loses the keys, the field still has the focus in it.
+        if (draft !== undefined && target !== document.activeElement) close()
+      }}
+      onKeyDown={({ key, target }) => {
+        if (key === 'Enter' && target instanceof HTMLInputElement && draft !== undefined) close()
+      }}
+      onInput={({ target }) => {
+        const { value: text } = target as HTMLInputElement
+        setTyped(text)
+        // The "1" of "13:00" is a time too. It must not be kept when the whole thing isn't one.
+        if (read(text) === null) setFields({})
+      }}
     >
       <StepField
         label={label}
@@ -72,6 +94,7 @@ function TimeField({ world, label, value, help, fits, problem, words, make }: Ti
         write={(minutes) => clockWords(rows, minutes)}
         read={read}
         step={(now, by) => {
+          setTyped(null)
           const next = stepClock(now, by)
           return fits(next) ? next : (now ?? next)
         }}

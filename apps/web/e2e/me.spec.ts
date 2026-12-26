@@ -118,6 +118,7 @@ test('an early flight stays on the same morning', async ({ page }) => {
   await page.keyboard.press('Enter')
   await go(page, 'Me')
   await start(page).fill('5:00')
+  await page.keyboard.press('Enter')
   await expect(message(page)).toContainText('A new day starts at 05:00 now')
   const flight = async () => (await onTwin(page, 'items')).find((item) => 'title' in item && item.title === 'Flight')
   await expect.poll(flight).toMatchObject({ day: '2027-09-10', start_min: 270 })
@@ -157,6 +158,77 @@ test('a time that makes no sense is not kept, also not its first half', async ({
   await start(page).fill('0:00')
   await page.getByRole('button', { name: 'A new day starts at, earlier' }).click()
   await expect(start(page)).toHaveValue('00:00')
+})
+
+test('a pause while typing keeps no half time, and moves no line', async ({ page }) => {
+  await openDay(page)
+  await field(page).fill('flight tomorrow 4:30am')
+  await page.keyboard.press('Enter')
+  await go(page, 'Me')
+  const items = await onTwin(page, 'items')
+  await start(page).click()
+  await page.keyboard.type('1')
+  await page.waitForTimeout(1000)
+  expect(await profile(page)).toMatchObject({ day_start: 240 })
+  await page.keyboard.type('0:00')
+  await page.waitForTimeout(1000)
+  await expect(start(page)).toHaveValue('10:00')
+  expect(await profile(page)).toMatchObject({ day_start: 240 })
+  expect(await onTwin(page, 'items')).toEqual(items)
+  await page.keyboard.press('Enter')
+  await expect(message(page)).toContainText('A new day starts at 10:00 now')
+  await expect.poll(() => profile(page)).toMatchObject({ day_start: 600 })
+})
+
+test('a time that was given up in the middle leaves the old one as it is', async ({ page }) => {
+  await openMe(page)
+  await start(page).click()
+  await page.keyboard.type('1')
+  await page.waitForTimeout(1000)
+  await page.keyboard.type('0:')
+  await name(page).click()
+  await expect(page.getByText('A day starts between midnight and noon.')).toBeVisible()
+  await expect(message(page)).toBeEmpty()
+  expect(await profile(page)).toMatchObject({ day_start: 240 })
+})
+
+test('typed text counts when the field is left', async ({ page }) => {
+  await openMe(page)
+  await start(page).click()
+  await page.keyboard.type('6')
+  await name(page).click()
+  await expect(message(page)).toContainText('A new day starts at 06:00 now')
+})
+
+test('when the page is hidden, a whole time is kept and the beginning of one is not', async ({ page }) => {
+  await openMe(page)
+  const hide = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+  await start(page).click()
+  for (const half of ['1', '10', '100']) {
+    await start(page).fill(half)
+    await hide(true)
+    await page.waitForTimeout(150)
+    expect(await profile(page), half).toMatchObject({ day_start: 240 })
+    await hide(false)
+  }
+  await start(page).fill('10:00')
+  await hide(true)
+  await expect.poll(() => profile(page)).toMatchObject({ day_start: 600 })
+})
+
+test('another window in between does not end the typing', async ({ page }) => {
+  await openMe(page)
+  await start(page).click()
+  await page.keyboard.type('1')
+  // This is all a page hears when only the window loses the keys: the field is still the active one.
+  await start(page).evaluate((element) => element.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
+  await page.waitForTimeout(1000)
+  expect(await profile(page)).toMatchObject({ day_start: 240 })
+  await expect(message(page)).toBeEmpty()
 })
 
 test('everything is still there after the local copy was deleted', async ({ page }) => {
