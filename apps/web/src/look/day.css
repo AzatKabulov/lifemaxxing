@@ -484,7 +484,7 @@
 /* As high as the button beside it, so nothing below moves when it opens. */
 .quick-head .field {
   height: 2.3rem;
-  padding-block: 0;
+  padding-block: 0.25rem;
   font-weight: 400;
 }
 .quick-head > :last-child {
