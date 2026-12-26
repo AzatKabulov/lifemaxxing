@@ -41,6 +41,11 @@ describe('a night on the dial', () => {
     expect(saved(say(world, { minutes: h(8) }))).toEqual([h(8), { from: h(22, 30), to: h(6, 30) }])
   })
 
+  test('knows that the first number came from a check-in', () => {
+    const world = say(startedWorld(), { minutes: h(7), source: 'check_in' })
+    expect(lastLogOn(world.rows, 'sleep_min', TODAY)).toMatchObject({ value: h(7), source: 'check_in' })
+  })
+
   test('never takes the time of a later night', () => {
     const world = say(startedWorld(), { from: h(23), to: h(6, 30) }, TODAY)
     expect(night(world, YESTERDAY)).toEqual({ minutes: null, from: null, to: null })
