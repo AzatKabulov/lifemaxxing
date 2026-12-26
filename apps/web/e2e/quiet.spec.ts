@@ -426,6 +426,8 @@ test.describe('all words of the three cards can be read', () => {
       await page.clock.runFor(3900)
       await expect.poll(() => full(page)).toBeGreaterThan(0.95)
       expect(await weakText(page, calm(page))).toEqual([])
+      // It really was this color, all the time.
+      await expect(page.locator('html')).toHaveAttribute('data-color', color)
     })
   }
 })
