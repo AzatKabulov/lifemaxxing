@@ -140,7 +140,8 @@ function Drinks({ world, day }: { world: World; day: Day }) {
                 {name}
                 {!name.endsWith('ml') && <small>{drink.value} ml</small>}
               </span>
-              <RoundButton label={`Remove ${name}`} kind="quiet" onClick={() => remove(drink, i)}>
+              {/* After the first click of a double click the next drink is already under the mouse. */}
+              <RoundButton label={`Remove ${name}`} kind="quiet" onClick={({ detail }) => detail < 2 && remove(drink, i)}>
                 <Trash2 className="size-5" />
               </RoundButton>
             </li>

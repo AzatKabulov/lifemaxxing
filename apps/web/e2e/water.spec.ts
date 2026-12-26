@@ -335,6 +335,19 @@ test('the sheet shows what was drunk that day, and anything can be taken out', a
   await says(page, { glasses: '0', liters: '0 of 1.5 L' })
 })
 
+test('a double click takes out one drink, not also the one that moves up', async ({ page }) => {
+  await openDay(page)
+  await button(page, 'Goal and sizes').click()
+  const bins = sheet(page).getByRole('button', { name: 'Remove 1 glass' })
+  await expect(bins).toHaveCount(4)
+  await bins.first().dblclick()
+  await expect(message(page)).toContainText('Water, 1 glass removed')
+  await expect(bins).toHaveCount(3)
+  await bins.first().click()
+  await expect(bins).toHaveCount(2)
+  await expect.poll(() => drunk(page)).toHaveLength(2)
+})
+
 test('water that was written down later has no time in the sheet', async ({ page }) => {
   await openDay(page)
   await day(page, /^Thursday, 9/).click()
