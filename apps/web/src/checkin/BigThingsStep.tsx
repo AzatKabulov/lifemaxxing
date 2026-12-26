@@ -69,7 +69,8 @@ export function BigThingsStep({ world, day, text, onText, before }: BigThingsSte
         {picked.map(({ id, title }) => (
           <li key={id} data-picked="">
             <span>{title}</span>
-            <RoundButton label={`Take ${title} away`} onClick={() => pick(id, title)}>
+            {/* The next one moves up under the hand, and the second click of a double click is not meant for it. */}
+            <RoundButton label={`Take ${title} away`} onClick={({ detail }) => detail < 2 && pick(id, title)}>
               <X className="size-4" />
             </RoundButton>
           </li>

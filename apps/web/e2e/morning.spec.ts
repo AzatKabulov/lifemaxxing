@@ -274,6 +274,21 @@ test('a click beside the panel takes nothing away: the words stay, and so do the
   await expect(page.getByRole('checkbox', { name: 'report' })).toBeVisible()
 })
 
+test('a double click on an X takes one big thing away, not two', async ({ page }) => {
+  await openMorning(page)
+  await goTo(page, 'Your 3 big things today')
+  const picked = layer(page).locator('.big-things li[data-picked]')
+  const names = (await layer(page).getByRole('group', { name: 'Ideas' }).getByRole('button').allTextContents()).slice(0, 3)
+  for (const name of names) await idea(page, name).click()
+  await expect(picked).toHaveCount(3)
+  await page.mouse.dblclick(...(await spot(picked.first().getByRole('button'))))
+  await expect(picked).toHaveText(names.slice(1))
+  // The keys press it as well.
+  await picked.first().getByRole('button').focus()
+  await page.keyboard.press('Enter')
+  await expect(picked).toHaveText(names.slice(2))
+})
+
 test('Ctrl+Z takes back one answer after the other', async ({ page }) => {
   await openMorning(page)
   await goTo(page, 'How do you feel?')
