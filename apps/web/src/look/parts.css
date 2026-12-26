@@ -194,6 +194,13 @@
     background: rgb(255 255 255 / 0.17);
   }
 }
+/* A long name goes on in the next line, or it would run out of its card. */
+.pills .pill {
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* One white sheet with dark words. Only the shape cut out of it moves, so it stays whole on its way. */
 .pills-picked {
   --pick-round: 1.25rem;
