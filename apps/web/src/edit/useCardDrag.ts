@@ -39,7 +39,8 @@ export function useCardDrag(world: World, onDrop: (key: CardKey, before: CardKey
   const { rows } = world
   /** The box around all rows. */
   const box = useRef<HTMLDivElement>(null)
-  const slots = useRef<{ all: Slot[]; now: Slot | null } | null>(null)
+  /** Measured for these cards. Another tab can change their order while one is held. */
+  const slots = useRef<{ cards: World['rows']['cards']; all: Slot[]; now: Slot | null } | null>(null)
   const [to, setTo] = useState<Goal | null>(null)
   const shown = useRef<Goal | null>(null)
   const show = (goal: Goal | null) => {
@@ -53,7 +54,7 @@ export function useCardDrag(world: World, onDrop: (key: CardKey, before: CardKey
     const card = box.current!.closest('.card')!.getBoundingClientRect()
     if (x < card.left - AROUND || x > card.right + AROUND || y < card.top - AROUND || y > card.bottom + AROUND) return null
 
-    slots.current ??= { all: slotsFor(box.current!, id), now: null }
+    if (slots.current?.cards !== rows.cards) slots.current = { cards: rows.cards, all: slotsFor(box.current!, id), now: null }
     const { all, now } = slots.current
     const top = restOf(box.current!).top
     const away = (slot: Slot) => Math.abs(slot.middle + top - middle) - (slot === now ? KEEPS : 0)

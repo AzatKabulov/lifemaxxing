@@ -140,6 +140,25 @@ test('to the end and to the top, also from far below', async ({ page }) => {
   await expect.poll(() => names(page)).toEqual(START)
 })
 
+test('when another tab changes the order while a card is held, it still goes to where the hand is', async ({ page, context }) => {
+  const other = await context.newPage()
+  await other.setViewportSize({ width: 1920, height: 1080 })
+  await openEdit(other)
+  await openEdit(page)
+  const second = await spot(row(page, 'Food and water'), 0.4)
+  await carry(page, await spot(row(page, 'Quote'), 0.4), second)
+  await expect.poll(async () => (await names(page))[1]).toBe('Quote')
+
+  // Food and water, before which it would go, is suddenly far below.
+  await toggle(other, 'Food and water').focus()
+  for (let i = 0; i < 8; i += 1) await other.keyboard.press('Control+ArrowDown')
+  await expect.poll(async () => (await names(page)).indexOf('Food and water')).toBeGreaterThan(8)
+  await expect.poll(async () => (await names(page)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Sleep'])
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Quote moved')
+  await expect.poll(async () => (await names(other)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Sleep'])
+})
+
 test('the message after a move says the new place, also after dragging', async ({ page }) => {
   await openEdit(page)
   await toggle(page, 'Sleep').focus()
