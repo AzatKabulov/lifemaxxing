@@ -26,6 +26,14 @@ const tick = (world: World, done = true, name = 'Gym') => after(world, tickHabit
 const isDone = (world: World, day = TODAY, name = 'Gym') => habitDay(world.rows, theHabit(world, name), day).done
 const minutes = (world: World, day = TODAY) => amountOn(world.rows, 'workout_min', day)
 const list = (world: World, day = TODAY) => linesOf(world.rows, day).map(({ title, status }) => title + (status === 'done' ? ' *' : ''))
+const rename = (world: World, from: string, name: string) => after(world, changeHabit(world, { id: theHabit(world, from).id, name }))
+/** The name of the habit that a line belongs to. */
+const owner = (world: World, title: string) => world.rows.habits.get(item(world, title).habit_id ?? '')?.name ?? null
+/** All that can be seen: what was taken back is only hidden. */
+const seen = ({ rows }: World) => [
+  ...rows.metrics.values(),
+  ...[rows.items, rows.habits, rows.logs].flatMap((table) => [...table.values()].filter((row) => !row.deleted_at)),
+]
 
 /** The habit "Gym", 3 times a week, and the line "Gym, 14:00, 60 min". */
 const both = () => plan(habit(startedWorld(), 'Gym', { times_per_week: 3 }), 'Gym', { start_min: h(14) })
@@ -202,5 +210,111 @@ describe('which habit belongs to a line', () => {
     const back = after(counting, changeHabit(counting, { id: theHabit(world).id, counts: null, day: TOMORROW }))
     const today = [...back.rows.items.values()].find((one) => one.day === TODAY)!
     expect(isDone(after(back, finishItem(back, { id: today.id })))).toBe(false)
+  })
+})
+
+describe('a habit that gets its name later', () => {
+  test('takes the lines with that name, so one ticks the other', () => {
+    const half = habit(plan(startedWorld(), 'Gym'), 'Gy')
+    expect(owner(half, 'Gym')).toBeNull()
+    const world = rename(half, 'Gy', 'gym')
+    expect(isDone(finish(world), TODAY, 'gym')).toBe(true)
+    expect(list(tick(world, true, 'gym'))).toEqual(['Gym *'])
+  })
+
+  test('stands in the list only once, also with a time', () => {
+    const two = habit(plan(startedWorld(), 'Gym', { start_min: h(14) }), 'Workout', { at_min: h(18) })
+    expect(list(two)).toEqual(['Gym', 'Workout'])
+    const world = rename(two, 'Workout', 'Gym')
+    expect([list(world), list(world, TOMORROW)]).toEqual([['Gym'], ['Gym']])
+  })
+
+  test('takes what waits without a day and what is done, but nothing from before it began', () => {
+    let world = startedWorld()
+    for (const day of [YESTERDAY, TODAY, TOMORROW]) world = plan(world, 'Gym', { day })
+    world = after(world, addTask(world, { title: 'Gym' }))
+    for (const { id, day } of world.rows.items.values()) if (day && day < TOMORROW) world = after(world, finishItem(world, { id }))
+    world = rename(habit(world, 'Workout', { day: TODAY }), 'Workout', 'Gym')
+    const { id } = theHabit(world)
+    expect([...world.rows.items.values()].map((one) => [one.day, one.habit_id === id])).toEqual([
+      [YESTERDAY, false],
+      [TODAY, true],
+      [TOMORROW, true],
+      [null, true],
+    ])
+    const { metric_id } = theHabit(world)
+    expect([...world.rows.logs.values()].filter((log) => log.metric_id === metric_id).map(({ day }) => day)).toEqual([TODAY])
+  })
+
+  test('keeps the lines with its old name, and their ticks', () => {
+    const old = finish(plan(plan(habit(startedWorld(), 'Workout'), 'Workout', { day: YESTERDAY }), 'Gym'), 'Workout')
+    const world = rename(old, 'Workout', 'Gym')
+    expect([owner(world, 'Workout'), owner(world, 'Gym')]).toEqual(['Gym', 'Gym'])
+    expect([isDone(world, YESTERDAY), isDone(world)]).toEqual([true, false])
+    expect(isDone(reopen(world, 'Workout'), YESTERDAY)).toBe(false)
+  })
+
+  test('takes no line from another habit that is there', () => {
+    const two = habit(finish(both()), 'Workout')
+    const [first, second] = [theHabit(two).id, theHabit(two, 'Workout').id]
+    const world = rename(two, 'Workout', 'Gym')
+    expect(item(world, 'Gym').habit_id).toBe(first)
+    const ticked = (id: string) => habitDay(world.rows, world.rows.habits.get(id)!, TODAY).done
+    expect([ticked(first), ticked(second)]).toEqual([true, false])
+  })
+
+  test('of two that get the same name, the first one has the line', () => {
+    const two = habit(habit(plan(startedWorld(), 'Gym'), 'Workout'), 'Sport')
+    const [first, second] = [theHabit(two, 'Workout').id, theHabit(two, 'Sport').id]
+    expect(item(rename(rename(two, 'Workout', 'Gym'), 'Sport', 'Gym'), 'Gym').habit_id).toBe(first)
+    expect(item(rename(rename(two, 'Sport', 'Gym'), 'Workout', 'Gym'), 'Gym').habit_id).toBe(second)
+  })
+
+  test.each([
+    ['renamed', (world: World) => rename(world, 'Workout', 'Gym')],
+    ['new', (world: World) => habit(world, 'Gym')],
+  ])('leaves a habit that has ended its old ticks (%s)', (_, make) => {
+    const old = plan(finish(plan(habit(startedWorld(), 'Gym'), 'Gym', { day: YESTERDAY })), 'Gym')
+    const first = theHabit(old).id
+    const world = make(habit(after(old, removeHabit(old, { id: first })), 'Workout'))
+    const lines = [...world.rows.items.values()].map(({ day, habit_id }) => [day, habit_id === first])
+    // It is over since today, so today's line is free.
+    expect(lines).toEqual([[YESTERDAY, true], [TODAY, false]])
+    expect(owner(world, 'Gym')).toBe('Gym')
+    expect(habitDay(world.rows, world.rows.habits.get(first)!, YESTERDAY).done).toBe(true)
+  })
+
+  test('and its old one back has the same lines and ticks as before, and none twice', () => {
+    const old = finish(plan(habit(plan(startedWorld(), 'Gym', { start_min: h(14) }), 'Workout', { at_min: h(18) }), 'Workout', { day: YESTERDAY }), 'Workout')
+    const world = rename(rename(old, 'Workout', 'Gym'), 'Gym', 'Workout')
+    expect(isDone(world, YESTERDAY, 'Workout')).toBe(true)
+    // What it took in between stays with it, like every line of an old name.
+    expect([owner(world, 'Workout'), owner(world, 'Gym')]).toEqual(['Workout', 'Workout'])
+    expect([list(world, YESTERDAY), list(world)]).toEqual([['Workout *'], ['Gym']])
+    expect(isDone(finish(world), TODAY, 'Workout')).toBe(true)
+  })
+
+  test('gives everything back with one Undo', () => {
+    let old = finish(plan(habit(startedWorld(), 'Workout', { at_min: h(18) }), 'Gym'))
+    old = after(old, addTask(old, { title: 'gym' }))
+    const step = changeHabit(old, { id: theHabit(old, 'Workout').id, name: 'Gym' })
+    const world = after(old, step)
+    expect(isDone(world)).toBe(true)
+    expect(seen(after(world, undo(world, step)))).toEqual(seen(old))
+  })
+
+  test('takes no line again that was taken off it, whatever else is changed', () => {
+    const world = change(both(), 'Gym', { habit_id: null })
+    for (const fields of [{ name: 'GYM' }, { name: 'Gym', icon: 'dumbbell' }, { at_min: h(9) }])
+      expect(item(after(world, changeHabit(world, { id: theHabit(world).id, ...fields })), 'Gym').habit_id).toBeNull()
+  })
+
+  test.each([
+    ['begins earlier', { day: TOMORROW }, { start_day: TODAY }],
+    ['gets a tick of its own', { counts: 'pages' }, { counts: null }],
+  ] as const)('takes them too when it %s', (_, before, fields) => {
+    const world = habit(plan(startedWorld(), 'Gym'), 'Gym', before)
+    expect(owner(world, 'Gym')).toBeNull()
+    expect(owner(after(world, changeHabit(world, { id: theHabit(world).id, day: TODAY, ...fields })), 'Gym')).toBe('Gym')
   })
 })

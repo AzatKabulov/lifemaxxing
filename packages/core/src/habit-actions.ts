@@ -1,5 +1,5 @@
 import { BIGGEST_VALUE, changeItem, finishItem, momentOn, oneLine, onClock, reopenItem } from './actions.ts'
-import { add, apply, same, set, type Action, type Change, type World } from './changes.ts'
+import { add, apply, same, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { todayOf } from './day.ts'
 import { setGoal } from './goals.ts'
 import {
@@ -20,7 +20,7 @@ import { fixedId } from './ids.ts'
 import { sameTitle } from './known.ts'
 import { linesOf, type Line } from './lines.ts'
 import { logsOn, targetOn, tidySum } from './logged.ts'
-import { BLANK, type JsonObject } from './rows.ts'
+import { BLANK, type Item, type JsonObject } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
 import { addDays, isDay, type Day, type Weekday } from './time.ts'
 
@@ -181,21 +181,29 @@ export const addHabit: Action<NewHabit> = (world, { kind = 'build', day = todayO
 }
 
 /** The lines with its name belong to it from its first day on, and what waits without a day too. */
-function takeLines(world: World, id: string): Change[] {
-  const { habits, items } = world.rows
-  const habit = habits.get(id)
-  if (!takesLines(world.rows, habit)) return []
-  return [...items.values()].flatMap((item) => {
-    const isMeant = sameTitle(item.title, habit.name) && (item.day === null || item.day >= habit.start_day)
-    const isFree = item.habit_id === null || !takesLines(world.rows, habits.get(item.habit_id))
-    return isMeant && isFree ? changeItem(world, { id: item.id, habit_id: id }) : []
-  })
+const isMeant = (rows: Tables, habit: Habit | undefined, { title, day }: Item): habit is Habit =>
+  takesLines(rows, habit) && sameTitle(title, habit.name) && (day === null || day >= habit.start_day)
+
+/** Nobody has it. A habit that has ended keeps the lines of its own days, because its old ticks are in them. */
+const isFree = (rows: Tables, item: Item): boolean =>
+  item.habit_id === null || !(takesLines(rows, rows.habits.get(item.habit_id)) || habitOfItem(rows, item))
+
+/**
+ * The lines that a new or a changed habit gets. One that was meant for it before is not new: if it doesn't belong to
+ * it, somebody has taken it off.
+ */
+function takeLines(world: World, id: string, before?: Habit): Change[] {
+  const { rows } = world
+  const habit = rows.habits.get(id)
+  return [...rows.items.values()]
+    .filter((item) => isMeant(rows, habit, item) && !isMeant(rows, before, item) && isFree(rows, item))
+    .flatMap((item) => changeItem(world, { id: item.id, habit_id: id }))
 }
 
 /**
  * Name, look, card and time change for all days. What it counts and when it is due change from the open day on, and
  * the days before keep the rule they had. So "Read" can go from a tick to 20 pages, and its old ticks and its streak
- * stay.
+ * stay. The lines it has stay with it under a new name, and it gets the ones that have this name.
  */
 export const changeHabit: Action<HabitFields & { id: string; day?: Day }> = (world, { id, day = todayOf(world), ...fields }) => {
   const habit = findHabit(world, id)
@@ -213,7 +221,8 @@ export const changeHabit: Action<HabitFields & { id: string; day?: Day }> = (wor
     if (isSaid || !same(ruleOf(next), ruleOf(habit))) next.look = withPast(next.look, pastRules(habit, ruleOf(next), from, next.start_day))
   }
   const own = world.rows.metrics.get(ownMetric(world, id))
-  return [...changes, ...(own ? set('metrics', own, { name: next.name }) : []), ...set('habits', habit, next)]
+  changes.push(...(own ? set('metrics', own, { name: next.name }) : []), ...set('habits', habit, next))
+  return [...changes, ...takeLines({ ...world, rows: apply(world.rows, changes) }, id, habit)]
 }
 
 /** The days before the open one keep it. One that began on that day or later is hidden. */
