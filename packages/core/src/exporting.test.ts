@@ -88,6 +88,20 @@ test('has nothing in it that was removed, and no link to it', () => {
   expect(tables.item_days).toEqual([])
 })
 
+test('what was logged stays when the line around it is removed, and the help says so', () => {
+  const world = plan(startedWorld(), 'Big wash')
+  const minutes = [...world.rows.metrics.values()].find(({ key }) => key === 'calm_min')!.id
+  const removed = doing(
+    plan(world, 'Read on', { parent_id: find(world, 'Big wash').id, metric_id: minutes, length_min: 20 }),
+    (now) => finishItem(now, { id: find(now, 'Read on').id }),
+    (now) => removeItem(now, { id: find(now, 'Big wash').id }),
+  )
+  const { help, tables } = exportOf(removed)
+  expect(tables.items).toEqual([])
+  expect(tables.logs).toMatchObject([{ value: 20, source_id: find(removed, 'Read on').id }])
+  expect(help).toContain('source_id of a log can point to a line that was removed')
+})
+
 test('a finished step of a removed project stays, without its project', () => {
   let world = doing(startedWorld(), (now) => addProject(now, { name: 'House' }))
   const project_id = [...world.rows.projects.keys()][0]!
