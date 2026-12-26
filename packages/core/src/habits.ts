@@ -1,7 +1,7 @@
 import type { Tables } from './changes.ts'
 import { byPlace, profileOf } from './day.ts'
 import { amountOn, daysWith, targetOn, tidySum } from './logged.ts'
-import type { Metric, Rows } from './rows.ts'
+import type { Item, Metric, Rows } from './rows.ts'
 import { METRICS, type MetricKey } from './start.ts'
 import { addDays, daysBetween, weekdayOf, type Day } from './time.ts'
 
@@ -45,6 +45,23 @@ export function countsOf(rows: Tables, habit: Pick<Habit, 'metric_id'>): MetricK
   const key = rows.metrics.get(habit.metric_id)?.key ?? ''
   return key in METRICS ? (key as MetricKey) : null
 }
+
+// ---------------------------------------------------------------------------
+// A habit and a line with its name are one thing
+// ---------------------------------------------------------------------------
+/** Only a habit with a tick of its own belongs to lines. For the others the metric already does it. */
+const isTicked = (rows: Tables, { kind }: Habit, { metric_id }: Rule): boolean =>
+  kind === 'build' && rows.metrics.get(metric_id)?.adds === 'check'
+
+/** The habit that is ticked together with something to do, on its day. */
+export function habitOfItem(rows: Tables, { habit_id, day }: Pick<Item, 'habit_id' | 'day'>): Habit | null {
+  const habit = habit_id === null ? undefined : rows.habits.get(habit_id)
+  return habit && day !== null && livesOn(habit, day) && isTicked(rows, habit, ruleOn(habit, day)) ? habit : null
+}
+
+/** New lines can belong to it: it has not ended, and it has a tick of its own now. */
+export const takesLines = (rows: Tables, habit: Habit | undefined): habit is Habit =>
+  habit !== undefined && !habit.deleted_at && habit.end_day === null && isTicked(rows, habit, habit)
 
 // ---------------------------------------------------------------------------
 // One day

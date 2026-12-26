@@ -1,10 +1,24 @@
-import { BIGGEST_VALUE, finishItem, momentOn, oneLine, onClock, reopenItem } from './actions.ts'
+import { BIGGEST_VALUE, changeItem, finishItem, momentOn, oneLine, onClock, reopenItem } from './actions.ts'
 import { add, apply, same, set, type Action, type Change, type World } from './changes.ts'
 import { todayOf } from './day.ts'
 import { setGoal } from './goals.ts'
-import { livesOn, pastRulesOf, PILL_COLORS, PILL_SHAPES, reachedOn, ruleOn, type Habit, type PastRule, type Pill, type Rule } from './habits.ts'
+import {
+  habitOfItem,
+  livesOn,
+  pastRulesOf,
+  PILL_COLORS,
+  PILL_SHAPES,
+  reachedOn,
+  ruleOn,
+  takesLines,
+  type Habit,
+  type PastRule,
+  type Pill,
+  type Rule,
+} from './habits.ts'
 import { fixedId } from './ids.ts'
-import type { Line } from './lines.ts'
+import { sameTitle } from './known.ts'
+import { linesOf, type Line } from './lines.ts'
 import { logsOn, targetOn, tidySum } from './logged.ts'
 import { BLANK, type JsonObject } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
@@ -162,7 +176,20 @@ export const addHabit: Action<NewHabit> = (world, { kind = 'build', day = todayO
   if (!habit.name) return []
   const id = world.newId()
   const { metric_id, changes } = countingOf(world, { id, name: habit.name }, kind === 'quit' ? null : (fields.counts ?? null), habit.start_day)
-  return [...changes, add(world, 'habits', { ...habit, id, kind, metric_id, sort: lastPlace(world) })]
+  changes.push(add(world, 'habits', { ...habit, id, kind, metric_id, sort: lastPlace(world) }))
+  return [...changes, ...takeLines({ ...world, rows: apply(world.rows, changes) }, id)]
+}
+
+/** The lines with its name belong to it from its first day on, and what waits without a day too. */
+function takeLines(world: World, id: string): Change[] {
+  const { habits, items } = world.rows
+  const habit = habits.get(id)
+  if (!takesLines(world.rows, habit)) return []
+  return [...items.values()].flatMap((item) => {
+    const isMeant = sameTitle(item.title, habit.name) && (item.day === null || item.day >= habit.start_day)
+    const isFree = item.habit_id === null || !takesLines(world.rows, habits.get(item.habit_id))
+    return isMeant && isFree ? changeItem(world, { id: item.id, habit_id: id }) : []
+  })
 }
 
 /**
@@ -224,10 +251,15 @@ function tick(world: World, habit: Habit | undefined, day: Day, done: boolean): 
 /**
  * Ticks a habit or takes the tick back. Something that is added up gets what is still missing: 12 of 20 pages and a
  * tick make 20. Sleep and steps can't be ticked, and nothing can on a day that has not come yet.
+ * A line of that day that belongs to it is ticked with it, and then the tick comes from there.
  */
 export const tickHabit: Action<{ id: string; day?: Day; done: boolean }> = (world, { id, day = todayOf(world), done }) => {
   const habit = findHabit(world, id)
-  return habit?.kind === 'build' ? tick(world, habit, day, done) : []
+  if (habit?.kind !== 'build' || day > todayOf(world) || reachedOn(world.rows, habit, day).done === done) return []
+  const its = linesOf(world.rows, day).flatMap(({ item }) => (item && habitOfItem(world.rows, item) === habit ? item : []))
+  const lines = done ? its.filter(({ status }) => status === 'open').slice(0, 1) : its
+  const changes = lines.flatMap((item) => (done ? finishItem : reopenItem)(world, { id: item.id }))
+  return [...changes, ...tick({ ...world, rows: apply(world.rows, changes) }, habit, day, done)]
 }
 
 /** "I slipped today", or not after all. It is the same kind of log as a tick. */

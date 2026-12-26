@@ -1,5 +1,6 @@
 import { add, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { dayStartOf, isInside, profileOf, todayOf, windowOf } from './day.ts'
+import { habitOfItem } from './habits.ts'
 import { fixedId } from './ids.ts'
 import { freeStart } from './lines.ts'
 import { BLANK, type Item, type Log, type Profile, type Rows } from './rows.ts'
@@ -85,21 +86,29 @@ export function amountOf(rows: Tables, item: Item): number | null {
   return item.amount ?? (metric.unit === 'min' ? item.length_min : null)
 }
 
-/** The one log of a ticked item. It is added, changed or hidden until it says the same as the item. */
-function logOf(world: World, item: Item): Change[] {
-  const id = fixedId(world.userId, `log:item:${item.id}`)
+/** One log of a ticked item. It is added, changed or hidden until it says the same as the item. */
+function logOf(world: World, item: Item, name: string, metric_id: string | null | undefined, value: number | null): Change[] {
+  const id = fixedId(world.userId, name)
   const log = world.rows.logs.get(id)
-  const value = amountOf(world.rows, item)
-  if (item.status === 'done' && !item.deleted_at && item.metric_id && item.day && item.done_at && value) {
-    const fields = { metric_id: item.metric_id, day: item.day, at: item.done_at, value, deleted_at: null }
+  if (item.status === 'done' && !item.deleted_at && metric_id && item.day && item.done_at && value) {
+    const fields = { metric_id, day: item.day, at: item.done_at, value, deleted_at: null }
     return log ? set('logs', log, fields) : [add(world, 'logs', { ...fields, id, source: 'item', source_id: item.id })]
   }
   return log && !log.deleted_at ? set('logs', log, { deleted_at: world.now.toISOString() }) : []
 }
 
+/**
+ * What it counts, and the tick of its habit. They are two logs, and the habit has one more for a tick of its own. So
+ * taking back one of them never hides another.
+ */
+const logsOf = (world: World, item: Item): Change[] => [
+  ...logOf(world, item, `log:item:${item.id}`, item.metric_id, amountOf(world.rows, item)),
+  ...logOf(world, item, `log:item:${item.id}:habit`, habitOfItem(world.rows, item)?.metric_id, 1),
+]
+
 const update = (world: World, item: Item, fields: Partial<Item>): Change[] => [
   ...set('items', item, fields),
-  ...logOf(world, { ...item, ...fields }),
+  ...logsOf(world, { ...item, ...fields }),
 ]
 
 type Kept = 'id' | 'user_id' | 'created_at' | 'updated_at'

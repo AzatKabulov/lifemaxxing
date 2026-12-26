@@ -15,7 +15,7 @@ import {
   todayOf,
   type Window,
 } from './day.ts'
-import { habitDay, habitsOf, type Habit } from './habits.ts'
+import { habitDay, habitOfItem, habitsOf, type Habit } from './habits.ts'
 import type { Item } from './rows.ts'
 import type { Day } from './time.ts'
 
@@ -48,10 +48,11 @@ const habitLine = (rows: Tables, habits: readonly [Habit, ...Habit[]], day: Day)
   habits,
 })
 
-/** Habits with a time, on the days when they are due. Times a week have no time. */
-function habitLines(rows: Tables, day: Day): Line[] {
+/** Habits with a time, on the days when they are due. Times a week have no time. A line with its name stands for it. */
+function habitLines(rows: Tables, day: Day, items: readonly Item[]): Line[] {
+  const linked = new Set(items.map((item) => habitOfItem(rows, item)))
   const timed = habitsOf(rows, day).filter((habit) => {
-    if (habit.at_min === null || habit.kind !== 'build') return false
+    if (habit.at_min === null || habit.kind !== 'build' || linked.has(habit)) return false
     const { due, week } = habitDay(rows, habit, day)
     return due && week === null
   })
@@ -64,7 +65,7 @@ export function linesOf(rows: Tables, day: Day): Line[] {
   const items = [...rows.items.values()].filter((item) => item.day === day && isThere(item)).toSorted(byPlace)
   const part = (line: Line) => GROUPS.indexOf(groupOf(rows, line))
   const start = (line: Line) => (line.start_min === null ? 0 : lifeMinutes(rows, line.start_min))
-  return [...habitLines(rows, day), ...items.map(itemLine)]
+  return [...habitLines(rows, day, items), ...items.map(itemLine)]
     .map((line) => ({ line, part: part(line), start: start(line) }))
     .toSorted((a, b) => a.part - b.part || a.start - b.start)
     .map(({ line }) => line)

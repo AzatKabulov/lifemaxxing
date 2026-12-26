@@ -1,6 +1,7 @@
 import { addItem, type ItemFields } from './actions.ts'
 import type { Action, Tables, World } from './changes.ts'
 import { lifeMinutes, nowOf, todayOf } from './day.ts'
+import { takesLines } from './habits.ts'
 import { linesOf } from './lines.ts'
 import type { Item } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
@@ -33,18 +34,28 @@ const KNOWN: Known[] = [
 
 const PAGES = /^(?:read|reading)\b.*?\b(\d+) pages?\b/i
 
-const sameTitle = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+export const sameTitle = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-export type Usual = Pick<Item, 'length_min' | 'metric_id' | 'area_id' | 'amount'>
+export type Usual = Pick<Item, 'length_min' | 'metric_id' | 'area_id' | 'amount' | 'habit_id'>
 
-/** How long it takes, what it counts as and its life area: like the last time, else what its words say. */
+/** The habit it belongs to: the one that was chosen the last time, else the one with its name. */
+const habitFor = (rows: Tables, title: string, last: Item | undefined): string | null => {
+  const chosen = rows.habits.get(last?.habit_id ?? '')
+  const habit = takesLines(rows, chosen)
+    ? chosen
+    : [...rows.habits.values()].find((one) => sameTitle(one.name, title) && takesLines(rows, one))
+  return habit?.id ?? null
+}
+
+/** How long it takes, what it counts as, its life area and its habit: like the last time, else what its words say. */
 export function usualOf(rows: Tables, title: string): Usual {
   let last: Item | undefined
   for (const item of rows.items.values()) {
     if (!item.deleted_at && sameTitle(item.title, title) && !(last && last.created_at > item.created_at)) last = item
   }
+  const habit_id = habitFor(rows, title, last)
   if (last && (last.length_min ?? last.metric_id ?? last.area_id)) {
-    return { length_min: last.length_min, metric_id: last.metric_id, area_id: last.area_id, amount: last.amount }
+    return { length_min: last.length_min, metric_id: last.metric_id, area_id: last.area_id, amount: last.amount, habit_id }
   }
 
   const known = KNOWN.find(({ words }) => words.test(title))
@@ -55,6 +66,7 @@ export function usualOf(rows: Tables, title: string): Usual {
     metric_id: (metric && findMetric(rows, metric)?.id) ?? null,
     area_id: (known && findArea(rows, known.area)?.id) ?? null,
     amount: pages || null,
+    habit_id,
   }
 }
 

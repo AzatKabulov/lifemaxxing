@@ -1,0 +1,178 @@
+import { describe, expect, test } from 'vitest'
+import { addItem, changeItem, finishItem, removeItem, reopenItem, type ItemFields } from './actions.ts'
+import { apply, undo, type World } from './changes.ts'
+import { addHabit, changeHabit, removeHabit, tickHabit, type NewHabit } from './habit-actions.ts'
+import { habitDay } from './habits.ts'
+import { addTask, suggestionsOf, usualOf } from './known.ts'
+import { linesOf } from './lines.ts'
+import { amountOn } from './logged.ts'
+import { after, startedWorld } from './testing.ts'
+
+// A habit and a line with its name are one thing: ticking one ticks the other.
+const YESTERDAY = '2027-03-09'
+const TODAY = '2027-03-10'
+const TOMORROW = '2027-03-11'
+const h = (hours: number, minutes = 0) => hours * 60 + minutes
+
+const plan = (world: World, title: string, fields: ItemFields = {}) =>
+  after(world, addItem(world, { title, day: TODAY, ...usualOf(world.rows, title), ...fields }))
+const habit = (world: World, name: string, fields: Partial<NewHabit> = {}) => after(world, addHabit(world, { name, day: '2027-03-01', ...fields }))
+const item = (world: World, title: string) => [...world.rows.items.values()].findLast((one) => one.title === title)!
+const theHabit = (world: World, name = 'Gym') => [...world.rows.habits.values()].findLast((one) => one.name === name)!
+const finish = (world: World, title = 'Gym') => after(world, finishItem(world, { id: item(world, title).id }))
+const reopen = (world: World, title = 'Gym') => after(world, reopenItem(world, { id: item(world, title).id }))
+const change = (world: World, title: string, fields: ItemFields) => after(world, changeItem(world, { id: item(world, title).id, ...fields }))
+const tick = (world: World, done = true, name = 'Gym') => after(world, tickHabit(world, { id: theHabit(world, name).id, done }))
+const isDone = (world: World, day = TODAY, name = 'Gym') => habitDay(world.rows, theHabit(world, name), day).done
+const minutes = (world: World, day = TODAY) => amountOn(world.rows, 'workout_min', day)
+const list = (world: World, day = TODAY) => linesOf(world.rows, day).map(({ title, status }) => title + (status === 'done' ? ' *' : ''))
+
+/** The habit "Gym", 3 times a week, and the line "Gym, 14:00, 60 min". */
+const both = () => plan(habit(startedWorld(), 'Gym', { times_per_week: 3 }), 'Gym', { start_min: h(14) })
+
+describe('a line with the name of a habit', () => {
+  test('ticks the habit and counts its minutes, and takes both back', () => {
+    const done = finish(both())
+    expect([isDone(done), minutes(done)]).toEqual([true, 60])
+    const again = reopen(done)
+    expect([isDone(again), minutes(again)]).toEqual([false, null])
+    expect(isDone(finish(again))).toBe(true)
+  })
+
+  test('is ticked by the habit, and opened again by it', () => {
+    const done = tick(both())
+    expect(list(done)).toEqual(['Gym *'])
+    expect([isDone(done), minutes(done)]).toEqual([true, 60])
+    const again = tick(done, false)
+    expect(list(again)).toEqual(['Gym'])
+    expect([isDone(again), minutes(again)]).toEqual([false, null])
+  })
+
+  test('never hides the tick of the habit, and the other way round', () => {
+    const own = tick(habit(startedWorld(), 'Gym'))
+    const line = finish(plan(own, 'Gym'))
+    expect(isDone(reopen(line))).toBe(true)
+    const removed = after(line, removeItem(line, { id: item(line, 'Gym').id }))
+    expect(isDone(removed)).toBe(true)
+    // Taken back at the habit, nothing of it is left.
+    const none = tick(line, false)
+    expect([isDone(none), list(none)]).toEqual([false, ['Gym']])
+  })
+
+  test('of two on a day, the habit ticks the first and opens both', () => {
+    const two = plan(both(), 'Gym', { start_min: h(8) })
+    expect(linesOf(tick(two).rows, TODAY).map(({ start_min, status }) => [start_min, status])).toEqual([[h(8), 'done'], [h(14), 'open']])
+    const all = [...two.rows.items.keys()].reduce((world, id) => after(world, finishItem(world, { id })), two)
+    expect(list(tick(all, false))).toEqual(['Gym', 'Gym'])
+  })
+
+  test('takes its tick along to another day, and removing it takes the tick away', () => {
+    const moved = change(finish(both()), 'Gym', { day: YESTERDAY })
+    expect([isDone(moved), isDone(moved, YESTERDAY)]).toEqual([false, true])
+    const removed = after(moved, removeItem(moved, { id: item(moved, 'Gym').id }))
+    expect(isDone(removed, YESTERDAY)).toBe(false)
+  })
+
+  test('stands for the habit in the list, only on its own day', () => {
+    const daily = habit(startedWorld(), 'Gym', { at_min: h(18) })
+    expect(list(daily)).toEqual(['Gym'])
+    const world = plan(daily, 'Gym')
+    expect(linesOf(world.rows, TODAY)).toMatchObject([{ id: item(world, 'Gym').id, habits: [] }])
+    expect(linesOf(world.rows, TOMORROW)).toMatchObject([{ item: null, habits: [{ name: 'Gym' }] }])
+    const removed = after(world, removeItem(world, { id: item(world, 'Gym').id }))
+    expect(linesOf(removed.rows, TODAY)).toMatchObject([{ item: null }])
+  })
+
+  test('counts for the habit only on the days when it lives', () => {
+    const world = habit(startedWorld(), 'Gym', { day: TODAY })
+    const early = finish(plan(world, 'Gym', { day: YESTERDAY }))
+    expect(amountOn(early.rows, early.rows.metrics.get(theHabit(early).metric_id)!, YESTERDAY)).toBeNull()
+    expect(isDone(change(early, 'Gym', { day: TODAY }))).toBe(true)
+  })
+
+  test('one Undo takes all of it back', () => {
+    const world = both()
+    const step = tickHabit(world, { id: theHabit(world).id, done: true })
+    const back = after(after(world, step), undo({ ...world, rows: apply(world.rows, step) }, step))
+    expect([isDone(back), minutes(back), list(back)]).toEqual([false, null, ['Gym']])
+  })
+})
+
+describe('which habit belongs to a line', () => {
+  test('is found by its name, however it is written', () => {
+    const world = habit(startedWorld(), 'Gym')
+    expect(usualOf(world.rows, 'gym').habit_id).toBe(theHabit(world).id)
+    expect(usualOf(world.rows, 'Gym bag').habit_id).toBeNull()
+    expect(item(after(world, addTask(world, { title: 'gym' })), 'gym').habit_id).toBe(theHabit(world).id)
+    expect(suggestionsOf(world, TODAY)[0]).toMatchObject({ title: 'Gym', habit_id: theHabit(world).id })
+  })
+
+  test('is only one with a tick of its own that is still there', () => {
+    const counts = habit(startedWorld(), 'Gym', { counts: 'workout_min' })
+    expect(usualOf(counts.rows, 'Gym').habit_id).toBeNull()
+    const quit = habit(startedWorld(), 'Gym', { kind: 'quit' })
+    expect(usualOf(quit.rows, 'Gym').habit_id).toBeNull()
+    const world = habit(startedWorld(), 'Gym')
+    const ended = after(world, removeHabit(world, { id: theHabit(world).id }))
+    expect(usualOf(ended.rows, 'Gym').habit_id).toBeNull()
+  })
+
+  test('stays the one that was chosen the last time', () => {
+    const world = plan(habit(startedWorld(), 'Move'), 'Morning run')
+    const chosen = change(world, 'Morning run', { habit_id: theHabit(world, 'Move').id })
+    expect(usualOf(chosen.rows, 'morning run').habit_id).toBe(theHabit(world, 'Move').id)
+    const ended = after(chosen, removeHabit(chosen, { id: theHabit(world, 'Move').id }))
+    expect(usualOf(ended.rows, 'morning run').habit_id).toBeNull()
+  })
+
+  test('can be changed on a line that is done', () => {
+    const world = finish(plan(habit(startedWorld(), 'Move'), 'Tennis'), 'Tennis')
+    const linked = change(world, 'Tennis', { habit_id: theHabit(world, 'Move').id })
+    expect(isDone(linked, TODAY, 'Move')).toBe(true)
+    expect(isDone(change(linked, 'Tennis', { habit_id: null }), TODAY, 'Move')).toBe(false)
+    const other = habit(linked, 'Sport')
+    const moved = change(other, 'Tennis', { habit_id: theHabit(other, 'Sport').id })
+    expect([isDone(moved, TODAY, 'Move'), isDone(moved, TODAY, 'Sport')]).toEqual([false, true])
+  })
+
+  test('a new habit takes the lines with its name, from its first day on', () => {
+    let world = startedWorld()
+    for (const day of [YESTERDAY, TODAY, TOMORROW]) world = plan(world, 'Gym', { day })
+    world = after(world, addTask(world, { title: 'gym' }))
+    world = plan(after(world, finishItem(world, { id: linesOf(world.rows, TODAY)[0]!.id })), 'Yoga')
+    world = habit(world, 'GYM', { day: TODAY })
+    const { id } = theHabit(world, 'GYM')
+    expect([...world.rows.items.values()].map((one) => [one.title, one.day, one.habit_id === id])).toEqual([
+      ['Gym', YESTERDAY, false],
+      ['Gym', TODAY, true],
+      ['Gym', TOMORROW, true],
+      ['gym', null, true],
+      ['Yoga', TODAY, false],
+    ])
+    expect(isDone(world, TODAY, 'GYM')).toBe(true)
+  })
+
+  test('it takes them from a habit that has ended, but not from one that is there', () => {
+    const world = both()
+    const first = theHabit(world).id
+    const second = habit(world, 'Gym')
+    expect(item(second, 'Gym').habit_id).toBe(first)
+    const ended = habit(after(world, removeHabit(world, { id: first })), 'Gym')
+    expect(item(ended, 'Gym').habit_id).toBe(theHabit(ended).id)
+    expect(theHabit(ended).id).not.toBe(first)
+  })
+
+  test('one that counts something takes none, because the metric already does it', () => {
+    const world = habit(plan(startedWorld(), 'Gym'), 'Gym', { counts: 'workout_min' })
+    expect(item(world, 'Gym').habit_id).toBeNull()
+    expect(isDone(finish(world))).toBe(true)
+  })
+
+  test('nor does it tick one that counts something from that day on', () => {
+    const world = both()
+    const counting = after(world, changeHabit(world, { id: theHabit(world).id, counts: 'workout_min', day: TODAY }))
+    const done = finish(counting)
+    expect([...done.rows.logs.values()].filter((log) => !log.deleted_at)).toHaveLength(1)
+    expect(tickHabit(counting, { id: theHabit(world).id, done: true })).toHaveLength(1)
+  })
+})
