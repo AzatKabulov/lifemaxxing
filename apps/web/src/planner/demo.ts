@@ -34,6 +34,7 @@ import type { Server } from '@lifemaxxing/data'
 import { makeTwin } from '@lifemaxxing/data/twin'
 import { getLook } from '../look/look.ts'
 import { timezone } from '../now.ts'
+import { checkedIn } from './demoCheckIns.ts'
 
 // The demo copy: no login, a made-up day, and a made-up server that keeps its rows in this browser. Not part of the real site.
 
@@ -159,7 +160,7 @@ function madeUpDay(start: World): Change[] {
   for (let glass = 0; glass < 4; glass++) act(logMetric, { metric: 'water_ml', value: GLASS })
   act(logMetric, { metric: 'steps', value: STEPS })
   night(today, h(23, 30), h(7))
-  return changes
+  return [...changes, ...checkedIn(world)]
 }
 
 /** A test can put its own rows into `localStorage` first. Then there is no made-up day. */
