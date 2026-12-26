@@ -137,7 +137,7 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
       title={line.title}
       done={line.status === 'done'}
       time={line.start_min === null ? 'any' : clockWords(rows, line.start_min)}
-      icon={big.has(line.id) && <Star className="big-star" aria-label="Big thing" />}
+      mark={big.has(line.id) && <Star className="big-star" aria-label="Big thing" />}
       note={isFolded(line) ? undefined : lineWords(rows, line, day)}
       tabIndex={line.id === walk.stop ? 0 : -1}
       onToggle={(next) => tick(line, next)}

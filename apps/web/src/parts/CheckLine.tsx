@@ -22,6 +22,8 @@ export interface CheckLineProps {
   time?: ReactNode
   note?: ReactNode
   icon?: ReactNode
+  /** Right behind the title, like the star of a big thing. */
+  mark?: ReactNode
   /** Stands in front of the circle, like a time or how many days in a row. */
   aside?: ReactNode
   /** What a tick looks like: light and "+1", or rays around the circle. */
@@ -32,7 +34,7 @@ export interface CheckLineProps {
 
 /** A line to tick. Light runs across it, and "+1" floats up from its circle. */
 export function CheckLine(props: CheckLineProps) {
-  const { title, done, onToggle, onOpen, time, note, icon, aside, cheer = 'light', tabIndex } = props
+  const { title, done, onToggle, onOpen, time, note, icon, mark, aside, cheer = 'light', tabIndex } = props
   const [shown, setShown] = useState({ done, ticks: 0 })
   if (shown.done !== done) setShown({ done, ticks: shown.ticks + (done ? 1 : 0) })
   const line = useRef<HTMLDivElement>(null)
@@ -51,6 +53,7 @@ export function CheckLine(props: CheckLineProps) {
     <>
       {icon}
       <span className="line-title">{title}</span>
+      {mark}
       {note && <small id={`${about}-note`}>{note}</small>}
     </>
   )
