@@ -28,6 +28,7 @@ test('supplements at the same time are one line, and it ticks them on their card
   expect(await morning(page)).toEqual([`07:30 ${PILLS}, fixed`, '09:00 Deep work, fixed, 90 min'])
   await expect(next(page)).toContainText(`07:30 ${PILLS}`)
   await expect(ring(page, 'Habits')).toContainText('3 of 9')
+  const before = (await logs(page)).length
 
   // One is taken on the card.
   await circle(page, 'Supplements', 'Omega-3').click()
@@ -49,12 +50,12 @@ test('supplements at the same time are one line, and it ticks them on their card
   // The button at the top does the same.
   await next(page).getByRole('button').click()
   await expect(circle(page, 'Supplements', 'Vitamin D')).toBeChecked()
-  const before = (await logs(page)).length
+  await expect.poll(async () => (await logs(page)).length).toBe(before + 2)
   await forgetCopy(page)
   await page.reload()
   await expect(circle(page, 'Supplements', 'Vitamin D')).toBeChecked()
   await expect(ring(page, 'Habits')).toContainText('5 of 9')
-  expect((await logs(page)).length).toBe(before)
+  expect((await logs(page)).length).toBe(before + 2)
 })
 
 test('its words show each one by itself, and there the time can be changed', async ({ page }) => {

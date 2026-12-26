@@ -79,7 +79,9 @@ test('a supplement: rays, "Done" instead of the time, and how many are taken', a
   await page.keyboard.press('Escape')
   await expect(message(page)).toContainText('Vitamin D changed')
   await expect(line(page, 'Supplements', 'Vitamin D')).toContainText(/Vitamin D\s*with breakfast\s*07:30/)
-  expect((await habits(page)).find(({ name }) => name === 'Vitamin D')).toMatchObject({ look: { shape: 'softgel', color: 'pink' }, at_min: 450 })
+  await expect
+    .poll(async () => (await habits(page)).find(({ name }) => name === 'Vitamin D'))
+    .toMatchObject({ look: { shape: 'softgel', color: 'pink' }, at_min: 450 })
 
   await page.evaluate(() => {
     const seen = { rays: 0 }
@@ -414,7 +416,7 @@ test('times a week, some days and a time never go together', async ({ page }) =>
   await sheet(page).getByRole('button', { name: 'Less often' }).click()
   await page.keyboard.press('Escape')
   await expect(line(page, 'Habits', 'Gym')).toContainText('0 of 2 this week')
-  expect((await habits(page))[0]).toMatchObject({ times_per_week: 2, weekdays: null, at_min: null })
+  await expect.poll(async () => (await habits(page))[0]).toMatchObject({ times_per_week: 2, weekdays: null, at_min: null })
 })
 
 test('a streak shows from two days in a row on', async ({ page }) => {
