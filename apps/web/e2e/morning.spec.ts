@@ -4,7 +4,7 @@ import { goTo, layer, main, question } from './checkin.ts'
 import { dayList, field, openDay } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { test } from './test.ts'
-import { onTwin } from './twin.ts'
+import { forgetCopy, onTwin } from './twin.ts'
 
 // What the morning check-in asks, and where the answers go.
 
@@ -15,6 +15,7 @@ const idea = (page: Page, name: string) => layer(page).getByRole('group', { name
 
 const TODAY = '2027-09-10'
 const YESTERDAY = '2027-09-09'
+const TOMORROW = '2027-09-11'
 const openMorning = async (page: Page, more = {}) => {
   await openDay(page, { at: '08:00', morning: true, ...more })
   await expect(layer(page)).toBeVisible()
@@ -213,6 +214,43 @@ test('an answer that was taken back is not lit any more, and the next click coun
   await layer(page).getByRole('button', { name: 'Back' }).click()
   await expect(pill('Today')).toHaveAttribute('aria-pressed', 'true')
   await expect(pill('Later')).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('a second click on an idea puts it back, also onto a later day and after "Back"', async ({ page }) => {
+  await openMorning(page)
+  await page.keyboard.press('Escape')
+  // Another laptop has planned a line that is due today for tomorrow.
+  await page.evaluate(
+    ([today, tomorrow]) => {
+      const twin = JSON.parse(localStorage.getItem('twin')!)
+      Object.assign(
+        twin.rows.items.find(({ title }: Item) => title === 'Buy milk'),
+        { day: tomorrow, due_day: today },
+      )
+      localStorage.setItem('twin', JSON.stringify(twin))
+    },
+    [TODAY, TOMORROW],
+  )
+  await forgetCopy(page)
+  await page.reload()
+  await page.getByRole('button', { name: 'Morning check-in' }).click()
+  await goTo(page, 'Your 3 big things today')
+  for (const [title, day] of [
+    ['Buy milk', TOMORROW],
+    ['Send the parcel', YESTERDAY],
+  ] as const) {
+    await idea(page, title).click()
+    await expect.poll(() => lineOn(page, title)).toMatchObject({ day: TODAY })
+    await idea(page, title).click()
+    await expect.poll(() => lineOn(page, title)).toMatchObject({ day, status: 'open' })
+    await idea(page, title).click()
+    await layer(page).getByRole('button', { name: 'Back' }).click()
+    await expect(question(page)).toHaveText('Still open from before')
+    await main(page).click()
+    await idea(page, title).click()
+    await expect.poll(() => lineOn(page, title)).toMatchObject({ day, status: 'open' })
+  }
+  await expect.poll(() => bigOnes(page)).toEqual([])
 })
 
 test('Ctrl+Z takes back one answer after the other', async ({ page }) => {
