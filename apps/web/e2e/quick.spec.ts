@@ -218,6 +218,11 @@ test('sent away with a key while it is held, a card leaves the hand and flies of
 test('when its page is left while a card is held, letting go does nothing any more', async ({ page }) => {
   await openStill(page)
   await pull(page, 160)
+  // The hand moves on in the very moment in which the card is taken off the page.
+  await quick(page).evaluate((card) => {
+    const move = () => !card.isConnected && window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900 }))
+    new MutationObserver(move).observe(document.body, { childList: true, subtree: true })
+  })
   await page.getByRole('link', { name: 'Me', exact: true }).press('Enter')
   await expect(quick(page)).toHaveCount(0)
   await page.mouse.up()

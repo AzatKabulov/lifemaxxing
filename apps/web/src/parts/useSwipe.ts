@@ -26,7 +26,8 @@ export function useSwipe(x: MotionValue<number>, isOn: boolean, acts: SwipeActs)
   useEffect(() => {
     if (!isOn) end.current()
   }, [isOn])
-  useEffect(() => () => end.current(), [])
+  // Before anything is drawn again: the hand can move on right after the card has left the page.
+  useLayoutEffect(() => () => end.current(), [])
 
   return (press: ReactPointerEvent<HTMLElement>) => {
     if (!isOn || press.button !== 0 || !press.isPrimary) return
