@@ -29,26 +29,33 @@ interface GoalSheetProps {
 
 type Goals = Partial<Record<MetricKey, number>>
 
+/** The day belongs to what is typed: another one can open under the sheet, with "Back" or when a new day begins. */
+interface Typed {
+  day: Day
+  next: Goals
+}
+
 /** The next round number, up or down. */
 const further = (value: number, by: 1 | -1, step: number) => (by === 1 ? Math.floor(value / step) + 1 : Math.ceil(value / step) - 1) * step
 
 /** Only goals. They count from the open day on, and the days before keep theirs. */
-export function GoalSheet({ world, day, open, onClose, title, goals }: GoalSheetProps) {
+export function GoalSheet({ world, day: openDay, open, onClose, title, goals }: GoalSheetProps) {
   const { tell } = useAct()
   const form = useId()
-  const { fields, setFields, close, onSubmit } = useDraft<Goals>({
-    id: open ? day : null,
+  const { fields, setFields, close, onSubmit } = useDraft<Typed>({
+    id: open ? 'goals' : null,
     isThere: open,
     onClose,
-    save(next) {
+    save({ day: typedFor, next }) {
       const touched = goals.filter(({ metric }) => next[metric] !== undefined)
       const [first] = touched
       const words = first && touched.length === 1 ? `Your goal is ${first.write(next[first.metric]!)} now` : 'Your goals changed'
-      tell(words, (now) => touched.flatMap(({ metric }) => setGoal(now, { metric, value: next[metric]!, day })))
+      tell(words, (now) => touched.flatMap(({ metric }) => setGoal(now, { metric, value: next[metric]!, day: typedFor })))
     },
   })
 
-  const changed: Goals = fields
+  // Until it is closed, the whole sheet stays with the day it was typed for. Without a change it goes along.
+  const { day = openDay, next: changed = {} }: Partial<Typed> = fields
   return (
     <Sheet
       open={open}
@@ -77,7 +84,8 @@ export function GoalSheet({ world, day, open, onClose, title, goals }: GoalSheet
               step={(value, by) => Math.min(most, Math.max(step, further(value ?? 0, by, step)))}
               onChange={(value) => {
                 const { [metric]: _old, ...rest } = changed
-                setFields(value === null ? rest : { ...rest, [metric]: value })
+                const next = value === null ? rest : { ...rest, [metric]: value }
+                setFields(Object.keys(next).length > 0 ? { day, next } : {})
               }}
               problem={`That is not clear. Try ${write(step * 4)}`}
               {...(saved === null && { empty: 'no goal' })}
