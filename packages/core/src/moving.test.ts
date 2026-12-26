@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { addItem, reopenItem, type ItemFields } from './actions.ts'
 import { undo, type World } from './changes.ts'
-import { linesOf } from './day.ts'
+import { linesOf } from './lines.ts'
 import { addTask, usualOf } from './known.ts'
 import { moveNow, MOVES, movesOf, type Move } from './moving.ts'
 import { amountOn } from './logged.ts'
@@ -109,7 +109,7 @@ describe('a tap on "Walk", "Run", "Gym" or "Yoga"', () => {
     for (const before of [world, after(world, addTask(world, { title: 'Walk' }))]) {
       const next = tap(before, 'Walk', YESTERDAY)
       expect([minutes(next, YESTERDAY), minutes(next), items(next).length]).toEqual([30, null, 1])
-      expect(linesOf(next.rows, YESTERDAY)).toMatchObject([{ title: 'Walk', status: 'done', done_at: '2027-03-09T12:00:00.000Z' }])
+      expect(linesOf(next.rows, YESTERDAY)).toMatchObject([{ title: 'Walk', status: 'done', item: { done_at: '2027-03-09T12:00:00.000Z' } }])
     }
   })
 

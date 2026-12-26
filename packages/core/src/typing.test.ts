@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, changeProfile, finishItem, type ItemFields } from './actions.ts'
 import { changeSettings } from './cards.ts'
 import { undo, type World } from './changes.ts'
+import { addHabit, type NewHabit } from './habit-actions.ts'
+import { habitDay, habitsOf } from './habits.ts'
 import type { Item } from './rows.ts'
 import { findArea, findMetric } from './start.ts'
 import { after, startedWorld } from './testing.ts'
@@ -453,4 +455,72 @@ test('a glass and a bottle are as big as the owner says', () => {
   const own = after(world, changeSettings(world, { key: 'food', settings: { glass: 300, bottle: 750 } }))
   expect(read('2 glasses, a bottle of water, 2 cups of water', own)).toEqual(['Water, 2 glasses', 'Water, 750 ml', 'Water, 2 glasses'])
   expect(logs(typed('2 glasses, a bottle of water', own)).map(({ value }) => value)).toEqual([600, 750])
+})
+
+const habits = (...all: NewHabit[]) => {
+  let world = planned({ title: 'Call mum' })
+  for (const habit of all) world = after(world, addHabit(world, { day: '2027-03-01', ...habit }))
+  return world
+}
+const ticked = ({ rows }: World, day = TODAY) => habitsOf(rows, day).filter((habit) => habitDay(rows, habit, day).done).map(({ name }) => name)
+
+describe('a habit', () => {
+  const world = habits(
+    { name: 'Vitamin D', card: 'supplements', at_min: h(7, 30) },
+    { name: 'Omega-3', card: 'supplements' },
+    { name: 'Gym', times_per_week: 3 },
+    { name: 'Early night', counts: 'sleep_min' },
+    { name: 'Sugar-free', kind: 'quit' },
+  )
+
+  test.each([
+    ['vitamin d done', 'Vitamin D, done'],
+    ['done vitamin', 'Vitamin D, done'],
+    ['Omega-3 done', 'Omega-3, done'],
+  ])('is ticked by "%s"', (text, line) => {
+    expect(read(text, world)).toEqual([line])
+    expect(ticked(typed(text, world))).toEqual([line.replace(', done', '')])
+    expect(items(typed(text, world))).toHaveLength(1)
+  })
+
+  test('is ticked on another day too, but not on one that has not come yet', () => {
+    expect(ticked(typed('vitamin d done yesterday', world), '2027-03-09')).toEqual(['Vitamin D'])
+    expect(problem('vitamin d done', world, FRIDAY)).toBe('That day has not come yet.')
+  })
+
+  test('stays a plan without "done"', () => {
+    expect(read('vitamin d', world)).toEqual(['Vitamin d, today'])
+    expect(ticked(typed('vitamin d', world))).toEqual([])
+    expect(ticked(typed('vitamin d done', typed('vitamin d', world)))).toEqual(['Vitamin D'])
+  })
+
+  test('that is done already says so', () => {
+    expect(problem('vitamin d done', typed('vitamin d done', world))).toBe('"Vitamin D" is done already.')
+  })
+
+  test('that counts something is added as a line, so its minutes are there too', () => {
+    expect(read('gym done', world)).toEqual(['Gym, today, 60 min workout, done'])
+    expect(ticked(typed('gym done', world))).toEqual(['Gym'])
+    expect(read('vitamin d at 8am done', world)).toEqual(['Vitamin D, today 08:00, done'])
+    expect(ticked(typed('vitamin d at 8am done', world))).toEqual(['Vitamin D'])
+  })
+
+  test('gets no tick when it needs a number', () => {
+    expect(problem('early night done', world)).toBe('"Early night" is done when its number is there.')
+  })
+
+  test('to quit has nothing that could be done', () => {
+    expect(read('sugar-free done', world)).toEqual(['Sugar-free done, today'])
+  })
+
+  test('has to be meant when a line has the same words', () => {
+    const both = habits({ name: 'Message mum' })
+    expect(problem('mum done', both)).toBe('Which one: "Call mum" or "Message mum"?')
+    expect(read('mum to 5pm', both)).toEqual(['Call mum moves to today 17:00'])
+  })
+
+  test('does not move, because its time counts for every day', () => {
+    expect(problem('move vitamin d to 9am', world)).toBe('"Vitamin D" is a habit. Click on it to change its time.')
+    expect(read('vitamin d to 9am', world)).toEqual(['Vitamin d, today 09:00'])
+  })
 })

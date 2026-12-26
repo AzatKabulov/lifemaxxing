@@ -33,7 +33,7 @@ export function TellDay({ world, day, field }: TellDayProps) {
       }),
     [world, day],
   )
-  const hasGym = useMemo(() => linesOf(world.rows, day).some(({ title, status }) => title === 'Gym' && status === 'open'), [world.rows, day])
+  const hasGym = useMemo(() => linesOf(world.rows, day).some(({ item }) => item?.title === 'Gym' && item.status === 'open'), [world.rows, day])
 
   const send = () => {
     field.current?.focus()

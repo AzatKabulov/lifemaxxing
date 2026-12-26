@@ -2,6 +2,8 @@ import { addItem, changeItem, finishItem, logMetric, type ItemFields } from './a
 import { settingsOf } from './cards.ts'
 import { apply, rowId, type Change, type Tables, type World } from './changes.ts'
 import { profileOf, quickTasksOf, todayOf } from './day.ts'
+import { tickHabit } from './habit-actions.ts'
+import { habitOfItem, habitsOf, reachedOn, type Habit } from './habits.ts'
 import { usualOf } from './known.ts'
 import { linesOf } from './lines.ts'
 import type { Item } from './rows.ts'
@@ -121,27 +123,52 @@ function planned(world: World, text: string, days: readonly Day[], when: Time, d
 // ---------------------------------------------------------------------------
 const wordsOf = (text: string) => text.toLowerCase().replace(/^(?:the|my) /, '').split(' ')
 
+/** What can be meant: something to do, or a habit. */
+interface Meant {
+  title: string
+  status: Item['status']
+  item?: Item
+  habit?: Habit
+}
+
 export interface Named {
   text: string
   day: Day
-  /** Which ones can be meant when none has exactly this title. All of them, if nothing is said. */
+  /** Which lines can be meant when none has exactly this title. All of them, if nothing is said. */
   fits?: (item: Item) => boolean
 }
 
+const itemsThere = (world: World, day: Day): Meant[] =>
+  [...linesOf(world.rows, day).flatMap(({ item }) => item ?? []), ...quickTasksOf(world.rows, todayOf(world))].map((item) => ({
+    title: item.title,
+    status: item.status,
+    item,
+  }))
+
+/** A line that belongs to a habit stands for it, so then there is only the line. */
+function habitsThere({ rows }: World, day: Day): Meant[] {
+  const linked = new Set(linesOf(rows, day).map(({ item }) => item && habitOfItem(rows, item)))
+  return habitsOf(rows, day)
+    .filter((habit) => habit.kind === 'build' && !linked.has(habit))
+    .map((habit) => ({ title: habit.name, status: reachedOn(rows, habit, day).done ? 'done' : 'open', habit }))
+}
+
 /** What is meant by some words: the same title, else titles with all of these words. Open ones come first. */
-function findByWords(world: World, { text, day, fits = () => true }: Named): Item[] {
+function findByWords(all: readonly Meant[], text: string, fits: Named['fits'] = () => true): Meant[] {
   const words = wordsOf(text)
-  const all = [...linesOf(world.rows, day).flatMap(({ item }) => item ?? []), ...quickTasksOf(world.rows, todayOf(world))]
-  const same = all.filter((item) => wordsOf(item.title).join(' ') === words.join(' '))
-  const near = same.length > 0 ? same : all.filter((item) => words.every((word) => wordsOf(item.title).includes(word)) && fits(item))
-  const open = near.filter((item) => item.status === 'open')
+  const same = all.filter(({ title }) => wordsOf(title).join(' ') === words.join(' '))
+  const near =
+    same.length > 0
+      ? same
+      : all.filter(({ title, item }) => words.every((word) => wordsOf(title).includes(word)) && (!item || fits(item)))
+  const open = near.filter(({ status }) => status === 'open')
   return open.length > 0 ? open : near
 }
 
 /** The one that is meant, a question when it could be two, or nothing. */
-export function findNamed(world: World, named: Named): Item | string | null {
-  const [first, ...others] = findByWords(world, named)
-  const other = others.find((item) => item.title !== first?.title)
+function findOne(all: readonly Meant[], text: string, fits?: Named['fits']): Meant | string | null {
+  const [first, ...others] = findByWords(all, text, fits)
+  const other = others.find(({ title }) => title !== first?.title)
   return first && other ? `Which one: "${first.title}" or "${other.title}"?` : (first ?? null)
 }
 
@@ -160,30 +187,57 @@ function readMove(world: World, part: string, open: Day): Thing | null {
   const when = { ...readTime(typed, said, casual(world)), ...(length !== null && { length }) }
   if (typed.text && !anytime) return null
 
-  const item = findNamed(world, { text: what, day: open })
-  if (!item) return full && `There is no "${what}" on this day.`
-  if (typeof item === 'string') return item
+  const found = findOne(itemsThere(world, open), what)
+  if (typeof found === 'string') return found
+  if (!found?.item) {
+    const [habit] = findByWords(habitsThere(world, open), what)
+    return full && (habit ? `"${habit.title}" is a habit. Click on it to change its time.` : `There is no "${what}" on this day.`)
+  }
+  const { item } = found
   const day = days[0] ?? open
   const changes = changeItem(world, { id: item.id, day, ...fieldsOf(when), ...(anytime && { timing: 'anytime' }) })
   const moved = apply(world.rows, changes).items.get(item.id)!
   return { lines: [together(`${item.title} moves to ${whenWords(world, moved)}`, moved.timing === 'flexible' && 'flexible')], changes }
 }
 
-/** "gym done". Something that was not planned is added and ticked, if it is clear that it is something that counts. */
+/**
+ * "gym done". Something that was not planned is added and ticked, if it is clear that it is something that counts.
+ * With a habit of that name it is the same, so its minutes are there too. Any other habit only gets its tick.
+ */
 function readDone(world: World, text: string, day: Day, when: Time): Thing | null {
-  const counts = () => usualOf(world.rows, withCapital(text)).metric_id !== null
-  return tickNamed(world, { text, day }, when) ?? (counts() ? planned(world, text, [day], when, true) : null)
+  const found = findOne([...itemsThere(world, day), ...habitsThere(world, day)], text)
+  if (typeof found === 'string') return found
+  if (found?.item) return tick(world, found.item, day, when)
+  if (found?.status === 'done') return `"${found.title}" is done already.`
+
+  const { habit, title = withCapital(text) } = found ?? {}
+  const usual = usualOf(world.rows, title)
+  const isTimed = usual.habit_id !== null && (when.start ?? when.length) !== null
+  if (usual.metric_id !== null || isTimed) return planned(world, title, [day], when, true)
+  if (!habit) return null
+  if (day > todayOf(world)) return NOT_YET
+  const changes = tickHabit(world, { id: habit.id, day, done: true })
+  return changes.length > 0 ? { lines: [`${title}, done`], changes } : `"${title}" is done when its number is there.`
+}
+
+/** What waited with the quick tasks was done on the day it is about. */
+function tick(world: World, item: Item, day: Day, when?: Time): Thing {
+  if (item.status === 'done') return `"${item.title}" is done already.`
+  const changes = changeItem(world, { id: item.id, day: item.day ?? day, ...(when && fieldsOf(when)) })
+  changes.push(...finishItem({ ...world, rows: apply(world.rows, changes) }, { id: item.id }))
+  return { lines: [`${item.title}, done`], changes }
+}
+
+/** The line or quick task that is meant, a question when it could be two, or nothing. */
+export function findNamed(world: World, { text, day, fits }: Named): Item | string | null {
+  const found = findOne(itemsThere(world, day), text, fits)
+  return typeof found === 'string' ? found : (found?.item ?? null)
 }
 
 /** Ticks what has this name. Null when there is nothing like it. */
-export function tickNamed(world: World, named: Named, when?: Time): Thing | null {
+export function tickNamed(world: World, named: Named): Thing | null {
   const item = findNamed(world, named)
-  if (item === null || typeof item === 'string') return item
-  if (item.status === 'done') return `"${item.title}" is done already.`
-  // What waited with the quick tasks was done on the day it is about.
-  const changes = changeItem(world, { id: item.id, day: item.day ?? named.day, ...(when && fieldsOf(when)) })
-  changes.push(...finishItem({ ...world, rows: apply(world.rows, changes) }, { id: item.id }))
-  return { lines: [`${item.title}, done`], changes }
+  return item === null || typeof item === 'string' ? item : tick(world, item, named.day)
 }
 
 // ---------------------------------------------------------------------------
