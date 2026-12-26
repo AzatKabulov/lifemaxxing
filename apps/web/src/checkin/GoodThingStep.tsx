@@ -26,7 +26,7 @@ export function GoodThingStep({ text, onText, onRest }: GoodThingStepProps) {
         onChange={(event) => onText(event.target.value)}
         onBlur={onRest}
       />
-      <p className="mt-3 text-lg text-soft">Shift + Enter starts a new line.</p>
+      <p className="mt-3 text-lg text-soft pointer-coarse:hidden">Shift + Enter starts a new line.</p>
     </>
   )
 }

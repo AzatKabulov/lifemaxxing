@@ -1,12 +1,25 @@
 import { dayScoreOf, type Day, type World } from '@lifemaxxing/core'
-import { animate } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { DayRings } from '../day/RingsCard.tsx'
 import { burst } from '../look/effects.ts'
 import { lessMotion } from '../look/look.ts'
 import { play } from '../look/sounds.ts'
 
-const COUNTS = 0.9
+const COUNTS = 900
+
+/** Counts up by the clock, so it takes as long on a slow laptop. Gives back how to stop it. */
+function countUp(to: number, show: (value: number) => void, onEnd: () => void): () => void {
+  const start = performance.now()
+  let frame = 0
+  const next = () => {
+    const part = Math.min(1, (performance.now() - start) / COUNTS)
+    show(Math.round(to * (1 - (1 - part) ** 4)))
+    if (part === 1) onEnd()
+    else frame = requestAnimationFrame(next)
+  }
+  frame = requestAnimationFrame(next)
+  return () => cancelAnimationFrame(frame)
+}
 
 /** Every word is kind. Nothing logged is not zero, it is simply not known. */
 function wordsFor(score: number | null): string {
@@ -31,17 +44,15 @@ export function ScoreStep({ world, day }: { world: World; day: Day }) {
       hasCounted.current = true
       return
     }
-    const count = animate(0, score, {
-      duration: COUNTS,
-      ease: [0.23, 1, 0.32, 1],
-      onUpdate: (value) => (text.textContent = String(Math.round(value))),
-      onComplete() {
+    return countUp(
+      score,
+      (value) => (text.textContent = String(value)),
+      () => {
         hasCounted.current = true
         burst(text, 14)
         play('done')
       },
-    })
-    return () => count.stop()
+    )
   }, [score])
 
   return (
