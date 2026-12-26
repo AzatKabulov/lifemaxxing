@@ -227,6 +227,7 @@ test.describe('moving', () => {
     await expect.poll(async () => (await values(page, 'steps'))[0]).toBeGreaterThan(7500)
     await page.keyboard.press('Control+z')
     await expect(steps(page)).toHaveAccessibleName('6240 steps')
+    await expect.poll(() => values(page, 'steps')).toEqual([6240])
     await fromTheServer(page)
     await expect(steps(page)).toHaveAccessibleName('6240 steps')
   })
@@ -241,7 +242,7 @@ test.describe('moving', () => {
     await typedSteps(page).fill('')
     await page.keyboard.press('Tab')
     await expect(typedSteps(page)).toHaveValue('4000')
-    expect(await values(page, 'steps')).toEqual([4000])
+    await expect.poll(() => values(page, 'steps')).toEqual([4000])
   })
 
   test('a tap ticks the open line, with its minutes, the ring and the score, and Undo takes all of it back', async ({ page }) => {
@@ -341,6 +342,7 @@ test.describe('reading', () => {
     await expect(pages(page)).toHaveAccessibleName('8 pages')
     await button(page, '+ 10 pages').click()
     await expect(pages(page)).toHaveAccessibleName('18 pages')
+    await expect.poll(() => values(page, 'pages')).toEqual([...Array.from({ length: 8 }, () => 1), 10])
     await fromTheServer(page)
     await expect(pages(page)).toHaveAccessibleName('18 pages')
   })
