@@ -30,7 +30,7 @@ export function MorningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
   const steps: CheckInStep[] = [
     {
       key: 'sleep',
-      question: 'How long did you sleep?',
+      question: 'How did you sleep?',
       isAnswered: isMoved || lastLogOn(world.rows, 'sleep_min', day) !== undefined,
       content: <SleepStep world={world} day={day} onMove={() => setMoved(true)} />,
     },
