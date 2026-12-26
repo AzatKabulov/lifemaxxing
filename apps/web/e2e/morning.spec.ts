@@ -289,6 +289,32 @@ test('a double click on an X takes one big thing away, not two', async ({ page }
   await expect(picked).toHaveText(names.slice(2))
 })
 
+test('words that find no free place become a line of today', async ({ page }) => {
+  await openMorning(page)
+  await goTo(page, 'Your 3 big things today')
+  const names = (await layer(page).getByRole('group', { name: 'Ideas' }).getByRole('button').allTextContents()).slice(0, 3)
+  for (const name of names.slice(0, 2)) await idea(page, name).click()
+  await layer(page).getByRole('textbox').fill('Paint the fence')
+  await idea(page, names[2]!).click()
+  await expect(layer(page).getByRole('textbox')).toHaveCount(0)
+  await main(page).click()
+  await expect(layer(page)).toHaveCount(0)
+  await expect.poll(() => lineOn(page, 'Paint the fence')).toMatchObject({ day: TODAY, status: 'open' })
+  await expect.poll(() => bigOnes(page)).toEqual(names)
+})
+
+test('words in the field are still there after a reload', async ({ page }) => {
+  await openMorning(page)
+  await goTo(page, 'Your 3 big things today')
+  await layer(page).getByRole('textbox').fill('Paint the fe')
+  await page.reload()
+  await expect(layer(page).getByRole('textbox')).toHaveValue('Paint the fe')
+  expect(await lineOn(page, 'Paint the fe')).toBeUndefined()
+  await layer(page).getByRole('textbox').fill('Paint the fence')
+  await main(page).click()
+  await expect.poll(() => bigOnes(page)).toEqual(['Paint the fence'])
+})
+
 test('Ctrl+Z takes back one answer after the other', async ({ page }) => {
   await openMorning(page)
   await goTo(page, 'How do you feel?')

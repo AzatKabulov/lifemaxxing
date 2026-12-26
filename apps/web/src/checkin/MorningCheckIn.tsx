@@ -1,4 +1,4 @@
-import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn, type Day } from '@lifemaxxing/core'
+import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn, MOST_BIG, type Day } from '@lifemaxxing/core'
 import { useState } from 'react'
 import { useAct } from '../planner/useAct.ts'
 import { BigThingsStep } from './BigThingsStep.tsx'
@@ -7,6 +7,7 @@ import { CheckInLayer, type CheckInStep } from './CheckInLayer.tsx'
 import { FeelStep } from './FeelStep.tsx'
 import { LeftoverStep } from './LeftoverStep.tsx'
 import { SleepStep } from './SleepStep.tsx'
+import { WORDS } from './useCheckIn.ts'
 import { useLeftovers } from './useLeftovers.ts'
 
 const which = 'morning'
@@ -19,13 +20,18 @@ export function MorningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
 
   /** The dial saves when it is let go. The button knows it before that. */
   const [isMoved, setMoved] = useState(false)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => sessionStorage.getItem(WORDS) ?? '')
+  const type = (words: string) => {
+    setText(words)
+    sessionStorage.setItem(WORDS, words)
+  }
   const [before] = useState(() => new Map<string, Day | null>())
   /** What still stands in the field counts too, wherever the owner goes next. */
   const keepText = () => {
     if (!text.trim()) return
-    act(`${text.trim()} is a big thing`, (now) => addBigThing(now, { day, text }))
-    setText('')
+    const isFull = bigThingsOf(world.rows, day).length >= MOST_BIG
+    act(`${text.trim()} ${isFull ? 'added' : 'is a big thing'}`, (now) => addBigThing(now, { day, text }))
+    type('')
   }
 
   const steps: CheckInStep[] = [
@@ -57,7 +63,7 @@ export function MorningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
     question: 'Your 3 big things today',
     isAnswered: bigThingsOf(world.rows, day).length > 0,
     next: 'Start my day',
-    content: <BigThingsStep world={world} day={day} text={text} onText={setText} before={before} />,
+    content: <BigThingsStep world={world} day={day} text={text} onText={type} before={before} />,
   })
 
   const go = (key: string) => {

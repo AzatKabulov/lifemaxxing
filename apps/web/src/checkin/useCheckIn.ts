@@ -18,6 +18,8 @@ import { fetchView, type CheckInProps } from './checkIn.ts'
 
 /** What is open in this tab, so that a reload goes on there. */
 const KEPT = 'check-in'
+/** The big thing that is being typed, for the same reason. */
+export const WORDS = 'check-in-words'
 /** The day on which the morning one came by itself on this laptop. */
 const CAME = 'check-in-came'
 /** News of the server that are not older than this are new enough. */
@@ -207,7 +209,7 @@ export function useCheckIn(world: World, isToday: boolean): CheckIns {
     const field = document.activeElement
     const isField = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
     const isTyping = isField && field.closest('.checkin') && field.value !== ''
-    if (latest.current.opened?.step !== LAST && !isTyping) put(null)
+    if (latest.current.opened?.step !== LAST && !isTyping && !sessionStorage.getItem(WORDS)) put(null)
   }, [isDone, put])
 
   return {
