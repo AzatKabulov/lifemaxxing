@@ -399,6 +399,8 @@ textarea.field {
 /* Dot numbers ------------------------------------------------------------ */
 .digits {
   display: block;
+  /* Without room for all of it, the dots get smaller. */
+  max-width: 100%;
   overflow: visible;
 }
 .dot-glow {
