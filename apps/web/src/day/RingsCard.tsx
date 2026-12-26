@@ -9,15 +9,15 @@ const PLACES = [
   { key: 'habits', name: 'Habits', of: 'done', color: 'var(--r3)' },
 ] as const
 
-/** How far the day is. The rings show it, and the words beside them say the same. */
-export function RingsCard({ world, day }: { world: World; day: Day }) {
+/** The rings of a day, and beside them the same in words. */
+export function DayRings({ world, day }: { world: World; day: Day }) {
   const known = dayRingsOf(world.rows, day)
   const rings = PLACES.map((place) => {
     const ring = known.find(({ key }) => key === place.key)
     return ring ? { ...place, ...ring, value: ring.part } : null
   })
   return (
-    <Card label="Rings" className="rings-card">
+    <>
       <Rings rings={rings} />
       <ul className="legend">
         {rings.map(
@@ -36,6 +36,13 @@ export function RingsCard({ world, day }: { world: World; day: Day }) {
             ),
         )}
       </ul>
-    </Card>
+    </>
   )
 }
+
+/** How far the day is. */
+export const RingsCard = (props: { world: World; day: Day }) => (
+  <Card label="Rings" className="rings-card">
+    <DayRings {...props} />
+  </Card>
+)
