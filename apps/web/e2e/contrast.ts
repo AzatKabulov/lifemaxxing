@@ -18,7 +18,10 @@ interface Piece {
 /** Runs in the page: every piece of text you can see, with its place and color. */
 function findText(): Piece[] {
   const pieces: Piece[] = []
+  // It lies on top of the page for a few seconds, and nobody reads what is under it.
+  const message = document.querySelector('.message')
   const add = (element: Element, text: string, color: string, boxes: Iterable<DOMRect>) => {
+    const over = message?.contains(element) ? undefined : message?.getBoundingClientRect()
     let opacity = 1
     // What is scrolled out of sight lies behind other things.
     const seen = { left: 0, top: 0, right: Infinity, bottom: Infinity }
@@ -37,6 +40,7 @@ function findText(): Piece[] {
       const [x, y] = [Math.max(box.left, seen.left), Math.max(box.top, seen.top)]
       const [width, height] = [Math.min(box.right, seen.right) - x, Math.min(box.bottom, seen.bottom) - y]
       if (width < 2 || height < 2) continue
+      if (over && x < over.right && x + width > over.left && y < over.bottom && y + height > over.top) continue
       pieces.push({ text, color, opacity, x, y, width, height })
     }
   }
