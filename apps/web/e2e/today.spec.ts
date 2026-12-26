@@ -27,7 +27,7 @@ test('the day stands in four parts, with what comes next, the rings and the scor
   expect(await dayList(page)).toEqual(FRIDAY)
   await expect(page.getByRole('region', { name: 'Morning' })).toContainText('All done')
   await expect(nextUp(page)).toContainText('Next up14:00 Gym, 60 min')
-  await expect(rings(page).getByRole('listitem')).toHaveText(['Plan3 of 7 done43%', 'Water4 of 6 glasses67%'])
+  await expect(rings(page).getByRole('listitem')).toHaveText(['Plan3 of 7 done43%', 'Water4 of 6 glasses67%', 'Habits5 of 9 done56%'])
 
   await page.getByRole('button', { name: 'Done (3)' }).click()
   expect((await dayList(page)).Done).toEqual(['07:00 Morning start *', '07:30 Vitamin D, Omega-3 *', '09:00 Deep work *'])
@@ -37,7 +37,7 @@ test('on a phone every ring has its words in one line', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openDay(page)
   const lines = rings(page).locator('small')
-  await expect(lines).toHaveText(['3 of 7 done', '4 of 6 glasses'])
+  await expect(lines).toHaveText(['3 of 7 done', '4 of 6 glasses', '5 of 9 done'])
   for (const line of await lines.all()) expect((await line.boundingBox())!.height).toBeLessThan(30)
 })
 
@@ -45,7 +45,7 @@ test('one tick, and everything that depends on it follows', async ({ page }) => 
   await openDay(page)
   await check(page, 'Gym').click()
   await expect(rings(page)).toContainText('4 of 7 done')
-  await expect(page.getByRole('img', { name: 'Day score 62 of 100' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Day score 60 of 100' })).toBeVisible()
   await expect(nextUp(page)).toContainText('16:30 Call Mum, 20 min')
   await expect.poll(async () => (await dayList(page)).Afternoon).toEqual(['16:30 Call Mum, fixed, 20 min'])
   await expect(page.getByRole('button', { name: 'Done (4)' })).toBeVisible()
@@ -202,12 +202,13 @@ test('when a line is removed, the focus goes to the one that takes its place', a
   await expect(check(page, 'Call Mum')).toBeFocused()
 
   await page.getByRole('button', { name: 'Done (3)' }).click()
-  await check(page, 'Vitamin D, Omega-3').focus()
+  await check(page, 'Morning start').focus()
   await page.keyboard.press('Delete')
-  await expect(check(page, 'Deep work')).toBeFocused()
-  // It was the last one, so it goes to the one before.
+  await expect(check(page, 'Vitamin D, Omega-3')).toBeFocused()
+  // That one is a habit and stays. The last line goes to the one before it.
+  await check(page, 'Deep work').focus()
   await page.keyboard.press('Delete')
-  await expect(check(page, 'Morning start')).toBeFocused()
+  await expect(check(page, 'Vitamin D, Omega-3')).toBeFocused()
 })
 
 test('the list never takes the focus by itself', async ({ page }) => {
@@ -244,7 +245,7 @@ test('typing shows what it means, and Enter does all of it as one step', async (
   await expect(message(page)).toContainText('3 things written down')
   await expect(field(page)).toBeFocused()
   await expect(field(page)).toHaveValue('')
-  await expect(rings(page).getByRole('listitem')).toHaveText(['Plan3 of 8 done38%', 'Water6 of 6 glasses100%'])
+  await expect(rings(page).getByRole('listitem')).toHaveText(['Plan3 of 8 done38%', 'Water6 of 6 glasses100%', 'Habits5 of 9 done56%'])
   expect(await dayList(page)).toEqual({
     Anytime: ['any Read 20 pages', 'any Call the bank, 20 min'],
     Afternoon: ['16:30 Call Mum, fixed, 20 min'],
@@ -253,7 +254,7 @@ test('typing shows what it means, and Enter does all of it as one step', async (
   })
 
   await undo(page)
-  await expect(rings(page).getByRole('listitem')).toHaveText(['Plan3 of 7 done43%', 'Water4 of 6 glasses67%'])
+  await expect(rings(page).getByRole('listitem')).toHaveText(['Plan3 of 7 done43%', 'Water4 of 6 glasses67%', 'Habits5 of 9 done56%'])
   expect(await dayList(page)).toEqual(FRIDAY)
 })
 
@@ -338,7 +339,7 @@ test('the sheet changes everything about a line, as one step', async ({ page }) 
   await expect(message(page)).toContainText('Swim moved to tomorrow')
   expect(await dayList(page)).toMatchObject({ Afternoon: ['16:30 Call Mum, fixed, 20 min'] })
   await day(page, /^Saturday, 11/).click()
-  expect(await dayList(page)).toEqual({ Evening: ['19:30 Swim, fixed, 45 min'] })
+  expect(await dayList(page)).toEqual({ Morning: ['07:30 Vitamin D, Omega-3, fixed'], Evening: ['19:30 Swim, fixed, 45 min'] })
   await expect.poll(() => item(page, 'Swim')).toMatchObject({ day: '2027-09-11', start_min: 1170, length_min: 45, note: 'With the new goggles' })
 
   await undo(page)
@@ -501,7 +502,7 @@ test('every day has its own address', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yesterday')
   await expect(nextUp(page)).toHaveCount(0)
   // A day that is over shows what was done.
-  expect(await dayList(page)).toEqual({ Done: ['09:00 Deep work *', 'any Read 20 pages *', '12:30 Walk *'] })
+  expect(await dayList(page)).toEqual({ Done: ['07:30 Vitamin D, Omega-3 *', '09:00 Deep work *', 'any Read 20 pages *', '12:30 Walk *'] })
 
   await page.getByRole('button', { name: 'Week after' }).click()
   await expect(page).toHaveURL('/?day=2027-09-16')

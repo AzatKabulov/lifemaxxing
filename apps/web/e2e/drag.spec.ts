@@ -12,6 +12,9 @@ const FRIDAY = {
   Evening: ['22:30 Evening close, fixed, 5 min'],
 }
 
+/** They have a time, so they are there every day. */
+const HABITS = { Morning: ['07:30 Vitamin D, Omega-3, fixed'] }
+
 const line = (page: Page, title: string) => page.locator('.day-list [data-line]:not([inert])').filter({ hasText: title })
 const next = (page: Page) => page.locator('.next')
 const day = (page: Page, name: RegExp) => page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name })
@@ -76,7 +79,7 @@ test('it goes onto another day, which lights up', async ({ page }) => {
   // It is not a click on that day.
   await expect(day(page, /^Friday, 10/)).toBeChecked()
   await saturday.click()
-  await expect.poll(() => dayList(page)).toEqual({ Afternoon: ['16:30 Call Mum, fixed, 20 min'] })
+  await expect.poll(() => dayList(page)).toEqual({ ...HABITS, Afternoon: ['16:30 Call Mum, fixed, 20 min'] })
 })
 
 /** Where the copy is in every frame from now on, until it has landed. */

@@ -484,7 +484,7 @@ test.describe('the sheet of a quick task', () => {
     await expect(message(page)).toContainText('Buy milk moved to tomorrow')
     await expect(cards(page)).toHaveText(REST)
     await page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Saturday, 11/ }).click()
-    await expect.poll(() => dayList(page)).toEqual({ Anytime: ['any Buy milk'] })
+    await expect.poll(() => dayList(page)).toEqual({ Morning: ['07:30 Vitamin D, Omega-3, fixed'], Anytime: ['any Buy milk'] })
     await undo(page)
     await expect(cards(page)).toHaveText(ALL)
   })
