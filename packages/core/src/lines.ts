@@ -71,6 +71,9 @@ export function linesOf(rows: Tables, day: Day): Line[] {
     .map(({ line }) => line)
 }
 
+/** Only what there is to do on a day, in the same order. Without the lines of habits. */
+export const itemsOn = (rows: Tables, day: Day): Item[] => linesOf(rows, day).flatMap(({ item }) => item ?? [])
+
 // ---------------------------------------------------------------------------
 // Next up
 // ---------------------------------------------------------------------------

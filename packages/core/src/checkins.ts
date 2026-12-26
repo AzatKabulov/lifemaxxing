@@ -1,9 +1,10 @@
 import { addItem, changeItem, cut } from './actions.ts'
 import { add, apply, set, type Action, type Change, type Tables, type World } from './changes.ts'
-import { dayStartOf, freeStart, isStep, lengthOf, lifeMinutes, linesOf, nowOf, profileOf, quickTasksOf, todayOf, windowOf } from './day.ts'
+import { dayStartOf, isStep, lengthOf, lifeMinutes, nowOf, profileOf, quickTasksOf, todayOf, windowOf } from './day.ts'
 import { changeDay, dayRowOf, type CheckIn } from './days.ts'
 import { fixedId } from './ids.ts'
 import { usualOf } from './known.ts'
+import { freeStart, itemsOn } from './lines.ts'
 import { projectsOf } from './projects.ts'
 import { BLANK, type Item, type Rows } from './rows.ts'
 import { sealDay } from './sealing.ts'
@@ -79,7 +80,7 @@ export function leftoversOf(world: World, { which, day }: Which): Item[] {
   const open: Item[] = []
   for (let ago = isEvening ? 0 : 1; ago <= FARTHEST; ago++) {
     const at = addDays(day, -ago)
-    open.push(...linesOf(rows, at).filter((item) => item.status === 'open' && (ago > 0 || isOver(item))))
+    open.push(...itemsOn(rows, at).filter((item) => item.status === 'open' && (ago > 0 || isOver(item))))
     const row = dayRowOf(rows, at)
     if (isFinished(row, 'morning') || (ago > 0 && isFinished(row, 'evening'))) break
   }
@@ -196,7 +197,7 @@ export const addBigThing: Action<{ day: Day; text: string }> = (world, { day, te
 /** What could be a big thing: what is due, what is left over, the longest of the day, then projects and quick tasks. */
 export function bigThingIdeas(world: World, day: Day): Item[] {
   const { rows } = world
-  const lines = linesOf(rows, day)
+  const lines = itemsOn(rows, day)
   const movedHere = new Set([...rows.item_days.values()].filter(({ moved_to }) => moved_to === day).map(({ item_id }) => item_id))
   const ideas = [
     ...[...rows.items.values()].filter(({ due_day, parent_id }) => due_day !== null && due_day <= day && !parent_id),

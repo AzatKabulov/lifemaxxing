@@ -14,8 +14,9 @@ import {
   standOf,
   type LeftoverPlace,
 } from './checkins.ts'
-import { linesOf, quickTasksOf } from './day.ts'
+import { quickTasksOf } from './day.ts'
 import { changeDay, dayRowOf, type CheckIn } from './days.ts'
+import { itemsOn } from './lines.ts'
 import { addProject, addStep } from './projects.ts'
 import type { Item } from './rows.ts'
 import { dayRingsOf, dayScoreOf, daysToSeal } from './sealing.ts'
@@ -187,7 +188,7 @@ describe('placing a leftover', () => {
     const before = usual()
     const world = place(before, 'Gym', { day: TODAY })
     expect(find(world, 'Gym')).toMatchObject({ day: TODAY, start_min: h(14), length_min: 60, timing: 'fixed', status: 'open' })
-    expect(titles(linesOf(world.rows, YESTERDAY))).toEqual(['Done', 'Read'])
+    expect(titles(itemsOn(world.rows, YESTERDAY))).toEqual(['Done', 'Read'])
     expect(dayRingsOf(world.rows, YESTERDAY)).toEqual(dayRingsOf(before.rows, YESTERDAY))
     expect(dayScoreOf(world, YESTERDAY)).toBe(dayScoreOf(before, YESTERDAY))
     expect([...world.rows.item_days.values()]).toMatchObject([
@@ -242,8 +243,8 @@ describe('placing a leftover', () => {
       leftoversOf(before, { which: 'morning', day: TODAY }).map(({ id }) => ({ id, day: YESTERDAY, to: { day: TODAY } })),
     )
     const world = after(before, step)
-    expect(titles(linesOf(world.rows, TODAY))).toEqual(['Read', 'Gym'])
-    expect(new Set(linesOf(world.rows, TODAY).map(({ sort }) => sort)).size).toBe(2)
+    expect(titles(itemsOn(world.rows, TODAY))).toEqual(['Read', 'Gym'])
+    expect(new Set(itemsOn(world.rows, TODAY).map(({ sort }) => sort)).size).toBe(2)
     expect(back(world, step).rows.items).toEqual(before.rows.items)
     expect(titles(leftoversOf(back(world, step), { which: 'morning', day: TODAY }))).toEqual(['Read', 'Gym'])
   })
@@ -296,7 +297,7 @@ describe('3 big things', () => {
 
   test('stand on the list of the day', () => {
     const world = pick(plan(plan(old(), 'Quick', { day: null }), 'Leftover'), 'Quick', 'Leftover')
-    expect(titles(linesOf(world.rows, TODAY)).toSorted()).toEqual(['Leftover', 'Quick'])
+    expect(titles(itemsOn(world.rows, TODAY)).toSorted()).toEqual(['Leftover', 'Quick'])
     expect(dayRingsOf(world.rows, YESTERDAY)[0]).toMatchObject({ key: 'plan', have: 0, of: 1 })
   })
 
