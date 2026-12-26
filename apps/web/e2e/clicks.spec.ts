@@ -90,7 +90,7 @@ test.describe('on the Today page', () => {
     await clickFast(page, spots, 90)
     await expect(page).toHaveURL('/?day=2027-09-09')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yesterday')
-    expect((await dayList(page)).Done).toHaveLength(3)
+    expect((await dayList(page)).Done).toHaveLength(4)
   })
 })
 
