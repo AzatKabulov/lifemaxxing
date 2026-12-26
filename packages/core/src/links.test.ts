@@ -66,6 +66,11 @@ describe('a line with the name of a habit', () => {
     expect(list(tick(all, false))).toEqual(['Gym', 'Gym'])
   })
 
+  test('stays open when the habit has its tick already', () => {
+    const world = plan(tick(habit(startedWorld(), 'Gym')), 'Gym')
+    expect(tickHabit(world, { id: theHabit(world).id, done: true })).toEqual([])
+  })
+
   test('takes its tick along to another day, and removing it takes the tick away', () => {
     const moved = change(finish(both()), 'Gym', { day: YESTERDAY })
     expect([isDone(moved), isDone(moved, YESTERDAY)]).toEqual([false, true])
@@ -105,6 +110,12 @@ describe('which habit belongs to a line', () => {
     expect(usualOf(world.rows, 'Gym bag').habit_id).toBeNull()
     expect(item(after(world, addTask(world, { title: 'gym' })), 'gym').habit_id).toBe(theHabit(world).id)
     expect(suggestionsOf(world, TODAY)[0]).toMatchObject({ title: 'Gym', habit_id: theHabit(world).id })
+  })
+
+  test('is not suggested when it stands in the list with others', () => {
+    const at = { card: 'supplements', at_min: h(8) } as const
+    const world = habit(habit(startedWorld(), 'Gym', at), 'Walk', at)
+    expect(suggestionsOf(world, TODAY).map(({ title }) => title)).toEqual(['Deep work', 'Read 20 pages'])
   })
 
   test('is only one with a tick of its own that is still there', () => {
@@ -174,5 +185,15 @@ describe('which habit belongs to a line', () => {
     const done = finish(counting)
     expect([...done.rows.logs.values()].filter((log) => !log.deleted_at)).toHaveLength(1)
     expect(tickHabit(counting, { id: theHabit(world).id, done: true })).toHaveLength(1)
+  })
+
+  test('but on the days before it still does', () => {
+    const world = plan(both(), 'Gym', { day: YESTERDAY })
+    const counting = after(world, changeHabit(world, { id: theHabit(world).id, counts: 'pages', day: TODAY }))
+    const done = finish(counting)
+    expect([isDone(done, YESTERDAY), amountOn(done.rows, 'pages', YESTERDAY)]).toEqual([true, null])
+    const back = after(counting, changeHabit(counting, { id: theHabit(world).id, counts: null, day: TOMORROW }))
+    const today = [...back.rows.items.values()].find((one) => one.day === TODAY)!
+    expect(isDone(after(back, finishItem(back, { id: today.id })))).toBe(false)
   })
 })

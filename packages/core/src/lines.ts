@@ -52,7 +52,7 @@ const habitLine = (rows: Tables, habits: readonly [Habit, ...Habit[]], day: Day)
 function habitLines(rows: Tables, day: Day, items: readonly Item[]): Line[] {
   const linked = new Set(items.map((item) => habitOfItem(rows, item)))
   const timed = habitsOf(rows, day).filter((habit) => {
-    if (habit.at_min === null || habit.kind !== 'build' || linked.has(habit)) return false
+    if (habit.at_min === null || linked.has(habit)) return false
     const { due, week } = habitDay(rows, habit, day)
     return due && week === null
   })

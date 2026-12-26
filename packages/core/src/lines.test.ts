@@ -4,6 +4,7 @@ import { add, type World } from './changes.ts'
 import { groupOf } from './day.ts'
 import { addHabit, changeHabit, tickHabit, tickLine, type NewHabit } from './habit-actions.ts'
 import { freeStart, linesOf, nextUp } from './lines.ts'
+import { amountOn } from './logged.ts'
 import { moveItem, placeBeside } from './move.ts'
 import { ringsOf, scoreOf } from './rings.ts'
 import { after, startedWorld } from './testing.ts'
@@ -182,6 +183,12 @@ describe('habits with a time', () => {
     expect(list(click(world, true))).toEqual(['07:30 Vitamin D, Omega-3 *'])
     expect(list(click(click(world, true), false))).toEqual(['07:30 Vitamin D, Omega-3'])
     expect(lineWords(click(click(world, true), false).rows, linesOf(world.rows, TODAY)[0]!, TODAY)).toBe('fixed')
+  })
+
+  test('that count the same are not counted twice by one click', () => {
+    const world = withHabits(startedWorld(), { ...pill('Read'), counts: 'pages' }, { ...pill('Study'), counts: 'pages' })
+    const now = after(world, tickLine(world, { line: linesOf(world.rows, TODAY)[0]!, day: TODAY, done: true }))
+    expect(amountOn(now.rows, 'pages', TODAY)).toBe(20)
   })
 
   test('count in the plan ring and in the score', () => {

@@ -1,6 +1,6 @@
 import { add, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { dayStartOf, isInside, profileOf, todayOf, windowOf } from './day.ts'
-import { habitOfItem } from './habits.ts'
+import { habitOfItem, ruleOn } from './habits.ts'
 import { fixedId } from './ids.ts'
 import { freeStart } from './lines.ts'
 import { BLANK, type Item, type Log, type Profile, type Rows } from './rows.ts'
@@ -101,10 +101,14 @@ function logOf(world: World, item: Item, name: string, metric_id: string | null 
  * What it counts, and the tick of its habit. They are two logs, and the habit has one more for a tick of its own. So
  * taking back one of them never hides another.
  */
-const logsOf = (world: World, item: Item): Change[] => [
-  ...logOf(world, item, `log:item:${item.id}`, item.metric_id, amountOf(world.rows, item)),
-  ...logOf(world, item, `log:item:${item.id}:habit`, habitOfItem(world.rows, item)?.metric_id, 1),
-]
+function logsOf(world: World, item: Item): Change[] {
+  const habit = habitOfItem(world.rows, item)
+  const tick = habit && item.day && ruleOn(habit, item.day).metric_id
+  return [
+    ...logOf(world, item, `log:item:${item.id}`, item.metric_id, amountOf(world.rows, item)),
+    ...logOf(world, item, `log:item:${item.id}:habit`, tick, 1),
+  ]
+}
 
 const update = (world: World, item: Item, fields: Partial<Item>): Change[] => [
   ...set('items', item, fields),

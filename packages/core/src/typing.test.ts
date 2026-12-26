@@ -418,6 +418,7 @@ describe('changing something', () => {
     expect(logs(typed('gym 45 min done'))).toMatchObject([{ value: 45, source: 'item' }])
     expect(logs(typed('read 20 pages done'))).toMatchObject([{ value: 20 }])
     expect(read('get taxes done')).toEqual(['Get taxes done, today'])
+    expect(read('get taxes at 8am done')).toEqual(['Get taxes done, today 08:00'])
   })
 
   test('is only meant when a time or a day follows', () => {
