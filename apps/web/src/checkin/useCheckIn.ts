@@ -8,6 +8,7 @@ import {
   type Stand,
   type World,
 } from '@lifemaxxing/core'
+import type { Store } from '@lifemaxxing/data'
 import { useCallback, useEffect, useRef, useState, type FC } from 'react'
 import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'
@@ -17,6 +18,8 @@ import { fetchView, type CheckInProps } from './checkIn.ts'
 
 /** What is open in this tab, so that a reload goes on there. */
 const KEPT = 'check-in'
+/** The day on which the morning one came by itself on this laptop. */
+const CAME = 'check-in-came'
 /** News of the server that are not older than this are new enough. */
 const FRESH = 30_000
 const LONGEST_WAIT = 3000
@@ -43,6 +46,11 @@ const isOver = (world: World, { day, which, at }: Kept): boolean =>
 const isFinished = ({ rows }: World, { day, which }: Place): boolean => {
   const row = dayRowOf(rows, day)
   return Boolean(row?.[`${which}_at`] && !row[`${which}_skipped`])
+}
+
+function hasNews(planner: Store): boolean {
+  const { loadedAt } = planner.read()
+  return loadedAt !== null && Date.now() - loadedAt <= FRESH
 }
 
 function recall(world: World): Kept | null {
@@ -82,6 +90,26 @@ export function useCheckIn(world: World, isToday: boolean): CheckIns {
     else sessionStorage.removeItem(KEPT)
   }, [])
 
+  /**
+   * "Begun" never replaces "finished": the rows here can be old, so it is only written when the news are there.
+   * Until then it waits here, also when the check-in is left. Without a connection there is nothing to wait for.
+   */
+  const unwritten = useRef<Place | null>(null)
+  const write = useCallback(() => {
+    const place = unwritten.current
+    if (!place || (!hasNews(planner) && navigator.onLine)) return
+    unwritten.current = null
+    planner.quietly((now) => beginCheckIn(now, place))
+  }, [planner])
+  useEffect(() => planner.subscribe(write), [planner, write])
+  const begin = useCallback(
+    (place: Place) => {
+      unwritten.current = place
+      write()
+    },
+    [write],
+  )
+
   const show = useCallback(
     async (place: Place, isAsked = false) => {
       try {
@@ -112,16 +140,16 @@ export function useCheckIn(world: World, isToday: boolean): CheckIns {
       const looking = new AbortController()
       let isLate = false
       const open = () => {
-        const { loadedAt } = planner.read()
-        if (!isLate && (loadedAt === null || Date.now() - loadedAt > FRESH)) return
+        if (!isLate && !hasNews(planner)) return
         stopLooking()
         if (document.hidden || isCovered() || !latest.current.isToday) return
-        let day = ''
-        const begun = planner.quietly((now) => {
-          day = todayOf(now)
-          return standOf(now, 'morning') === 'opens' ? beginCheckIn(now, { which: 'morning', day }) : []
-        })
-        if (begun) void show({ day, which: 'morning', step: null })
+        const now = { ...latest.current.world, rows: planner.read().rows!, now: new Date() }
+        if (standOf(now, 'morning') !== 'opens') return
+        const place: Place = { day: todayOf(now), which: 'morning', step: null }
+        begin(place)
+        if (localStorage.getItem(CAME) === place.day) return
+        localStorage.setItem(CAME, place.day)
+        void show(place)
       }
       const timer = setTimeout(() => {
         isLate = true
@@ -157,8 +185,10 @@ export function useCheckIn(world: World, isToday: boolean): CheckIns {
     document.addEventListener('visibilitychange', () => (document.hidden ? stopLooking() : back()), { signal })
 
     const kept = recall(latest.current.world)
-    if (kept && latest.current.isToday) void show(kept)
-    else look()
+    if (kept && latest.current.isToday) {
+      begin(kept)
+      void show(kept)
+    } else look()
 
     const idle = setTimeout(() => {
       for (const which of ['morning', 'evening'] as const) fetchView(which).catch(() => {})
@@ -168,13 +198,15 @@ export function useCheckIn(world: World, isToday: boolean): CheckIns {
       page.abort()
       clearTimeout(idle)
     }
-  }, [isThere, planner, put, show])
+  }, [begin, isThere, planner, put, show])
 
-  // Another tab or laptop has finished it. What was just typed here is not taken away.
+  // Another tab or laptop has finished it. What is being typed here is not taken away.
   const isDone = opened !== null && isFinished(world, opened)
   useEffect(() => {
     if (!isDone) return
-    const isTyping = document.activeElement?.matches('input, textarea') && document.activeElement.closest('.checkin')
+    const field = document.activeElement
+    const isField = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+    const isTyping = isField && field.closest('.checkin') && field.value !== ''
     if (latest.current.opened?.step !== LAST && !isTyping) put(null)
   }, [isDone, put])
 
@@ -182,9 +214,10 @@ export function useCheckIn(world: World, isToday: boolean): CheckIns {
     stands: { morning: standOf(world, 'morning'), evening: standOf(world, 'evening') },
     opened,
     open(which) {
-      const day = todayOf(world)
-      planner.quietly((now) => beginCheckIn(now, { which, day }))
-      void show({ day, which, step: null }, true)
+      const place = { day: todayOf(world), which, step: null }
+      planner.wake()
+      begin(place)
+      void show(place, true)
     },
     putOff: (which) =>
       void tell('Check-in left out for today', (now) => beginCheckIn(now, { which, day: todayOf(now) })),
