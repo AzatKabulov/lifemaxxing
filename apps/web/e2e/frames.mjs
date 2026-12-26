@@ -171,6 +171,21 @@ const ON_TODAY = {
   },
   // The surface makes waves, bubbles go up, and the card, the rings and the score change with it. Then the mouse stirs it.
   'pour water': pourWater,
+  // The times below the dial and the chip go along, and letting go saves the night.
+  'drag the dial': async (page) => {
+    await page.getByRole('slider', { name: 'Sleep' }).scrollIntoViewIfNeeded()
+    await pullDial(page, 90)
+  },
+  // The number and the bar run while the button is held. Letting go saves it, and the last ten reach the goal.
+  'count pages': async (page) => {
+    await page.getByRole('button', { name: 'More pages' }).scrollIntoViewIfNeeded()
+    await page.mouse.move(...(await middle(button(page, 'More pages'))))
+    await page.mouse.down()
+    await page.waitForTimeout(1200)
+    await page.mouse.up()
+    await click(page, button(page, '+ 10 pages'))
+    await page.waitForTimeout(900)
+  },
 }
 
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
