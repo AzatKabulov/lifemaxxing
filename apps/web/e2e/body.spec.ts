@@ -529,9 +529,15 @@ for (const { name, opener: called, label, typed, words } of SHEETS) {
       await expect(message(page).last()).toContainText(`Your goal is ${words(typed[i]!)} now`)
       await expect(opener).toBeFocused()
     }
-    await opener.click()
-    await page.keyboard.press('Escape')
     await undo(page)
+    await expect(card(page, name)).toContainText(words(typed[3]))
+
+    // Without a change there is nothing to say, and nothing to take back.
+    await opener.click()
+    await expect(sheet(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(message(page)).toBeEmpty()
     await expect(card(page, name)).toContainText(words(typed[3]))
   })
 }
