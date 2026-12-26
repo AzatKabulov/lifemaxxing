@@ -346,6 +346,55 @@ test.describe('reading', () => {
     await expect.poll(count).toBe(reached)
   })
 
+  for (const key of ['Enter', 'Space']) {
+    test(`holding ${key} is one step like holding the mouse, and a short press is saved at once`, async ({ page }) => {
+      await openDay(page, { empty: true })
+      const count = async () => Number.parseInt((await pages(page).getAttribute('aria-label')) ?? '', 10)
+      /** A keyboard says the same key again and again while it is held. */
+      const hold = async () => {
+        for (let i = 0; i < 30; i += 1) {
+          await page.keyboard.down(key)
+          await page.waitForTimeout(33)
+        }
+      }
+      await button(page, 'More pages').focus()
+      await page.keyboard.press(key)
+      await expect.poll(() => values(page, 'pages')).toEqual([1])
+
+      await hold()
+      expect(await count()).toBeGreaterThan(4)
+      expect(await values(page, 'pages')).toEqual([1])
+      // Another key on the way doesn't matter: it is let go all the same.
+      await page.keyboard.down('Control')
+      await page.keyboard.up(key)
+      await page.keyboard.up('Control')
+      const reached = await count()
+      await expect.poll(() => values(page, 'pages')).toEqual([1, reached - 1])
+      await page.waitForTimeout(400)
+      expect(await count()).toBe(reached)
+
+      // Down to 0 and not further. The focus leaves before the key is let go.
+      await button(page, 'Fewer pages').focus()
+      await hold()
+      await expect.poll(count).toBe(0)
+      await button(page, 'Goal for reading').focus()
+      await expect.poll(() => values(page, 'pages')).toEqual([1, reached - 1, -reached])
+      await page.keyboard.up(key)
+      await expect(sheet(page)).toHaveCount(0)
+
+      // This one doesn't run. However long it is held, it is one press.
+      await button(page, '+ 10 pages').focus()
+      await hold()
+      await page.keyboard.up(key)
+      await expect.poll(() => values(page, 'pages')).toEqual([1, reached - 1, -reached, 10])
+
+      for (const before of [0, reached, 1, 0]) {
+        await page.keyboard.press('Control+z')
+        await expect.poll(count).toBe(before)
+      }
+    })
+  }
+
   test('a line that counts pages and the card say the same', async ({ page }) => {
     await openDay(page)
     await page.getByRole('checkbox', { name: 'Read 20 pages' }).click()
@@ -454,30 +503,38 @@ test('all of it works with the keys only', async ({ page }) => {
   await expect(pages(page)).toHaveAccessibleName('13 pages')
 })
 
-test('a sheet keeps what was changed, however it closes, and gives the keys back', async ({ page }) => {
-  await openDay(page, { empty: true })
-  const opener = button(page, 'Goal for reading')
-  const ways: (() => Promise<void>)[] = [
-    () => button(page, 'OK').click(),
-    () => button(page, 'Close').click(),
-    () => page.keyboard.press('Escape'),
-    () => page.keyboard.press('Enter'),
-    () => page.mouse.click(200, 400),
-  ]
-  for (const [i, close] of ways.entries()) {
+const SHEETS = [
+  { name: 'Sleep', opener: 'Goal and times', label: 'At most', typed: ['9:30', '9:45', '10', '10:15', '10:30'], words: (typed: string) => `7 to ${typed} hours` },
+  { name: 'Move my body', opener: 'Goals for moving', label: 'Steps a day', typed: ['6000', '6500', '7000', '7500', '9000'], words: (typed: string) => `${typed} steps` },
+  { name: 'Reading', opener: 'Goal for reading', label: 'Pages a day', typed: ['30', '31', '32', '33', '34'], words: (typed: string) => `${typed} pages` },
+] as const
+
+for (const { name, opener: called, label, typed, words } of SHEETS) {
+  test(`the sheet of "${name}" keeps what was changed, however it closes, and gives the keys back`, async ({ page }) => {
+    await openDay(page, { empty: true })
+    const opener = button(page, called)
+    const ways: (() => Promise<void>)[] = [
+      () => button(page, 'OK').click(),
+      () => button(page, 'Close').click(),
+      () => page.keyboard.press('Escape'),
+      () => page.keyboard.press('Enter'),
+      () => page.mouse.click(200, 400),
+    ]
+    for (const [i, close] of ways.entries()) {
+      await opener.click()
+      await sheet(page).getByRole('textbox', { name: label }).fill(typed[i]!)
+      await close()
+      await expect(sheet(page)).toHaveCount(0)
+      await expect(card(page, name)).toContainText(words(typed[i]!))
+      await expect(message(page).last()).toContainText(`Your goal is ${words(typed[i]!)} now`)
+      await expect(opener).toBeFocused()
+    }
     await opener.click()
-    await sheet(page).getByRole('textbox', { name: 'Pages a day' }).fill(String(30 + i))
-    await close()
-    await expect(sheet(page)).toHaveCount(0)
-    await expect(card(page, 'Reading')).toContainText(`of ${30 + i} pages`)
-    await expect(message(page).last()).toContainText(`Your goal is ${30 + i} pages now`)
-    await expect(opener).toBeFocused()
-  }
-  await opener.click()
-  await page.keyboard.press('Escape')
-  await undo(page)
-  await expect(card(page, 'Reading')).toContainText('of 33 pages')
-})
+    await page.keyboard.press('Escape')
+    await undo(page)
+    await expect(card(page, name)).toContainText(words(typed[3]))
+  })
+}
 
 test('a past day can be filled in, and today does not change', async ({ page }) => {
   await openDay(page, { empty: true })
