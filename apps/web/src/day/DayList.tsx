@@ -25,6 +25,7 @@ import { Button } from '../parts/Button.tsx'
 import { CheckLine, useLinger } from '../parts/CheckLine.tsx'
 import { SlidingLine } from '../parts/CheckList.tsx'
 import { useLineActs } from './useLineActs.ts'
+import { useLineTick } from './useLineTick.ts'
 import { useLineDrag } from './useLineDrag.ts'
 import { useSteady } from './useSteady.ts'
 import { lineOf, useWalk } from './useWalk.ts'
@@ -76,7 +77,7 @@ function GroupPart({ group, lines, free }: GroupPartProps) {
 interface DayListProps {
   world: World
   day: Day
-  isOver: boolean
+  today: Day
   showsDone: boolean
   onShowDone: (shows: boolean) => void
   onOpen: (line: Line) => void
@@ -85,12 +86,13 @@ interface DayListProps {
 
 /**
  * The lines of a day in four parts. A ticked line folds away into "Done", and the others slide up.
- * Lines can be dragged to another place or onto another day.
+ * Lines can be dragged to another place or onto another day. Habits stay, because their time counts for every day.
  * Keys: up and down go from line to line, Space ticks, Enter opens, Delete removes, Ctrl with an arrow moves the line.
  */
-export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onPlan }: DayListProps) {
+export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPlan }: DayListProps) {
   const { rows } = world
-  const { tick, change, remove } = useLineActs()
+  const { change, remove } = useLineActs()
+  const tick = useLineTick(world, day, today)
   const less = useLessMotion()
   const doneList = useId()
 
@@ -135,7 +137,7 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
       time={line.start_min === null ? 'any' : clockWords(rows, line.start_min)}
       note={isFolded(line) ? undefined : lineWords(rows, line, day)}
       tabIndex={line.id === walk.stop ? 0 : -1}
-      onToggle={(next) => tick(line, day, next)}
+      onToggle={(next) => tick(line, next)}
       onOpen={() => onOpen(line)}
     />
   )
@@ -169,8 +171,8 @@ export function DayList({ world, day, isOver, showsDone, onShowDone, onOpen, onP
       <div ref={lists} data-holding={held?.leaves === 'no' || undefined} onPointerDown={onPointerDown}>
         {lines.length === 0 ? (
           <div className="day-empty">
-            <p>{isOver ? 'Nothing was planned.' : 'Nothing planned yet.'}</p>
-            {!isOver && (
+            <p>{day < today ? 'Nothing was planned.' : 'Nothing planned yet.'}</p>
+            {day >= today && (
               <Button kind="strong" onClick={onPlan}>
                 Plan my day
               </Button>

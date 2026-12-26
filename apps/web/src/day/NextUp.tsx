@@ -4,7 +4,7 @@ import { burst, pop } from '../look/effects.ts'
 import { play } from '../look/sounds.ts'
 import { TICK_WAIT } from '../look/timing.ts'
 import { Button } from '../parts/Button.tsx'
-import { useLineActs } from './useLineActs.ts'
+import { useLineTick } from './useLineTick.ts'
 
 const SAYS = { now: 'Now', next: 'Next up', anytime: 'Next up', missed: 'Still open' } as const
 
@@ -22,7 +22,8 @@ const wordsOf = ({ rows }: World, { title, start_min, length_min }: Line) =>
  * a second click takes it back, and never ticks the thing that comes after it.
  */
 export function NextUp({ world }: { world: World }) {
-  const { tick } = useLineActs()
+  const today = todayOf(world)
+  const tick = useLineTick(world, today, today)
   const [just, setJust] = useState<{ id: string; says: string } | null>(null)
   useEffect(() => {
     if (!just) return
@@ -31,7 +32,6 @@ export function NextUp({ world }: { world: World }) {
   }, [just])
 
   const up = nextUp(world)
-  const today = todayOf(world)
   const kept = just && linesOf(world.rows, today).find(({ id }) => id === just.id)
   const line = kept ?? up.line
   if (!line) return up.is === 'done' ? <p className="next">All done for today.</p> : null
@@ -39,15 +39,13 @@ export function NextUp({ world }: { world: World }) {
   const says = kept ? just.says : up.is in SAYS ? SAYS[up.is as keyof typeof SAYS] : ''
   const isDone = line.status === 'done'
   const toggle = (button: Element) => {
-    if (isDone) {
-      setJust(null)
-    } else {
-      play('tick')
-      pop(button, '+1')
-      burst(button, 14)
-      setJust({ id: line.id, says })
-    }
-    tick(line, today, !isDone)
+    const isChanged = tick(line, !isDone)
+    if (isDone) return setJust(null)
+    if (!isChanged) return
+    play('tick')
+    pop(button, '+1')
+    burst(button, 14)
+    setJust({ id: line.id, says })
   }
 
   return (

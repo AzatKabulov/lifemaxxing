@@ -1,7 +1,10 @@
-import { profileOf, type Day, type World } from '@lifemaxxing/core'
-import { useState } from 'react'
+import { profileOf, type Day, type Line, type World } from '@lifemaxxing/core'
+import { useCallback, useState } from 'react'
+import type { HabitTarget } from '../cards/habitDraft.ts'
+import { HabitSheet } from '../cards/HabitSheet.tsx'
 import { Card } from '../parts/Card.tsx'
 import { DayList } from './DayList.tsx'
+import { HabitGroup } from './HabitGroup.tsx'
 import { LineSheet } from './LineSheet.tsx'
 import { NextUp } from './NextUp.tsx'
 import { WeekStrip } from './WeekStrip.tsx'
@@ -17,8 +20,18 @@ interface DayCardProps {
 /** The big card: the week, what comes next, and the lines of the open day. */
 export function DayCard({ world, day, today, onPick, onPlan }: DayCardProps) {
   const [opened, setOpened] = useState<string | null>(null)
+  const [habit, setHabit] = useState<HabitTarget | null>(null)
+  const [group, setGroup] = useState<readonly string[] | null>(null)
+  const closeHabit = useCallback(() => setHabit(null), [])
   /** On a day that is over it is open from the start: what was done is all there is to see. */
   const [showsDone, setShowsDone] = useState<boolean | null>(null)
+
+  const open = ({ item, habits }: Line) => {
+    if (item) setOpened(item.id)
+    else if (habits.length === 1) setHabit({ id: habits[0]!.id })
+    else setGroup(habits.map(({ id }) => id))
+  }
+
   return (
     <>
       <Card label="Day list" className="day-card">
@@ -28,14 +41,16 @@ export function DayCard({ world, day, today, onPick, onPlan }: DayCardProps) {
           key={day}
           world={world}
           day={day}
-          isOver={day < today}
+          today={today}
           showsDone={showsDone ?? day < today}
           onShowDone={setShowsDone}
-          onOpen={({ item }) => setOpened(item?.id ?? null)}
+          onOpen={open}
           onPlan={onPlan}
         />
       </Card>
       <LineSheet world={world} id={opened} onClose={() => setOpened(null)} />
+      <HabitGroup world={world} day={day} today={today} ids={group} onOpen={(id) => setHabit({ id })} onClose={() => setGroup(null)} />
+      <HabitSheet world={world} day={day} today={today} open={habit} onClose={closeHabit} />
     </>
   )
 }

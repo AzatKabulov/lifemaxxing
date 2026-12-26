@@ -5,6 +5,7 @@ import {
   clockWords,
   countWords,
   findMetric,
+  habitsForLines,
   lengthFrom,
   lengthWords,
   otherTiming,
@@ -178,6 +179,8 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
     return set({ metric_id: findMetric(rows, key)?.id ?? null, amount: key === 'pages' ? pages : null })
   }
   const counts = countWords(rows, shown)
+  const habits = habitsForLines(rows, day)
+  const habit = habits.find(({ id }) => id === shown.habit_id)
 
   return (
     <>
@@ -251,6 +254,18 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
           <p className="mt-3 text-lg text-soft">{counts ? `Ticking it counts ${counts}.` : 'Give it a length, then ticking it counts.'}</p>
         )}
       </div>
+      {habits.length > 0 && (
+        <div>
+          <Caption aria-hidden="true">Habit</Caption>
+          <Pills
+            label="Habit"
+            options={[{ key: 'none', name: 'None' }, ...habits.map(({ id, name }) => ({ key: id, name }))]}
+            value={habit?.id ?? 'none'}
+            onChange={(key) => set({ habit_id: key === 'none' ? null : key })}
+          />
+          {habit && <p className="mt-3 text-lg text-soft">Ticking one of them ticks the other too.</p>}
+        </div>
+      )}
       <LongField label="Note" value={fields.note ?? item.note} onChange={(event) => set({ note: event.target.value })} />
     </>
   )
