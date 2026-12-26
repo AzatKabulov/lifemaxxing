@@ -22,6 +22,11 @@
   font-size: 1.5rem;
   font-weight: 500;
 }
+/* As high as a chip beside it. So all titles stand equally high, with a button or without one. */
+.card-head .button-round {
+  width: 2.3rem;
+  height: 2.3rem;
+}
 
 /* The light that follows the mouse. Only the spot moves, the card is never painted again.
    The browser needs 100 to 300 ms for a kind of drawing it has not done yet, and the page waits for it.

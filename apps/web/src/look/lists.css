@@ -126,11 +126,6 @@
   line-height: 1.6rem;
   color: rgb(255 255 255 / 0.8);
 }
-/* The small round button at the end of a title. */
-.card-head .card-button {
-  width: 2.3rem;
-  height: 2.3rem;
-}
 
 /* Another card that lights up, because something is logged there --------------- */
 .card-place {

@@ -44,7 +44,7 @@ export function SupplementsCard(props: CardProps) {
               <span className="supplements-taken">taken</span>
             </Chip>
           )}
-          <RoundButton ref={plus} label="New supplement" className="card-button" onClick={() => setOpen({ place: 'supplements' })}>
+          <RoundButton ref={plus} label="New supplement" onClick={() => setOpen({ place: 'supplements' })}>
             <Plus className="size-4.5" />
           </RoundButton>
         </>

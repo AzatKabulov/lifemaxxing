@@ -480,8 +480,10 @@
 .quick-head p {
   text-align: center;
 }
+/* As high as the button beside it, so nothing below moves when it opens. */
 .quick-head .field {
-  padding-block: 0.45rem;
+  height: 2.3rem;
+  padding-block: 0;
   font-weight: 400;
 }
 .quick-head > :last-child {
