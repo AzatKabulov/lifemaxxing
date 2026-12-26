@@ -270,7 +270,6 @@ test.describe('moving', () => {
     await expect(score(page)).toHaveAccessibleName(/nothing logged yet/)
   })
 
-  // The day has lines already. The very first one of an empty day makes the list above lower, and all cards move up.
   test('four fast taps count four workouts, and they are still there on another laptop', async ({ page }) => {
     await openDay(page)
     await still(page)
@@ -305,6 +304,28 @@ test.describe('moving', () => {
     await expect(move).toContainText('No workout yet')
   })
 })
+
+// The first line of an empty day makes the list above higher. The cards have to stay below the hand then.
+for (const [width, height] of [[1920, 950], [1440, 900], [1280, 720], [1024, 1366], [900, 700], [390, 844]] as const) {
+  test(`fast taps on an empty day all hit what was there, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await openDay(page, { empty: true })
+    const pills = [/^Walk/, /^Run/, /^Gym/, /^Yoga/].map((name) => card(page, 'Move my body').getByRole('button', { name }))
+    await pills[3]!.scrollIntoViewIfNeeded()
+    await still(page)
+    await clickFast(page, await Promise.all(pills.map((pill) => spot(pill, 0.3))), 100)
+    await expect(card(page, 'Move my body')).toContainText('2 h 30 min workout')
+    await expect(rings(page)).toContainText('4 of 4 done')
+
+    const ten = button(page, '+ 10 pages')
+    await ten.scrollIntoViewIfNeeded()
+    await still(page)
+    const [place, less] = [await spot(ten), await spot(button(page, 'Fewer pages'))]
+    await clickFast(page, [place, place, less, place], 100)
+    await expect(pages(page)).toHaveAccessibleName('29 pages')
+    await expect.poll(async () => (await values(page, 'pages')).reduce((sum, value) => sum + value, 0)).toBe(29)
+  })
+}
 
 test.describe('reading', () => {
   test('ten fast clicks count ten pages, and Undo takes them back one by one', async ({ page }) => {
