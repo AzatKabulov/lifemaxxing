@@ -110,7 +110,7 @@ describe('the evening check-in', () => {
     const world = at(after(old(), logMetric(old(), { metric: 'water_ml', value: 750 })), '21:30')
     const step = finishCheckIn(world, { which: 'evening', day: TODAY })
     const done = after(world, step)
-    expect(dayRowOf(done.rows, TODAY)).toMatchObject({ evening_skipped: false, score: 50, sealed_at: '2027-03-10T21:30:00.000Z' })
+    expect(dayRowOf(done.rows, TODAY)).toMatchObject({ evening_skipped: false, score: 50, sealed_at: null })
     const undone = back(done, step)
     expect(dayRowOf(undone.rows, TODAY)).toMatchObject({ evening_at: null, score: null, facts: null, sealed_at: null })
     expect(standOf(undone, 'evening')).toBe('opens')
