@@ -354,7 +354,10 @@ test.describe('reading', () => {
     await button(page, 'Fewer pages').click()
     await expect(pages(page)).toHaveAccessibleName('19 pages')
     await page.getByRole('button', { name: /^Done \(/ }).click()
-    await page.getByRole('checkbox', { name: 'Read 20 pages' }).click()
+    // For a moment it is still leaving the list, and there twice.
+    const line = page.getByRole('checkbox', { name: 'Read 20 pages' })
+    await expect(line).toHaveCount(1)
+    await line.click()
     await expect(pages(page)).toHaveAccessibleName('0 pages')
     await button(page, 'More pages').click()
     await expect(pages(page)).toHaveAccessibleName('1 page')
