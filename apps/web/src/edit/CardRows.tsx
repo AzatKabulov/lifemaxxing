@@ -38,7 +38,7 @@ function SizePick({ name, size, onPick }: { name: string; size: Size; onPick: (s
           {word}
         </button>
       ))}
-      <div ref={shape} className="picked pills pills-picked" aria-hidden="true">
+      <div ref={shape} className="picked pills edit-sizes pills-picked" aria-hidden="true">
         {SIZES.map(({ key, name: word }) => (
           <span key={key} className="pill">
             {word}
