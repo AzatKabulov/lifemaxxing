@@ -150,6 +150,43 @@ test('a habit and the line with its name are one thing', async ({ page }) => {
   expect(links).toEqual([])
 })
 
+test('a habit that was saved half typed takes the line once it has its name, and keeps it under a new one', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await field(page).fill('gym 6pm')
+  await page.keyboard.press('Enter')
+  await expect(inList(page, 'Gym')).toBeVisible()
+
+  const name = sheet(page).getByRole('textbox', { name: 'Name' })
+  const hide = (value: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, value)
+  await card(page, 'Habits').getByRole('button', { name: 'New habit' }).click()
+  await name.fill('Gy')
+  await hide(true)
+  await expect(circle(page, 'Habits', 'Gy')).toHaveCount(1)
+  await hide(false)
+  await name.fill('Gym')
+  await sheet(page).getByRole('radiogroup', { name: 'Time' }).getByRole('radio', { name: 'At a time' }).click()
+  await sheet(page).getByRole('textbox', { name: 'At' }).fill('8:00')
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+
+  // The habit has a time of its own, but on this day the line stands for it.
+  await expect(inList(page, 'Gym')).toHaveCount(1)
+  await inList(page, 'Gym').click()
+  await expect(circle(page, 'Habits', 'Gym')).toBeChecked()
+
+  await card(page, 'Habits').getByRole('listitem').filter({ hasText: 'Gym' }).locator('.line-words').click()
+  await name.fill('Climbing')
+  await page.keyboard.press('Escape')
+  await expect(circle(page, 'Habits', 'Climbing')).toBeChecked()
+  await page.getByRole('button', { name: 'Done (1)' }).click()
+  await inList(page, 'Gym').click()
+  await expect(circle(page, 'Habits', 'Climbing')).not.toBeChecked()
+})
+
 test('"vitamin d done" ticks the habit, and without "done" it is a line for this day', async ({ page }) => {
   await early(page)
   await field(page).fill('vitamin d done')
