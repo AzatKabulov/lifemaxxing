@@ -223,7 +223,8 @@
   transition: background-color var(--quick);
 }
 :is(.field, .step-field input)::placeholder {
-  color: rgb(255 255 255 / 0.72);
+  /* Still readable when the field stands over the bright spot of the background. */
+  color: rgb(255 255 255 / 0.88);
 }
 .field:focus {
   background: rgb(255 255 255 / 0.12);
