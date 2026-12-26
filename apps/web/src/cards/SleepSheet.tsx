@@ -44,6 +44,12 @@ interface SleepFields {
   most?: number
 }
 
+/** The day belongs to what is typed: another one can open under the sheet, with "Back" or when a new day begins. */
+interface Typed {
+  day: Day
+  said: SleepFields
+}
+
 interface SleepSheetProps {
   world: World
   day: Day
@@ -55,42 +61,43 @@ interface SleepSheetProps {
 const USUAL = { from: 23 * 60, to: 7 * 60 }
 
 /** When the owner fell asleep and got up, and how much sleep is the goal. */
-export function SleepSheet({ world, day, open, onClose }: SleepSheetProps) {
+export function SleepSheet({ world, day: openDay, open, onClose }: SleepSheetProps) {
   const { tell } = useAct()
   const form = useId()
   const { rows } = world
   const today = todayOf(world)
 
-  const { fields, setFields, close, onSubmit } = useDraft<SleepFields>({
-    id: open ? day : null,
+  const { fields, setFields, close, onSubmit } = useDraft<Typed>({
+    id: open ? 'sleep' : null,
     isThere: open,
     onClose,
-    save({ from, to, least, most }) {
+    save({ day: typedFor, said: { from, to, least, most } }) {
       const isGoal = least !== undefined || most !== undefined
       const isNight = from !== undefined || to !== undefined
       const goalWith = (now: World) => {
-        const old = sleepGoalOn(now.rows, day)
+        const old = sleepGoalOn(now.rows, typedFor)
         return fitGoal({ from: least ?? old.from, to: most ?? old.to })
       }
       tell(
         (_before, after) => {
           if (isGoal && isNight) return 'Sleep changed'
-          if (isGoal) return `Your goal is ${goalWords(sleepGoalOn(after.rows, day))} now`
-          const night = nightWith(after.rows, { day })
+          if (isGoal) return `Your goal is ${goalWords(sleepGoalOn(after.rows, typedFor))} now`
+          const night = nightWith(after.rows, { day: typedFor })
           return `Sleep, ${clockWords(after.rows, night.from!)} to ${clockWords(after.rows, night.to!)}`
         },
         (now) => {
           const goal = goalWith(now)
           return [
-            ...(isGoal ? setGoal(now, { metric: 'sleep_min', value: goal.from, value_to: goal.to, day }) : []),
-            ...(isNight ? changeNight(now, { day, from, to }) : []),
+            ...(isGoal ? setGoal(now, { metric: 'sleep_min', value: goal.from, value_to: goal.to, day: typedFor }) : []),
+            ...(isNight ? changeNight(now, { day: typedFor, from, to }) : []),
           ]
         },
       )
     },
   })
 
-  const said: SleepFields = fields
+  // Until it is closed, the whole sheet stays with the day it was typed for. Without a change it goes along.
+  const { day = openDay, said = {} }: Partial<Typed> = fields
   const night = nightWith(rows, { day, from: said.from, to: said.to })
   const isTooLong = night.minutes !== null && night.minutes > LONGEST_NIGHT
   const isHalf = night.minutes === null && (said.from !== undefined || said.to !== undefined)
@@ -99,7 +106,8 @@ export function SleepSheet({ world, day, open, onClose }: SleepSheetProps) {
 
   const put = (name: keyof SleepFields, value: number | null) => {
     const { [name]: _old, ...rest } = said
-    setFields(value === null ? rest : { ...rest, [name]: value })
+    const next = value === null ? rest : { ...rest, [name]: value }
+    setFields(Object.keys(next).length > 0 ? { day, said: next } : {})
   }
   const clock = (label: string, name: 'from' | 'to') => (
     <StepField
