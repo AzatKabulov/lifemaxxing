@@ -1,4 +1,4 @@
-import { clockWords, habitOn, habitsOf, linesOf, type Day, type HabitDay, type Tables, type World } from '@lifemaxxing/core'
+import { clockWords, habitOn, habitsOf, itemsOn, type Day, type HabitDay, type Tables, type World } from '@lifemaxxing/core'
 import { useState } from 'react'
 import { habitWords } from '../cards/habitWords.ts'
 import { useHabitActs } from '../cards/useHabitActs.ts'
@@ -11,7 +11,7 @@ interface Doable extends Pick<CheckLineProps, 'title' | 'done' | 'note' | 'onTog
 
 /** The habits that are due. One that is enough for this week already doesn't ask, and a line that stands for one ticks it too. */
 function habitsLeft(rows: Tables, day: Day): HabitDay[] {
-  const standsIn = new Set(linesOf(rows, day).map(({ habit_id }) => habit_id))
+  const standsIn = new Set(itemsOn(rows, day).map(({ habit_id }) => habit_id))
   return habitsOf(rows, day)
     .filter(({ id, kind }) => kind === 'build' && !standsIn.has(id))
     .map((habit) => habitOn(rows, habit, day, day))
@@ -24,7 +24,7 @@ function useDoables(world: World, day: Day): Doable[] {
   const { tick } = useLineActs()
   const habits = useHabitActs(day, day)
   return [
-    ...linesOf(rows, day).map((item) => ({
+    ...itemsOn(rows, day).map((item) => ({
       id: item.id,
       title: item.title,
       done: item.status === 'done',
@@ -70,4 +70,4 @@ export function DoneStep({ world, day }: { world: World; day: Day }) {
 
 /** Is there anything to ask about? */
 export const hasDoables = ({ rows }: World, day: Day): boolean =>
-  linesOf(rows, day).length > 0 || habitsLeft(rows, day).length > 0
+  itemsOn(rows, day).length > 0 || habitsLeft(rows, day).length > 0

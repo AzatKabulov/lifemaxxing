@@ -5,7 +5,7 @@ import { profileOf, quickTasksOf, todayOf } from './day.ts'
 import { tickHabit } from './habit-actions.ts'
 import { habitOfItem, habitsOf, reachedOn, type Habit } from './habits.ts'
 import { usualOf } from './known.ts'
-import { linesOf } from './lines.ts'
+import { itemsOn, linesOf } from './lines.ts'
 import type { Item } from './rows.ts'
 import type { MetricKey } from './start.ts'
 import { formatLength, type Day } from './time.ts'
@@ -139,7 +139,7 @@ export interface Named {
 }
 
 const itemsThere = (world: World, day: Day): Meant[] =>
-  [...linesOf(world.rows, day).flatMap(({ item }) => item ?? []), ...quickTasksOf(world.rows, todayOf(world))].map((item) => ({
+  [...itemsOn(world.rows, day), ...quickTasksOf(world.rows, todayOf(world))].map((item) => ({
     title: item.title,
     status: item.status,
     item,
