@@ -8,6 +8,7 @@ import { Chip } from '../parts/Chip.tsx'
 import { Digits } from '../parts/Digits.tsx'
 import { Pills } from '../parts/Pills.tsx'
 import type { CardProps } from './card.ts'
+import { Checks } from './Checks.tsx'
 import { useBreathing } from './useBreathing.ts'
 
 const LENGTHS = [
@@ -28,6 +29,7 @@ export function CalmCard({ world, day, today }: CardProps) {
       aside={isToday && minutes > 0 && <Chip>{minutes} min today</Chip>}
     >
       {isToday ? <Breathing /> : <OtherDay minutes={minutes} isAhead={day > today} />}
+      <Checks world={world} day={day} today={today} card="calm" />
     </Card>
   )
 }
