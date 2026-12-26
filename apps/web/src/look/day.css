@@ -152,7 +152,8 @@
 .group h3 {
   padding: 0.125rem 0 0.25rem;
   font-size: 1.0625rem;
-  color: var(--a);
+  /* A little lighter than the color itself, so it can be read where the light falls on the card. */
+  color: color-mix(in srgb, var(--a) 75%, white);
 }
 .group + .group h3 {
   padding-top: 0.875rem;
