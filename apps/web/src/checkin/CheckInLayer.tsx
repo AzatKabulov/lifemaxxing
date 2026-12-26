@@ -102,10 +102,8 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
   const now = steps[at]!
   const frame = useRef<HTMLDivElement>(null)
 
+  /** When it came to this step. */
   const since = useRef(0)
-  useLayoutEffect(() => {
-    since.current = performance.now()
-  }, [now.key])
 
   /** What was clicked last. It has the focus, but Enter was not meant for it: after an answer it goes on. */
   const clicked = useRef<EventTarget | null>(null)
@@ -118,6 +116,7 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
 
   const go = (by: 1 | -1) => {
     setBack(by < 0)
+    since.current = performance.now()
     const next = steps[at + by]
     if (next) onStep(next.key)
     else if (by > 0) onEnd()
