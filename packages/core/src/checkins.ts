@@ -185,11 +185,12 @@ function newLine(world: World, day: Day, text: string): Change[] {
   return addItem(world, { ...usualOf(world.rows, text), title: text, day })
 }
 
-/** A big thing that wasn't planned yet. */
+/** A big thing that wasn't planned yet. When there is no free place, it is a line of the day like any other. */
 export const addBigThing: Action<{ day: Day; text: string }> = (world, { day, text }) => {
   const there = bigThingsOf(world.rows, day).map(({ id }) => id)
-  const [line, ...rest] = there.length < MOST_BIG && text.trim() ? newLine(world, day, text) : []
-  return line?.op === 'add' ? [line, ...rest, ...changeDay(world, day, { top3: [...there, line.row.id] })] : []
+  const [line, ...rest] = text.trim() ? newLine(world, day, text) : []
+  if (line?.op !== 'add') return []
+  return [line, ...rest, ...(there.length < MOST_BIG ? changeDay(world, day, { top3: [...there, line.row.id] }) : [])]
 }
 
 /** What could be a big thing: what is due, what is left over, the longest of the day, then projects and quick tasks. */

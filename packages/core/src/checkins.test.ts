@@ -318,7 +318,10 @@ describe('3 big things', () => {
     world = type(world, '2 glasses')
     expect(big(world).at(-1)).toBe('2 glasses')
     expect(world.rows.logs.size).toBe(0)
-    expect(addBigThing(world, { day: TODAY, text: 'One more' })).toEqual([])
+    // The words are not lost when three are there already.
+    world = type(world, 'One more')
+    expect(big(world)).toEqual(['Report', 'Call the bank and the landlord', '2 glasses'])
+    expect(find(world, 'One more')).toMatchObject({ day: TODAY, status: 'open' })
     expect(addBigThing(old(), { day: TODAY, text: '  ' })).toEqual([])
     expect(find(type(old(), 'pack tomorrow'), 'pack tomorrow')).toMatchObject({ day: TODAY })
   })
