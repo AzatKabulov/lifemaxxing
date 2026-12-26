@@ -530,8 +530,11 @@ test('every day has its own address', async ({ page }) => {
   await expect(page).toHaveURL('/?day=2027-09-09')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yesterday')
   await expect(nextUp(page)).toHaveCount(0)
-  // A day that is over shows what was done.
-  expect(await dayList(page)).toEqual({ Done: ['07:30 Vitamin D, Omega-3 *', '09:00 Deep work *', 'any Read 20 pages *', '12:30 Walk *'] })
+  // A day that is over shows what was done, and what was left open.
+  expect(await dayList(page)).toEqual({
+    Anytime: ['any Send the parcel'],
+    Done: ['07:30 Vitamin D, Omega-3 *', '09:00 Deep work *', 'any Read 20 pages *', '12:30 Walk *'],
+  })
 
   await page.getByRole('button', { name: 'Week after' }).click()
   await expect(page).toHaveURL('/?day=2027-09-16')
