@@ -4,6 +4,7 @@ import { undo, type Change, type World } from './changes.ts'
 import { finishCheckIn, placeLeftovers, saveGoodThing, setBigThings } from './checkins.ts'
 import { exportName, exportOf, type ExportedTable } from './exporting.ts'
 import { saveFeeling } from './feelings.ts'
+import { setGoal } from './goals.ts'
 import { addProject, addStep, removeProject } from './projects.ts'
 import { BLANK } from './rows.ts'
 import { after, startedWorld } from './testing.ts'
@@ -106,8 +107,12 @@ test('rows that Undo has emptied say nothing either', () => {
   const world = plan(startedWorld(), 'Read', { day: YESTERDAY })
   const place = placeLeftovers(world, [{ id: find(world, 'Read').id, day: YESTERDAY, to: { day: TODAY } }])
   const good = saveGoodThing(world, { day: TODAY, text: 'Sun' })
-  const both = after(world, [...place, ...good])
-  const { tables } = exportOf(after(both, undo(both, [...place, ...good])))
+  const goal = setGoal(world, { metric: 'focus_min', value: 20 })
+  const all = after(world, [...place, ...good, ...goal])
+  const goals = exportOf(world).tables.metric_targets
+  expect(exportOf(all).tables.metric_targets).toHaveLength(goals.length + 1)
+  const { tables } = exportOf(after(all, undo(all, [...place, ...good, ...goal])))
+  expect(tables.metric_targets).toEqual(goals)
   expect(tables.days).toEqual([])
   expect(tables.item_days).toEqual([])
 })
