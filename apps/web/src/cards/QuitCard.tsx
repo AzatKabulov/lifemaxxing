@@ -1,6 +1,6 @@
 import { habitsOf, quitOn, slip, type QuitDay } from '@lifemaxxing/core'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Steps } from '../parts/Bars.tsx'
 import { Button, RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
@@ -77,7 +77,9 @@ function Run({ seen: { habit, days, next, marks, slipped }, day, today }: { seen
   const { act, tell } = useAct()
   const { id, name } = habit
 
-  const onSlip = () => {
+  const onSlip = ({ detail }: MouseEvent) => {
+    // The second click of a double click would take back what the first one told.
+    if (detail > 1) return
     if (day > today) return say(NOT_YET)
     if (slipped) act(`${name}, no slip`, (now) => slip(now, { id, day, slipped: false }))
     else

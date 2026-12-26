@@ -467,6 +467,18 @@ test('quitting: clean since, medals, a slip and back again', async ({ page }) =>
   await expect(sugar.getByRole('img', { name: '3 days' })).toBeVisible()
 })
 
+test('a double click on "I slipped today" tells one slip, and one on "Take it back" takes it back', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await add(page, 'Quitting', 'Sugar-free')
+  const [slipped, back] = ['I slipped today', 'Take it back'].map((name) => card(page, 'Sugar-free').getByRole('button', { name }))
+  await slipped!.dblclick()
+  await expect(back!).toBeVisible()
+  await expect.poll(async () => (await logs(page)).length).toBe(1)
+  await back!.dblclick()
+  await expect(slipped!).toBeVisible()
+  await expect.poll(() => logs(page)).toEqual([])
+})
+
 test('with several things to quit, pills pick the one that shows', async ({ page }) => {
   await openDay(page, { empty: true })
   await add(page, 'Quitting', 'Sugar-free')
