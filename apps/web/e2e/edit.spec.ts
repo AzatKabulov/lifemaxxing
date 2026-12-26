@@ -257,6 +257,33 @@ test('everything works with the keys', async ({ page }) => {
   await expect(reset(page)).toBeFocused()
 })
 
+for (const [width, height] of [
+  [1280, 600],
+  [390, 700],
+] as const) {
+  test(`a card that is moved with the keys stays in sight at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await openEdit(page)
+    await toggle(page, 'Quick tasks').focus()
+    const inSight = async (where: string) => {
+      const place = (await row(page, 'Quick tasks').boundingBox())!
+      const seen = (await page.locator('.page').boundingBox())!
+      const words = (await message(page).locator('.message').last().boundingBox())!
+      expect(place.y, where).toBeGreaterThanOrEqual(seen.y)
+      // Below is the message. It must not lie over the card.
+      expect(place.y + place.height, where).toBeLessThanOrEqual(words.y)
+    }
+    for (const key of ['ArrowDown', 'ArrowUp'])
+      for (let i = 1; i < START.length; i += 1) {
+        await page.keyboard.press(`Control+${key}`)
+        await still(page)
+        await page.waitForTimeout(350)
+        await inSight(`${key} ${i}`)
+      }
+    expect(await names(page)).toEqual(START)
+  })
+}
+
 test('back to the start order is one step', async ({ page }) => {
   await openEdit(page)
   await expect(reset(page)).toHaveAttribute('aria-disabled', 'true')

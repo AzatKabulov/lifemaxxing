@@ -6,9 +6,11 @@ import { createPortal } from 'react-dom'
 import { drawnCards } from '../cards/CardGrid.tsx'
 import { CARD_ICONS, cardName } from '../cards/icons.ts'
 import { lineOf, useWalk } from '../day/useWalk.ts'
+import { lessMotion } from '../look/look.ts'
 import { SPRING } from '../look/timing.ts'
 import { Button } from '../parts/Button.tsx'
 import { SlidingLine } from '../parts/CheckList.tsx'
+import { restOf } from '../parts/useDrag.ts'
 import { usePicked } from '../parts/usePicked.ts'
 import type { CardActs } from './useCardActs.ts'
 import type { useCardDrag } from './useCardDrag.ts'
@@ -18,6 +20,20 @@ const SIZES: readonly { key: Size; name: string }[] = [
   { key: 'small', name: 'Small' },
   { key: 'wide', name: 'Wide' },
 ]
+
+/** So much is kept free above and below a row that was moved with the keys. The message has room there. (px) */
+const FREE = 96
+
+/** Scrolls until a row can be seen in its new place. It still slides there, so its place at rest is what counts. */
+function follow(row: HTMLElement) {
+  const page = row.closest('.page')
+  if (!page) return
+  const { top, bottom } = page.getBoundingClientRect()
+  const above = restOf(row).top - FREE - top
+  const below = above + row.offsetHeight + 2 * FREE - (bottom - top)
+  const way = above < 0 ? above : Math.max(0, below)
+  if (way !== 0) page.scrollTo({ top: page.scrollTop + way, behavior: lessMotion() ? 'auto' : 'smooth' })
+}
 
 /** Small or wide. The arrow keys belong to the whole row, so this is no stop for Tab. */
 function SizePick({ name, size, onPick }: { name: string; size: Size; onPick: (size: Size) => void }) {
@@ -71,6 +87,11 @@ export function CardRows({ world, acts: { show, size, step, reset }, drag }: Car
     if (event.ctrlKey || event.metaKey) {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
       step(key, event.key === 'ArrowUp' ? -1 : 1)
+      // In the next frame the rows are in their new order, and the slide has already measured where they were.
+      requestAnimationFrame(() => {
+        const moved = box.current?.querySelector<HTMLElement>(`[data-line="${key}"]`)
+        if (moved) follow(moved)
+      })
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       size(key, event.key === 'ArrowLeft' ? 'small' : 'wide')
     } else if (!walk.go(event.key, key)) return
