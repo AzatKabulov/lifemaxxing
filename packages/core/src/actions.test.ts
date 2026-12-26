@@ -296,6 +296,10 @@ describe('ticking an item', () => {
   })
 })
 
+const total = (world: World, key: Parameters<typeof findMetric>[1] = 'pages') => sumOn(world.rows, key, TODAY)
+const lines = (...amounts: number[]) =>
+  amounts.reduce((world, amount) => after(world, addItem(world, { title: `Read ${amount} pages`, day: TODAY, amount, metric_id: metric(world, 'pages') })), startedWorld())
+const read = (world: World, value: number) => after(world, logMetric(world, { metric: 'pages', value }))
 const tickAt = (world: World, at: number) => after(world, finishItem(world, { id: items(world)[at]!.id }))
 const openAt = (world: World, at: number) => after(world, reopenItem(world, { id: items(world)[at]!.id }))
 /** Half an hour that was tapped, and a line of one hour that is ticked after it. */
@@ -306,11 +310,6 @@ const withHour = (key: 'calm_min' | 'workout_min') => {
 }
 
 describe('what a card has counted already', () => {
-  const total = (world: World, key: Parameters<typeof findMetric>[1] = 'pages') => sumOn(world.rows, key, TODAY)
-  const lines = (...amounts: number[]) =>
-    amounts.reduce((world, amount) => after(world, addItem(world, { title: `Read ${amount} pages`, day: TODAY, amount, metric_id: metric(world, 'pages') })), startedWorld())
-  const read = (world: World, value: number) => after(world, logMetric(world, { metric: 'pages', value }))
-
   test('is not counted a second time by the line: it logs only what is still missing', () => {
     expect(total(tickAt(read(lines(20), 12), 0))).toBe(20)
     expect(total(tickAt(read(lines(20), 20), 0))).toBe(20)
