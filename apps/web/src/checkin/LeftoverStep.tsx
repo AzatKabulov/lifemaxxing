@@ -7,6 +7,9 @@ const dayName = (from: Day, day: Day): string => {
   return from === addDays(day, -1) ? 'Yesterday' : weekdayName(weekdayOf(from))
 }
 
+/** From here on one click for all of them is worth its place. */
+const MANY = 3
+
 interface LeftoverStepProps extends Leftovers {
   which: CheckIn
   day: Day
@@ -24,6 +27,11 @@ export function LeftoverStep({ lines, place, which, day }: LeftoverStepProps) {
   if (lines.length === 0) return <p className="text-xl text-soft">All of it has its place now.</p>
   return (
     <>
+      {lines.length >= MANY && (
+        <Button className="mb-3" aria-pressed={isAll} onClick={() => place(lines, isAll ? null : 'day')}>
+          All to {next.toLowerCase()}
+        </Button>
+      )}
       <ul className="leftovers">
         {lines.map((line) => (
           <li key={line.item.id} data-answered={line.answer ? '' : undefined}>
@@ -47,11 +55,6 @@ export function LeftoverStep({ lines, place, which, day }: LeftoverStepProps) {
           </li>
         ))}
       </ul>
-      {lines.length > 1 && (
-        <Button className="mt-5" aria-pressed={isAll} onClick={() => place(lines, isAll ? null : 'day')}>
-          All to {next.toLowerCase()}
-        </Button>
-      )}
       <p className="mt-5 text-lg text-soft">“Later” puts it with your quick tasks. What you leave here stays where it is.</p>
     </>
   )
