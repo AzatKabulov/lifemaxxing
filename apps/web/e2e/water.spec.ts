@@ -31,6 +31,13 @@ const drunk = async (page: Page, on = TODAY) => {
   return logs.filter((log) => log.day === on && log.metric_id === metric?.id && !log.deleted_at).map(({ value }) => value)
 }
 
+/** The goals for water the server has, and since when each one counts. */
+const goals = async (page: Page) => {
+  const metric = ((await onTwin(page, 'metrics')) as Rows['metrics'][]).find(({ key }) => key === 'water_ml')
+  const all = (await onTwin(page, 'metric_targets')) as Rows['metric_targets'][]
+  return all.filter(({ metric_id }) => metric_id === metric?.id).map(({ value, from_day }) => ({ value, from: from_day }))
+}
+
 /** How high the water stands on the canvas: 0 at the bottom, 1 at the rim. */
 const level = (page: Page) =>
   glass(page).locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
@@ -241,6 +248,48 @@ test('Undo brings the old goal and the old sizes back', async ({ page }) => {
   await says(page, { glasses: '2', liters: '1 of 3 L' })
   await undo(page)
   await says(page, { glasses: '4', liters: '1 of 1.5 L' })
+})
+
+test('what is typed stays when another day opens under the sheet, and counts for the day it was typed for', async ({ page }) => {
+  await openDay(page, { path: '/?day=2027-09-09' })
+  await day(page, /^Friday, 10/).click()
+  await button(page, 'Goal and sizes').click()
+  const goal = sheet(page).getByLabel('Goal for a day', { exact: true })
+  await goal.fill('2 l')
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yesterday')
+  await expect(goal).toHaveValue('2 l')
+  // The whole sheet is still about that day.
+  await expect(sheet(page).getByRole('region', { name: 'Water today' }).getByRole('listitem')).toHaveCount(4)
+  await sheet(page).getByRole('button', { name: 'OK' }).click()
+  await expect(message(page)).toContainText('Your goal is 2 L now')
+  await expect(card(page).locator('.chip')).toHaveText('1.25 of 1.5 L')
+  await day(page, /^Friday, 10/).click()
+  await expect(card(page).locator('.chip')).toHaveText('1 of 2 L')
+})
+
+test('what is typed stays when a new day begins under the sheet, and a sheet without it goes along', async ({ page }) => {
+  await openDay(page, { at: '23:59' })
+  const goal = sheet(page).getByLabel('Goal for a day', { exact: true })
+  const goOn = async (to: string) => {
+    await page.clock.setFixedTime(new Date(to))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  }
+  await button(page, 'Goal and sizes').click()
+  await goal.fill('2')
+  await goOn('2027-09-11T09:00:00Z')
+  await expect(card(page).locator('.chip')).toHaveText('0 of 1.5 L')
+  await expect(goal).toHaveValue('2')
+  await expect(sheet(page).getByRole('region', { name: 'Water yesterday' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect.poll(() => goals(page)).toContainEqual({ value: 2000, from: TODAY })
+
+  await button(page, 'Goal and sizes').click()
+  await goOn('2027-09-12T09:00:00Z')
+  await expect(sheet(page).getByRole('region', { name: 'Water today' })).toContainText('Nothing yet.')
+  await goal.fill('3')
+  await page.keyboard.press('Escape')
+  await expect.poll(() => goals(page)).toContainEqual({ value: 3000, from: '2027-09-12' })
 })
 
 test('an amount that is not clear is said in the sheet, and never saved', async ({ page }) => {

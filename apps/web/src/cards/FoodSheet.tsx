@@ -41,6 +41,11 @@ interface Amounts {
   bottle: number
 }
 
+/** The day belongs to what is typed: another one can open under the sheet, with "Back" or at the start of a new day. */
+interface Typed extends Amounts {
+  day: Day
+}
+
 const BIGGEST = { goal: 10_000, glass: 2000, bottle: 5000 } as const
 const readUpTo = (most: number) => (text: string) => {
   const ml = mlFrom(text)
@@ -48,24 +53,26 @@ const readUpTo = (most: number) => (text: string) => {
 }
 
 /** The goal, the sizes, and everything that was drunk on the open day. */
-export function FoodSheet({ world, day, open, onClose }: FoodSheetProps) {
+export function FoodSheet({ world, day: openDay, open, onClose }: FoodSheetProps) {
   const { tell } = useAct()
   const form = useId()
   const { rows } = world
-  const { fields, setFields, close, onSubmit } = useDraft<Amounts>({
-    id: open ? day : null,
+  const { fields, setFields, close, onSubmit } = useDraft<Typed>({
+    id: open ? 'food' : null,
     isThere: open,
     onClose,
-    save({ goal, ...sizes }) {
+    save({ day: typedFor, goal, ...sizes }) {
       const words = goal && Object.keys(sizes).length === 0 ? `Your goal is ${litres(goal)} L now` : 'Food and water changed'
       tell(words, (now) => [
-        ...(goal ? setGoal(now, { metric: 'water_ml', value: goal, day }) : []),
+        ...(goal ? setGoal(now, { metric: 'water_ml', value: goal, day: typedFor }) : []),
         ...changeSettings(now, { key: 'food', settings: sizes }),
       ])
     },
   })
 
-  const changed: Partial<Amounts> = fields
+  const changed: Partial<Typed> = fields
+  // Until it is closed, the whole sheet stays with that day.
+  const day = changed.day ?? openDay
   const saved: Amounts = { goal: targetOn(rows, 'water_ml', day)?.value ?? 0, ...settingsOf(rows, 'food') }
   const size = (label: string, name: keyof Amounts, step: number, write: (ml: number) => string, example: string) => (
     <StepField
@@ -75,7 +82,7 @@ export function FoodSheet({ world, day, open, onClose }: FoodSheetProps) {
       write={write}
       read={readUpTo(BIGGEST[name])}
       step={(value, by) => Math.min(BIGGEST[name], stepMl(value ?? 0, by, step))}
-      onChange={(ml) => ml !== null && setFields({ ...changed, [name]: ml })}
+      onChange={(ml) => ml !== null && setFields({ ...changed, day, [name]: ml })}
       problem={`That is not an amount. Try ${example}`}
     />
   )
