@@ -139,6 +139,8 @@ export function startWater(canvas: HTMLCanvasElement): Basin {
   }
   const onHide = () => (document.hidden ? sleep() : wake())
   document.addEventListener('visibilitychange', onHide)
+  // After the graphics card started again the canvas is empty, and water at rest would never be drawn.
+  canvas.addEventListener('contextrestored', draw)
 
   const looks = watchLook(() => {
     colors = readColors()
@@ -190,6 +192,7 @@ export function startWater(canvas: HTMLCanvasElement): Basin {
       eye.disconnect()
       size.disconnect()
       document.removeEventListener('visibilitychange', onHide)
+      canvas.removeEventListener('contextrestored', draw)
     },
   }
 }

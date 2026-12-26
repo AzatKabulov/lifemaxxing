@@ -411,6 +411,23 @@ test('the water waits while nobody can see it, and goes on after that', async ({
   expect(await level(page)).toBeGreaterThan(before + 0.12)
 })
 
+test('the water is there again after the browser lost its picture', async ({ page }) => {
+  await countPictures(page)
+  await openDay(page)
+  await glass(page).scrollIntoViewIfNeeded()
+  await atRest(page)
+  const before = await level(page)
+  // A graphics card that starts again can't be had in every browser of the tests. This leaves the same behind:
+  // an empty canvas, and the word that it can be drawn on again.
+  await glass(page).locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+    canvas.getContext('2d')!.reset()
+  })
+  expect(await level(page)).toBe(0)
+  await glass(page).locator('canvas').dispatchEvent('contextrestored')
+  expect(await level(page)).toBeCloseTo(before, 3)
+  expect(await newPictures(page)).toBe(0)
+})
+
 test('with less motion the new level is simply there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await countPictures(page)
