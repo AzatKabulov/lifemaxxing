@@ -268,3 +268,33 @@
   display: flex;
   gap: 0.5rem;
 }
+.good-thing {
+  border-radius: 1.25rem;
+  line-height: 1.5;
+}
+.score-step {
+  text-align: center;
+}
+.score-number {
+  font-size: 6.5rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 1.75rem var(--halo);
+}
+/* As wide as its words, so the light bursts around the number. */
+.score-number > span:first-child {
+  display: inline-block;
+}
+.score-step > p {
+  margin-top: 0.75rem;
+  font-size: 1.5rem;
+}
+.score-rings {
+  display: flex;
+  align-items: center;
+  gap: 1.875rem;
+  max-width: 28rem;
+  margin: 2rem auto 0;
+  text-align: left;
+}
