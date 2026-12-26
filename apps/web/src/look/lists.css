@@ -95,10 +95,6 @@
 .habit-lines .line {
   min-height: 3.375rem;
 }
-/* On a day that has not come yet, nothing can be ticked. */
-.habit-lines[data-ahead] .check-circle {
-  opacity: 0.45;
-}
 .checks {
   display: flex;
   flex-wrap: wrap;

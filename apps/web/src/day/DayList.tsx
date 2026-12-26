@@ -148,6 +148,7 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
         key={line.id}
         data-line={line.id}
         data-stays={line.item ? undefined : ''}
+        data-ahead={!line.item && day > today ? '' : undefined}
         data-held={isHeld ? held.leaves : undefined}
         transition={{ layout: isHeld ? { duration: 0 } : SPRING.snap }}
       >

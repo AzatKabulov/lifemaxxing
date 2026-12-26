@@ -70,7 +70,7 @@ export function ProjectsCard({ world, day, today }: CardProps) {
             </Button>
           </div>
         ) : (
-          <div className="projects">
+          <div className="projects" data-ahead={day > today ? '' : undefined}>
             {projects.map((one) => (
               <ProjectPart
                 key={one.project.id}

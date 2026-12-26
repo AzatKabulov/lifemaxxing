@@ -99,7 +99,7 @@ function Run({ seen: { habit, days, next, marks, slipped }, day, today }: { seen
       <div className="quit-marks">
         <Steps tone="warm" parts={marks.map(({ at, part }) => ({ key: String(at), value: part, name: markWords(at) }))} />
       </div>
-      <Button className="mt-5" onClick={onSlip}>
+      <Button className="mt-5" aria-disabled={day > today} onClick={onSlip}>
         {slipped ? 'Take it back' : day === today ? 'I slipped today' : 'I slipped that day'}
       </Button>
     </>

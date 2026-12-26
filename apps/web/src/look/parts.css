@@ -361,6 +361,10 @@ textarea.field {
   background: var(--a);
   border-color: var(--a);
 }
+/* On a day that has not come yet, habits and steps can't be ticked. */
+[data-ahead] .check-circle {
+  opacity: 0.45;
+}
 .check-circle path {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
