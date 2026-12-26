@@ -78,7 +78,7 @@ function findText(): Piece[] {
     add(element, text, element instanceof SVGElement ? style.fill : style.color, range.getClientRects())
   }
   for (const field of document.querySelectorAll('input, textarea')) {
-    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.closest('[inert]')) continue
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.closest('[inert], [aria-disabled="true"]')) continue
     if (!field.value && !field.placeholder) continue
     const color = getComputedStyle(field, field.value ? undefined : '::placeholder').color
     const { paddingLeft, paddingTop } = getComputedStyle(field)
