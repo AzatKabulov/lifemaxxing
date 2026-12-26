@@ -98,6 +98,17 @@ describe('drinksOn', () => {
     expect(drinksOn(world.rows, TODAY).map(({ id }) => id)).toEqual([early, late])
   })
 
+  it('puts a drink where it was drunk, also when it was entered later', () => {
+    const world = startedWorld()
+    const [first, second] = [500, 250].map((value) => logMetric(world, { metric: 'water_ml', value })[0]!)
+    const drinks = { ...world.rows, logs: new Map(after(world, [first!, second!]).rows.logs) }
+    const log = drinks.logs.get(rowId(second!))!
+    drinks.logs.set(log.id, { ...log, at: '2027-03-10T07:00:00.000Z', created_at: '2027-03-10T10:00:00.000Z', source: 'item' })
+    expect(drinksOn(drinks, TODAY).map(({ value }) => value)).toEqual([250, 500])
+    // A line of the day knows when it was, although it was ticked later.
+    expect(isTimeKnown(drinksOn(drinks, TODAY)[0]!)).toBe(true)
+  })
+
   it('knows no time for what was written down on another day', () => {
     const world = startedWorld()
     const { rows } = after(world, [

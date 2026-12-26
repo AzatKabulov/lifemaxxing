@@ -91,6 +91,13 @@ describe('the surface', () => {
     expect(peakIn(poured(), 0.5)).toBeGreaterThan(4)
   })
 
+  it('is not still at the top of a wave, where it stops for a moment', () => {
+    const water = makeWater(100)
+    water.heights[3] = 2
+    water.heights[4] = -2
+    expect(isStill(water)).toBe(false)
+  })
+
   it('comes to rest', () => {
     const water = poured()
     // Still flat, but on its way.

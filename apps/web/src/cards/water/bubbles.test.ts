@@ -34,6 +34,8 @@ describe('bubbles', () => {
       const before = new Map(bubbles.map((bubble) => [bubble, bubble.height]))
       bubbles = riseBubbles(bubbles, FRAME, () => 100, (bubble: Bubble) => popped.push(bubble.place))
       for (const bubble of bubbles) expect(bubble.height).toBeGreaterThanOrEqual(before.get(bubble)!)
+      // One pops when its top is there, so it never looks out of the water.
+      expect(bubbles.filter(({ height, size, wait }) => wait <= 0 && height + size >= 100)).toEqual([])
       time += FRAME
     }
     expect(popped).toHaveLength(BUBBLES)
