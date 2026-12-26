@@ -40,10 +40,10 @@ export function ReadingCard({ world, day, today }: CardProps) {
     <Card
       className="reading-card"
       title="Reading"
-      icon={<BookOpen className="size-7" />}
+      icon={<BookOpen className="size-6" />}
       aside={
         <RoundButton label="Goal for reading" onClick={() => setOpen(true)}>
-          <SlidersHorizontal className="size-4" />
+          <SlidersHorizontal className="size-4.5" />
         </RoundButton>
       }
     >

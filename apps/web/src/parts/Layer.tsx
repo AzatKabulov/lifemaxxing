@@ -46,11 +46,25 @@ interface LayerProps {
   actions?: ReactNode
 }
 
-interface PanelProps extends Omit<LayerProps, 'open'> {
-  side: boolean
+type Kind = 'side' | 'middle' | 'wide'
+
+const ROOT: Record<Kind, string> = {
+  side: 'justify-items-end p-4',
+  middle: 'place-items-center p-7',
+  wide: 'place-items-center sm:p-7',
+}
+const PANEL: Record<Kind, string> = {
+  side: 'h-full w-full max-w-[32rem] rounded-card',
+  middle: 'max-h-full w-full max-w-[36rem] rounded-card',
+  // The whole screen of a phone. It always has the same height, so its buttons never move.
+  wide: 'h-full w-full max-w-[46rem] sm:h-[min(44rem,100%)] sm:rounded-card',
 }
 
-function Panel({ side, title, onClose, children, actions }: PanelProps) {
+interface PanelProps extends Omit<LayerProps, 'open'> {
+  kind: Kind
+}
+
+function Panel({ kind, title, onClose, children, actions }: PanelProps) {
   const heading = useId()
   const less = useLessMotion()
   const root = useRef<HTMLDivElement>(null)
@@ -78,8 +92,13 @@ function Panel({ side, title, onClose, children, actions }: PanelProps) {
       const giveBack = layer.contains(document.activeElement) || document.activeElement === document.body
       remove()
       if (giveBack && before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true })
+      // The button that has opened a wide one is often gone when it closes. Then the keys go on in the page.
+      if (!giveBack || kind !== 'wide') return
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && !isCovered()) ground?.querySelector('main')?.focus({ preventScroll: true })
+      })
     }
-  }, [present, before])
+  }, [present, before, kind])
 
   // Also before the first paint, so Esc works from the first moment.
   useLayoutEffect(() => {
@@ -93,51 +112,63 @@ function Panel({ side, title, onClose, children, actions }: PanelProps) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [present, onClose])
 
-  const away = less ? { opacity: 0 } : side ? { opacity: 0, x: 80 } : { opacity: 0, y: 16, scale: 0.97 }
+  const away = less ? { opacity: 0 } : kind === 'side' ? { opacity: 0, x: 80 } : { opacity: 0, y: 16, scale: 0.97 }
   return (
-    <div ref={root} className={`fixed inset-0 z-40 grid ${side ? 'justify-items-end p-4' : 'place-items-center p-7'}`}>
+    <div ref={root} className={`fixed inset-0 z-40 grid ${ROOT[kind]}`}>
       <motion.div
         className="shade"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={FADE}
+        // A wide one can open by itself, so a click beside it may have been meant for the page.
         // The second click of a double click belongs to the one that has opened it.
-        onClick={({ detail }) => detail < 2 && onClose()}
+        onClick={({ detail }) => kind !== 'wide' && detail < 2 && onClose()}
+        // It stays open then, so the keys stay in it too. In the others the click closes, and a field saves when it is left.
+        onMouseDown={(event) => kind === 'wide' && event.preventDefault()}
       />
       <motion.div
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={heading}
+        {...(kind === 'wide' ? { 'aria-label': title } : { 'aria-labelledby': heading })}
         tabIndex={-1}
-        className={`panel flex min-h-0 flex-col outline-none ${side ? 'h-full w-full max-w-[32rem] rounded-card' : 'max-h-full w-full max-w-[36rem] rounded-card'}`}
+        className={`panel flex min-h-0 flex-col outline-none ${PANEL[kind]}`}
         initial={away}
         animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
         exit={{ ...away, transition: FADE }}
         transition={less ? FADE : { ...SPRING.soft, opacity: FADE }}
       >
-        <header className="flex items-center gap-4 px-7 pt-6 pb-3">
-          <h2 id={heading} className="text-2xl font-medium">
-            {title}
-          </h2>
-          <RoundButton label="Close" className="ml-auto" onClick={onClose}>
-            <X className="size-5" />
-          </RoundButton>
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-6">{children}</div>
-        {actions && <footer className="flex flex-wrap items-center gap-3 border-t border-line px-7 py-5">{actions}</footer>}
+        {kind === 'wide' ? (
+          children
+        ) : (
+          <>
+            <header className="flex items-center gap-4 px-7 pt-6 pb-3">
+              <h2 id={heading} className="text-2xl font-medium">
+                {title}
+              </h2>
+              <RoundButton label="Close" className="ml-auto" onClick={onClose}>
+                <X className="size-5" />
+              </RoundButton>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-6">{children}</div>
+            {actions && <footer className="flex flex-wrap items-center gap-3 border-t border-line px-7 py-5">{actions}</footer>}
+          </>
+        )}
       </motion.div>
     </div>
   )
 }
 
-function Layer({ open, side, ...panel }: LayerProps & { side: boolean }) {
-  return createPortal(<AnimatePresence>{open && <Panel side={side} {...panel} />}</AnimatePresence>, document.body)
+function Layer({ open, ...panel }: LayerProps & { kind: Kind }) {
+  return createPortal(<AnimatePresence>{open && <Panel {...panel} />}</AnimatePresence>, document.body)
 }
 
 /** Slides in from the right, to change something without leaving the page. */
-export const Sheet = (props: LayerProps) => <Layer side {...props} />
+export const Sheet = (props: LayerProps) => <Layer kind="side" {...props} />
 
 /** In the middle, for one question or a few steps. */
-export const Dialog = (props: LayerProps) => <Layer side={false} {...props} />
+export const Dialog = (props: LayerProps) => <Layer kind="middle" {...props} />
+
+/** For something with several steps. It brings its own head and buttons, and only they close it. */
+export const Wide = (props: Omit<LayerProps, 'actions'>) => <Layer kind="wide" {...props} />

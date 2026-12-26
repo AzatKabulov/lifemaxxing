@@ -3,6 +3,7 @@ import { dayStartOf, isInside, profileOf, todayOf, windowOf } from './day.ts'
 import { habitOfItem, ruleOn } from './habits.ts'
 import { fixedId } from './ids.ts'
 import { freeStart } from './lines.ts'
+import { logsOn, tidySum } from './logged.ts'
 import { BLANK, type Item, type Log, type Profile, type Rows } from './rows.ts'
 import { findMetric, type MetricKey } from './start.ts'
 import { addDays, MINUTES_PER_DAY, momentOf, type Day } from './time.ts'
@@ -19,7 +20,7 @@ export const momentOn = (world: World, day: Day, minutes: number | null): string
   (day === todayOf(world) ? world.now : momentOf(day, minutes ?? NOON, world.timezone, dayStartOf(world.rows))).toISOString()
 
 /** A text the way the database takes it: not too long, and without the one character that it can't keep. */
-const cut = (text: string, most: number) => text.replaceAll('\u0000', '').slice(0, most).toWellFormed()
+export const cut = (text: string, most: number): string => text.replaceAll('\u0000', '').slice(0, most).toWellFormed()
 export const oneLine = (text: string, most = LONGEST.title): string => cut(text.replaceAll(/[\s\p{Cc}]+/gu, ' ').trim(), most)
 
 // ---------------------------------------------------------------------------
@@ -79,14 +80,14 @@ function tidy(world: World, old: Item | null, fields: Partial<Item>): Partial<It
   return { ...next, ...timeOf(world, old, next) }
 }
 
-/** How much ticking this item logs. For minutes that is its length, unless it says something else. */
+/** How much this item stands for. For minutes that is its length, unless it says something else. */
 export function amountOf(rows: Tables, item: Item): number | null {
   const metric = item.metric_id ? rows.metrics.get(item.metric_id) : undefined
   if (!metric) return null
   return item.amount ?? (metric.unit === 'min' ? item.length_min : null)
 }
 
-/** One log of a ticked item. It is added, changed or hidden until it says the same as the item. */
+/** One log of a ticked item. It is added, changed or hidden until it says what the item adds. */
 function logOf(world: World, item: Item, name: string, metric_id: string | null | undefined, value: number | null): Change[] {
   const id = fixedId(world.userId, name)
   const log = world.rows.logs.get(id)
@@ -97,22 +98,51 @@ function logOf(world: World, item: Item, name: string, metric_id: string | null 
   return log && !log.deleted_at ? set('logs', log, { deleted_at: world.now.toISOString() }) : []
 }
 
+const nameOfLog = ({ id }: Item) => `log:item:${id}`
+
+/** A tap on these cards doesn't say for which line it was. "Gym" and "Walk" do: there each one is a line of its own. */
+const TAPPED: ReadonlySet<string> = new Set<MetricKey>(['water_ml', 'pages', 'calm_min'])
+
+/**
+ * How much ticking it adds. Nothing is counted twice: 12 pages on the card and the line "Read 20 pages" make 20, so
+ * the line only adds 8. What one line has used is gone for the next one. `old`: what the item was before.
+ */
+function addsOf(world: World, old: Item, item: Item): number | null {
+  const { rows, userId } = world
+  const amount = amountOf(rows, item)
+  const { metric_id, day, status } = item
+  if (!amount || !metric_id || !day || status !== 'done' || !TAPPED.has(rows.metrics.get(metric_id)!.key)) return amount
+
+  const added = (one: Item): number => {
+    const log = rows.logs.get(fixedId(userId, nameOfLog(one)))
+    return log && !log.deleted_at ? log.value : 0
+  }
+  // Only a new title or time: what was tapped since the tick has nothing to do with it.
+  if (old.status === 'done' && old.day === day && old.metric_id === metric_id && amountOf(rows, old) === amount) return added(old)
+
+  const isOther = (one: Item) => one.id !== item.id && one.day === day && one.metric_id === metric_id && one.status === 'done' && !one.deleted_at
+  const used = [...rows.items.values()].filter(isOther).map((one) => Math.max(0, (amountOf(rows, one) ?? 0) - added(one)))
+  const tapped = logsOn(rows, rows.metrics.get(metric_id)!, day).filter(({ source }) => source !== 'item')
+  const free = tapped.reduce((sum, { value }) => sum + value, 0) - used.reduce((sum, value) => sum + value, 0)
+  return tidySum(amount - Math.min(amount, Math.max(0, free)))
+}
+
 /**
  * What it counts, and the tick of its habit. They are two logs, and the habit has one more for a tick of its own. So
  * taking back one of them never hides another.
  */
-function logsOf(world: World, item: Item): Change[] {
+function logsOf(world: World, old: Item, item: Item): Change[] {
   const habit = habitOfItem(world.rows, item)
   const tick = habit && item.day && ruleOn(habit, item.day).metric_id
   return [
-    ...logOf(world, item, `log:item:${item.id}`, item.metric_id, amountOf(world.rows, item)),
-    ...logOf(world, item, `log:item:${item.id}:habit`, tick, 1),
+    ...logOf(world, item, nameOfLog(item), item.metric_id, addsOf(world, old, item)),
+    ...logOf(world, item, `${nameOfLog(item)}:habit`, tick, 1),
   ]
 }
 
 const update = (world: World, item: Item, fields: Partial<Item>): Change[] => [
   ...set('items', item, fields),
-  ...logsOf(world, { ...item, ...fields }),
+  ...logsOf(world, item, { ...item, ...fields }),
 ]
 
 type Kept = 'id' | 'user_id' | 'created_at' | 'updated_at'

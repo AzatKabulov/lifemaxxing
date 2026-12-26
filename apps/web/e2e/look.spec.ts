@@ -81,6 +81,25 @@ test.describe('on the Today page', () => {
   })
 })
 
+for (const { key: color, name } of COLORS) {
+  test(`all text on Edit and Me can be read in ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1500 })
+    await openIn(page, color, '/edit')
+    const cards = page.getByRole('list', { name: 'Cards of Today' }).getByRole('listitem')
+    await cards.nth(0).getByRole('switch').click()
+    await cards.last().getByRole('switch').click()
+    await still(page)
+    expect(await weakText(page)).toEqual([])
+
+    await page.goto('/me')
+    await page.getByRole('textbox', { name: 'A new day starts at' }).fill('13:00')
+    await page.getByRole('textbox', { name: 'Name' }).focus()
+    await expect(page.getByText('A day starts between midnight and noon')).toBeVisible()
+    await still(page)
+    expect(await weakText(page)).toEqual([])
+  })
+}
+
 test('the contrast check finds text that is too weak', async ({ page }) => {
   await openIn(page, 'gold', '/parts')
   await page.addStyleTag({ content: '.card h2 { color: rgb(255 255 255 / 0.3) }' })
@@ -167,7 +186,7 @@ test('"less motion" fades instead of moving, by the switch or by the laptop', as
   await expect.poll(travels).toBe('0')
 })
 
-for (const path of ['/parts', '/']) {
+for (const path of ['/parts', '/', '/edit', '/me']) {
   test(`nothing is cut off between 1280 and 1920, and on a phone: ${path}`, async ({ page }) => {
     await openIn(page, 'phthalo', path)
     for (const width of [1920, 1536, 1280, 1024, 390]) {

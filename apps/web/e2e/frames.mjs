@@ -127,7 +127,7 @@ const ON_PARTS = {
   },
   // From here on the parts page is left.
   'open a small page': async (page) => {
-    await click(page, link(page, 'Edit'))
+    await click(page, link(page, 'Notes'))
     await page.waitForTimeout(700)
   },
   'go back to the biggest page': async (page) => {
@@ -197,6 +197,64 @@ const ON_TODAY = {
   },
 }
 
+const goOn = (page) => click(page, page.locator('.checkin-next'))
+
+const ON_CHECK_INS = {
+  // The old question fades, the new one comes from the side. The first one has the dial.
+  'the next question, and back': async (page) => {
+    for (let i = 0; i < 3; i += 1) {
+      await goOn(page)
+      await page.waitForTimeout(450)
+    }
+    for (let i = 0; i < 3; i += 1) {
+      await click(page, button(page, 'Back'))
+      await page.waitForTimeout(450)
+    }
+  },
+  'a check-in closes and opens': async (page) => {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(500)
+    await click(page, button(page, 'Morning check-in'))
+    await page.waitForTimeout(700)
+  },
+}
+
+const AT_NIGHT = {
+  // The day is saved, the rings fill, the number counts up, and rays burst out of it.
+  'the score of the day': async (page) => {
+    await goOn(page)
+    await page.waitForTimeout(1800)
+  },
+}
+
+/** Takes a card on Edit and pulls it down the list and up again. */
+async function dragCard(page) {
+  const row = (at) => middle(page.locator('.edit-rows [data-line]').nth(at))
+  const [from, low, high] = [await row(2), await row(8), await row(0)]
+  const at = [from[0] - 60, from[1]]
+  await page.mouse.move(...at)
+  await page.mouse.down()
+  await glide(page, at, [at[0] + 30, low[1]], 60)
+  await page.waitForTimeout(150)
+  await glide(page, [at[0] + 30, low[1]], [at[0], high[1]], 60)
+  await page.waitForTimeout(150)
+}
+
+const ON_EDIT = {
+  // The other rows make room, and the small Today beside them slides along.
+  'drag a card on Edit': async (page) => {
+    await dragCard(page)
+    await page.mouse.up()
+    await page.waitForTimeout(600)
+  },
+  'hide and show cards on Edit': async (page) => {
+    for (const at of [1, 3, 5, 3, 1]) {
+      await click(page, page.locator('.edit-rows .switch').nth(at))
+      await page.waitForTimeout(300)
+    }
+  },
+}
+
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
 
 async function warmParts(page) {
@@ -242,10 +300,48 @@ async function warmToday(page) {
   await page.locator('.page').evaluate((element) => element.scrollTo(0, 0))
 }
 
-/** Runs in the page: it is always ten past one on the day of the approved preview, so the same lines are open. */
-const sameDay = () => {
+/** A planner of its own, with a morning that was not begun yet. The check-in opens by itself. */
+async function warmMorning() {
+  const page = await newPage('08:00')
+  await page.addInitScript(() => localStorage.setItem('twin-fresh-morning', ''))
+  await page.goto(DEMO)
+  await page.locator('.checkin').waitFor()
+  await page.waitForTimeout(1500)
+  await ON_CHECK_INS['the next question, and back'](page)
+  await ON_CHECK_INS['a check-in closes and opens'](page)
+  return page
+}
+
+/** The evening check-in, one step before the score. Its rays and rings were drawn once already. */
+async function warmEvening() {
+  const page = await newPage('21:30')
+  await page.goto(DEMO)
+  await page.waitForTimeout(1900)
+  await click(page, button(page, 'Close my day'))
+  const last = page.locator('.score-step')
+  while ((await last.count()) === 0) {
+    await goOn(page)
+    await page.waitForTimeout(400)
+  }
+  await page.waitForTimeout(1500)
+  await click(page, button(page, 'Back'))
+  await page.waitForTimeout(600)
+  return page
+}
+
+async function warmEdit(page) {
+  await page.goto(`${DEMO}/edit`)
+  await page.waitForTimeout(1900)
+  await dragCard(page)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+}
+
+/** Runs in the page: it is always this time on the day of the approved preview, so the same lines are open. */
+const sameDay = (time) => {
   const Real = Date
-  const shift = Real.parse('2027-09-10T13:10:00') - Real.now()
+  const shift = Real.parse(`2027-09-10T${time}:00`) - Real.now()
   window.Date = class extends Real {
     constructor(...all) {
       super(...(all.length > 0 ? all : [Real.now() + shift]))
@@ -277,11 +373,15 @@ server.on('exit', (code) => {
   if (code) process.exit(1)
 })
 const browser = await chromium.launch({ channel: 'chromium', args: GPU })
-const page = await browser.newPage({ viewport: { width: 1920, height: 950 } })
-await page.addInitScript(sameDay)
+/** Each one is a browser of its own, with a planner that was just made up. */
+async function newPage(time) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 950 } })
+  await page.addInitScript(sameDay, time)
+  return page
+}
 let failed = 0
 
-async function measure(name, move) {
+async function measure(page, name, move) {
   await page.waitForTimeout(150)
   await page.evaluate(startClock)
   await move(page)
@@ -297,13 +397,19 @@ async function measure(name, move) {
 }
 
 try {
+  const page = await newPage('13:10')
   for (const [warmUp, all] of [
     [warmParts, ON_PARTS],
     [warmToday, ON_TODAY],
+    [warmMorning, ON_CHECK_INS],
+    [warmEvening, AT_NIGHT],
+    [warmEdit, ON_EDIT],
   ]) {
     const moves = Object.entries(all).filter(([name]) => !only || name.includes(only))
-    if (moves.length > 0) await warmUp(page)
-    for (const [name, move] of moves) await measure(name, move)
+    if (moves.length === 0) continue
+    const own = (await warmUp(page)) ?? page
+    await own.bringToFront()
+    for (const [name, move] of moves) await measure(own, name, move)
   }
   const card = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl')

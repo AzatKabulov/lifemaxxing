@@ -16,7 +16,7 @@ interface Drafting<Fields> {
  */
 export function useDraft<Fields extends object>({ id, isThere, save, onClose }: Drafting<Fields>) {
   const [draft, setDraft] = useState<{ id: string | null; fields: Partial<Fields> }>({ id: null, fields: {} })
-  const fields = draft.id === id ? draft.fields : {}
+  const fields: Partial<Fields> = draft.id === id ? draft.fields : {}
 
   const keep = (says: boolean) => {
     if (isThere && Object.keys(fields).length > 0) save(fields as Fields, says)

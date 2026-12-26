@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { TICK_WAIT } from '../look/timing.ts'
 import { burst, pop } from '../look/effects.ts'
 import { play } from '../look/sounds.ts'
+import { onePress } from './Button.tsx'
 
 const Tick = () => (
   <span className="check-circle">
@@ -22,6 +23,8 @@ export interface CheckLineProps {
   time?: ReactNode
   note?: ReactNode
   icon?: ReactNode
+  /** Right behind the title, like the star of a big thing. */
+  mark?: ReactNode
   /** Stands in front of the circle, like a time or how many days in a row. */
   aside?: ReactNode
   /** What a tick looks like: light and "+1", or rays around the circle. */
@@ -32,7 +35,7 @@ export interface CheckLineProps {
 
 /** A line to tick. Light runs across it, and "+1" floats up from its circle. */
 export function CheckLine(props: CheckLineProps) {
-  const { title, done, onToggle, onOpen, time, note, icon, aside, cheer = 'light', tabIndex } = props
+  const { title, done, onToggle, onOpen, time, note, icon, mark, aside, cheer = 'light', tabIndex } = props
   const [shown, setShown] = useState({ done, ticks: 0 })
   if (shown.done !== done) setShown({ done, ticks: shown.ticks + (done ? 1 : 0) })
   const line = useRef<HTMLDivElement>(null)
@@ -51,6 +54,7 @@ export function CheckLine(props: CheckLineProps) {
     <>
       {icon}
       <span className="line-title">{title}</span>
+      {mark}
       {note && <small id={`${about}-note`}>{note}</small>}
     </>
   )
@@ -88,13 +92,14 @@ export function CheckLine(props: CheckLineProps) {
             aria-label={title}
             aria-describedby={`${about}-time ${about}-note ${about}-aside`}
             tabIndex={tabIndex}
+            onKeyDown={onePress}
             onClick={toggle}
           >
             <Tick />
           </button>
         </div>
       ) : (
-        <button type="button" role="checkbox" className="line line-all" data-timed={timed} data-beside={beside} aria-checked={done} onClick={toggle}>
+        <button type="button" role="checkbox" className="line line-all" data-timed={timed} data-beside={beside} aria-checked={done} onKeyDown={onePress} onClick={toggle}>
           {clock}
           <span className="line-words">{words}</span>
           {besideIt}

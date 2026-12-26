@@ -49,7 +49,7 @@ export function HabitsCard(props: CardProps) {
       icon={<ListChecks className="size-6" />}
       className="list-card"
       aside={
-        <RoundButton ref={plus} label="New habit" className="card-button" onClick={() => setOpen({ place: 'habits' })}>
+        <RoundButton ref={plus} label="New habit" onClick={() => setOpen({ place: 'habits' })}>
           <Plus className="size-4.5" />
         </RoundButton>
       }

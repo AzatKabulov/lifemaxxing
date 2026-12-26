@@ -1,13 +1,10 @@
-import { countsOf, removeHabit, ruleOn, tickHabit, type Day, type Habit, type HabitDay } from '@lifemaxxing/core'
+import { countsOf, NOT_YET, removeHabit, ruleOn, tickHabit, type Day, type Habit, type HabitDay } from '@lifemaxxing/core'
 import { useMemo } from 'react'
 import { say } from '../parts/messages.ts'
 import { useAct } from '../planner/useAct.ts'
 import { usePlanner } from '../planner/usePlanner.ts'
 import { AMOUNTS, loggedWords } from './habitWords.ts'
 import { lightCard } from './lightCard.ts'
-
-/** Said wherever something can't be logged yet. */
-export const NOT_YET = 'That day has not come yet.'
 
 /** What can be done with a habit, wherever it stands. */
 export function useHabitActs(day: Day, today: Day) {

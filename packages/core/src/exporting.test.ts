@@ -1,0 +1,150 @@
+import { expect, test } from 'vitest'
+import { addItem, finishItem, logMetric, noteError, removeItem, type ItemFields } from './actions.ts'
+import { undo, type Change, type World } from './changes.ts'
+import { finishCheckIn, placeLeftovers, saveGoodThing, setBigThings } from './checkins.ts'
+import { exportName, exportOf, type ExportedTable } from './exporting.ts'
+import { saveFeeling } from './feelings.ts'
+import { setGoal } from './goals.ts'
+import { addProject, addStep, removeProject } from './projects.ts'
+import { BLANK } from './rows.ts'
+import { after, startedWorld } from './testing.ts'
+
+const TODAY = '2027-03-10'
+const YESTERDAY = '2027-03-09'
+
+const plan = (world: World, title: string, fields: ItemFields = {}) => after(world, addItem(world, { title, day: TODAY, ...fields }))
+const find = (world: World, title: string) => [...world.rows.items.values()].find((item) => item.title === title)!
+const doing = (world: World, ...acts: ((now: World) => Change[])[]) => {
+  let now = world
+  for (const act of acts) now = after(now, act(now))
+  return now
+}
+const titles = (world: World) => exportOf(world).tables.items.map(({ title }) => title)
+
+/** A day with a bit of everything in it. */
+const fullDay = () => {
+  const world = plan(plan(startedWorld(), 'Read', { day: YESTERDAY, start_min: 600 }), 'Gym', { start_min: 0, length_min: 60 })
+  return doing(
+    world,
+    (now) => finishItem(now, { id: find(now, 'Gym').id }),
+    (now) => placeLeftovers(now, [{ id: find(now, 'Read').id, day: YESTERDAY, to: { day: TODAY } }]),
+    (now) => setBigThings(now, { day: TODAY, ids: [find(now, 'Gym').id] }),
+    (now) => logMetric(now, { metric: 'sleep_min', value: 450, meta: { from: 1410, to: 420 } }),
+    (now) => saveFeeling(now, { metric: 'mood', which: 'morning', day: TODAY, value: 4 }),
+    (now) => saveGoodThing(now, { day: TODAY, text: 'Sun' }),
+    (now) => finishCheckIn(now, { which: 'evening', day: TODAY }),
+  )
+}
+
+test('has everything that is there, and nothing is lost on the way', () => {
+  const world = fullDay()
+  const { tables } = exportOf(world)
+  for (const [name, rows] of Object.entries(tables)) {
+    const table = name as ExportedTable
+    const filled = rows.map((row) => Object.assign({}, BLANK[table], { user_id: world.userId }, row))
+    const there = [...world.rows[table].values()]
+    expect(filled).toHaveLength(there.length)
+    expect(filled).toEqual(expect.arrayContaining(there))
+  }
+  expect(tables.items).toHaveLength(2)
+  expect(tables.days).toMatchObject([{ day: TODAY, good_thing: 'Sun', score: expect.any(Number) }])
+  expect(tables.item_days).toMatchObject([{ day: YESTERDAY, status: 'skipped', moved_to: TODAY }])
+})
+
+test('says what it is, and can be read as it is', () => {
+  const file = exportOf(fullDay())
+  expect(file).toMatchObject({ app: 'Lifemaxxing', version: 1, made_at: '2027-03-10T09:00:00.000Z', help: expect.stringContaining('midnight') })
+  expect(JSON.parse(JSON.stringify(file))).toEqual(file)
+})
+
+test('leaves out what says nothing: the owner, the server, error notes and everything empty', () => {
+  const world = doing(fullDay(), (now) => noteError(now, { message: 'Oh no', stack: '', place: '/', version: '1' }))
+  const text = JSON.stringify(Object.values(exportOf(world).tables).flat())
+  expect(exportOf(world).tables).not.toHaveProperty('client_errors')
+  for (const word of [world.userId, 'user_id', 'updated_at', 'deleted_at', 'Oh no', 'null', '""', '[]', '{}']) {
+    expect(text).not.toContain(word)
+  }
+})
+
+test('but midnight, zero and "no" say something', () => {
+  const { tables } = exportOf(doing(fullDay(), (now) => logMetric(now, { metric: 'steps', value: 0 })))
+  expect(tables.items.find(({ title }) => title === 'Gym')).toMatchObject({ start_min: 0 })
+  expect(tables.logs.map(({ value }) => value)).toContain(0)
+  expect(tables.profiles).toMatchObject([{ less_motion: false }])
+})
+
+test('has nothing in it that was removed, and no link to it', () => {
+  const world = plan(plan(fullDay(), 'Secret'), 'Step', { parent_id: 'x' })
+  const nested = plan(world, 'Small step', { parent_id: find(world, 'Secret').id })
+  const removed = doing(
+    nested,
+    (now) => setBigThings(now, { day: TODAY, ids: [find(now, 'Gym').id, find(now, 'Secret').id] }),
+    (now) => removeItem(now, { id: find(now, 'Secret').id }),
+    (now) => removeItem(now, { id: find(now, 'Read').id }),
+  )
+  expect(titles(removed)).toEqual(['Gym'])
+  const { tables } = exportOf(removed)
+  expect(tables.days[0]?.top3).toEqual([find(removed, 'Gym').id])
+  expect(tables.item_days).toEqual([])
+})
+
+test('what was logged stays when the line around it is removed, and the help says so', () => {
+  const world = plan(startedWorld(), 'Big wash')
+  const minutes = [...world.rows.metrics.values()].find(({ key }) => key === 'calm_min')!.id
+  const removed = doing(
+    plan(world, 'Read on', { parent_id: find(world, 'Big wash').id, metric_id: minutes, length_min: 20 }),
+    (now) => finishItem(now, { id: find(now, 'Read on').id }),
+    (now) => removeItem(now, { id: find(now, 'Big wash').id }),
+  )
+  const { help, tables } = exportOf(removed)
+  expect(tables.items).toEqual([])
+  expect(tables.logs).toMatchObject([{ value: 20, source_id: find(removed, 'Read on').id }])
+  expect(help).toContain('source_id of a log can point to a line that was removed')
+})
+
+test('a finished step of a removed project stays, without its project', () => {
+  let world = doing(startedWorld(), (now) => addProject(now, { name: 'House' }))
+  const project_id = [...world.rows.projects.keys()][0]!
+  world = doing(
+    world,
+    (now) => addStep(now, { project_id, title: 'Paint' }),
+    (now) => finishItem(now, { id: find(now, 'Paint').id }),
+    (now) => removeProject(now, { id: project_id }),
+  )
+  const { tables } = exportOf(world)
+  expect(tables.projects).toEqual([])
+  expect(tables.items).toHaveLength(1)
+  expect(tables.items[0]).not.toHaveProperty('project_id')
+})
+
+test('rows that Undo has emptied say nothing either', () => {
+  const world = plan(startedWorld(), 'Read', { day: YESTERDAY })
+  const place = placeLeftovers(world, [{ id: find(world, 'Read').id, day: YESTERDAY, to: { day: TODAY } }])
+  const good = saveGoodThing(world, { day: TODAY, text: 'Sun' })
+  const goal = setGoal(world, { metric: 'focus_min', value: 20 })
+  const all = after(world, [...place, ...good, ...goal])
+  const goals = exportOf(world).tables.metric_targets
+  expect(exportOf(all).tables.metric_targets).toHaveLength(goals.length + 1)
+  const { tables } = exportOf(after(all, undo(all, [...place, ...good, ...goal])))
+  expect(tables.metric_targets).toEqual(goals)
+  expect(tables.days).toEqual([])
+  expect(tables.item_days).toEqual([])
+})
+
+test('is in the order of the days, and every device writes the same file', () => {
+  const world = plan(plan(plan(startedWorld(), 'Late', { start_min: 1200 }), 'Early', { start_min: 480 }), 'Before', { day: YESTERDAY })
+  expect(titles(world)).toEqual(['Before', 'Late', 'Early'])
+  const turned = {
+    ...world,
+    rows: {
+      ...world.rows,
+      items: new Map([...world.rows.items].toReversed().map(([id, row]) => [id, Object.fromEntries(Object.entries(row).toReversed()) as typeof row])),
+    },
+  }
+  expect(JSON.stringify(exportOf(turned))).toBe(JSON.stringify(exportOf(world)))
+})
+
+test('the file is named after the day it was made on', () => {
+  expect(exportName(startedWorld())).toBe('lifemaxxing-2027-03-10.json')
+  expect(exportName(startedWorld({ now: '2027-03-10T02:00:00.000Z' }))).toBe('lifemaxxing-2027-03-09.json')
+})

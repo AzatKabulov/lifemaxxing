@@ -1,5 +1,6 @@
 import type { Habit } from '@lifemaxxing/core'
 import { Plus } from 'lucide-react'
+import { onePress } from '../parts/Button.tsx'
 import { Suggestions } from '../parts/Suggestions.tsx'
 import type { CardProps } from './card.ts'
 import { ideasOf } from './habitIdeas.ts'
@@ -25,7 +26,7 @@ export function Checks({ world, day, today, card }: ChecksProps) {
       <div className="checks" {...welcome.box}>
         {welcome.shows && <Suggestions world={world} offers={ideasOf(world, card, day)} />}
         <HabitLines world={world} day={day} today={today} label="Checks" habits={all} onOpen={(id) => setOpen({ id })} />
-        <button ref={plus} type="button" className="pill pill-add" onClick={() => setOpen({ place: card })}>
+        <button ref={plus} type="button" className="pill pill-add" onKeyDown={onePress} onClick={() => setOpen({ place: card })}>
           <Plus className="size-4" />
           {all.length === 0 ? 'Your own' : 'Add'}
         </button>

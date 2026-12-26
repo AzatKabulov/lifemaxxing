@@ -3,7 +3,7 @@ import { set, type Action } from './changes.ts'
 import { dayStartOf } from './day.ts'
 import { addDays, lifeDay, minutesOfDay, type Day } from './time.ts'
 
-const LONGEST_NAME = 80
+export const LONGEST_NAME = 80
 /** A day starts between midnight and noon. */
 export const LATEST_DAY_START = 12 * 60
 

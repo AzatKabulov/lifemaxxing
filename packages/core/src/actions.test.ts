@@ -14,6 +14,7 @@ import {
   type NewLog,
 } from './actions.ts'
 import { undo, type World } from './changes.ts'
+import { sumOn } from './logged.ts'
 import type { Item, Log } from './rows.ts'
 import { findMetric } from './start.ts'
 import { after, makeWorld, startedWorld } from './testing.ts'
@@ -292,6 +293,69 @@ describe('ticking an item', () => {
     const back = after(world, undo(world, step))
     expect(back.rows.items).toEqual(before.rows.items)
     expect(logs(back)).toEqual([])
+  })
+})
+
+const total = (world: World, key: Parameters<typeof findMetric>[1] = 'pages') => sumOn(world.rows, key, TODAY)
+const lines = (...amounts: number[]) =>
+  amounts.reduce((world, amount) => after(world, addItem(world, { title: `Read ${amount} pages`, day: TODAY, amount, metric_id: metric(world, 'pages') })), startedWorld())
+const read = (world: World, value: number) => after(world, logMetric(world, { metric: 'pages', value }))
+const tickAt = (world: World, at: number) => after(world, finishItem(world, { id: items(world)[at]!.id }))
+const openAt = (world: World, at: number) => after(world, reopenItem(world, { id: items(world)[at]!.id }))
+/** Half an hour that was tapped, and a line of one hour that is ticked after it. */
+const withHour = (key: 'calm_min' | 'workout_min') => {
+  const world = startedWorld()
+  const planned = after(world, addItem(world, { title: 'Gym', day: TODAY, length_min: 60, metric_id: metric(world, key) }))
+  return finish(after(planned, logMetric(planned, { metric: key, value: 30 })))
+}
+
+describe('what a card has counted already', () => {
+  test('is not counted a second time by the line: it logs only what is still missing', () => {
+    expect(total(tickAt(read(lines(20), 12), 0))).toBe(20)
+    expect(total(tickAt(read(lines(20), 20), 0))).toBe(20)
+    expect(total(tickAt(read(lines(20), 35), 0))).toBe(35)
+    expect(total(tickAt(lines(20), 0))).toBe(20)
+  })
+
+  test('counts for one line only, in whatever order they are ticked', () => {
+    const world = read(lines(20, 10), 20)
+    expect(total(tickAt(tickAt(world, 0), 1))).toBe(30)
+    expect(total(tickAt(tickAt(world, 1), 0))).toBe(30)
+    expect(total(tickAt(tickAt(read(lines(20, 10), 25), 0), 1))).toBe(30)
+  })
+
+  test('stays when the line is opened again, and is not lost by a second tick', () => {
+    const world = tickAt(read(lines(20), 12), 0)
+    expect(total(openAt(world, 0))).toBe(12)
+    expect(total(tickAt(openAt(world, 0), 0))).toBe(20)
+  })
+
+  test('that comes after the tick is on top of it, also when the line changes later', () => {
+    const world = read(tickAt(read(lines(20), 12), 0), 10)
+    expect(total(world)).toBe(30)
+    const { id } = items(world)[0]!
+    expect(total(after(world, changeItem(world, { id, title: 'Read in bed', start_min: h(8) })))).toBe(30)
+    // 30 pages now, and 22 of them were read on the card.
+    expect(total(after(world, changeItem(world, { id, amount: 30 })))).toBe(30)
+    expect(total(after(world, changeItem(world, { id, amount: 40 })))).toBe(40)
+  })
+
+  test('and was taken away again counts as nothing', () => {
+    const world = openAt(read(tickAt(lines(20), 0), -5), 0)
+    expect(total(world)).toBe(-5)
+    expect(total(tickAt(world, 0))).toBe(15)
+  })
+
+  test('is the same for calm minutes, but a walk is not the gym', () => {
+    expect(total(withHour('calm_min'), 'calm_min')).toBe(60)
+    expect(total(withHour('workout_min'), 'workout_min')).toBe(90)
+  })
+
+  test('on another day counts for that day', () => {
+    const world = read(lines(20), 20)
+    const { id } = items(world)[0]!
+    const moved = after(world, changeItem(world, { id, day: '2027-03-09' }))
+    expect(sumOn(tickAt(moved, 0).rows, 'pages', '2027-03-09')).toBe(20)
   })
 })
 

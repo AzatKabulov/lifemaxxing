@@ -1,24 +1,30 @@
 import { changeNight, clockWords, nightWith, sleepGoalOn, type SleepGoal } from '@lifemaxxing/core'
 import { SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 import { Chip } from '../parts/Chip.tsx'
 import { Dial } from '../parts/Dial.tsx'
 import { useAct } from '../planner/useAct.ts'
 import type { CardProps } from './card.ts'
+import { Checks } from './Checks.tsx'
 import { NotYet } from './NotYet.tsx'
 import { goalWords, SleepSheet, sleepWords } from './SleepSheet.tsx'
 
-/** The moon of the preview. */
+/** The moon of the preview. It fills only a part of its box, so the box reaches out a little and takes as much room as other icons. */
 const Moon = () => (
-  <svg viewBox="0 0 24 24" className="size-8 flex-none" fill="currentColor" aria-hidden="true">
+  <svg viewBox="0 0 24 24" className="-mx-1 size-8 flex-none" fill="currentColor" aria-hidden="true">
     <path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.8 8.8 0 1 0 11.1 11.1z" />
   </svg>
 )
 
-function chipOf(minutes: number, goal: SleepGoal): string {
-  if (minutes < goal.from) return 'Under your goal'
+function chipOf(minutes: number, goal: SleepGoal): ReactNode {
+  if (minutes < goal.from)
+    return (
+      <span>
+        Under <span className="sleep-your">your </span>goal
+      </span>
+    )
   return minutes > goal.to ? 'Long night' : 'On track'
 }
 
@@ -45,7 +51,7 @@ export function SleepCard({ world, day, today }: CardProps) {
         <>
           {minutes !== null && <Chip>{chipOf(minutes, goal)}</Chip>}
           <RoundButton label="Goal and times" onClick={() => setOpen(true)}>
-            <SlidersHorizontal className="size-4" />
+            <SlidersHorizontal className="size-4.5" />
           </RoundButton>
         </>
       }
@@ -72,6 +78,7 @@ export function SleepCard({ world, day, today }: CardProps) {
         )}
         <span className="ml-auto">Goal: {goalWords(goal)}</span>
       </div>
+      <Checks world={world} day={day} today={today} card="sleep" />
       <SleepSheet world={world} day={day} open={isOpen} onClose={() => setOpen(false)} />
     </Card>
   )

@@ -15,9 +15,10 @@ import {
   todayOf,
   type Window,
 } from './day.ts'
-import { habitDay, habitOfItem, habitsOf, type Habit } from './habits.ts'
+import { habitDay, habitOfItem, habitsOf, ruleOn, type Habit } from './habits.ts'
 import type { Item } from './rows.ts'
 import type { Day } from './time.ts'
+import { isAbout } from './titles.ts'
 
 // The lines of a day: something to do, or habits with a time. Which there are, in which order, and what comes next.
 
@@ -48,11 +49,19 @@ const habitLine = (rows: Tables, habits: readonly [Habit, ...Habit[]], day: Day)
   habits,
 })
 
+/**
+ * Is this line the habit of that day? Either it belongs to it, or it has its name and counts the same: then "Meditate,
+ * 10 min" fills the habit "Meditate" too, and nobody wants to see it twice.
+ */
+export function standsFor(rows: Tables, item: Item, habit: Habit): boolean {
+  if (habitOfItem(rows, item) === habit) return true
+  return item.day !== null && item.metric_id === ruleOn(habit, item.day).metric_id && isAbout(item.title, habit.name)
+}
+
 /** Habits with a time, on the days when they are due. Times a week have no time. A line with its name stands for it. */
 function habitLines(rows: Tables, day: Day, items: readonly Item[]): Line[] {
-  const linked = new Set(items.map((item) => habitOfItem(rows, item)))
   const timed = habitsOf(rows, day).filter((habit) => {
-    if (habit.at_min === null || linked.has(habit)) return false
+    if (habit.at_min === null || items.some((item) => standsFor(rows, item, habit))) return false
     const { due, week } = habitDay(rows, habit, day)
     return due && week === null
   })
@@ -70,6 +79,9 @@ export function linesOf(rows: Tables, day: Day): Line[] {
     .toSorted((a, b) => a.part - b.part || a.start - b.start)
     .map(({ line }) => line)
 }
+
+/** Only what there is to do on a day, in the same order. Without the lines of habits. */
+export const itemsOn = (rows: Tables, day: Day): Item[] => linesOf(rows, day).flatMap(({ item }) => item ?? [])
 
 // ---------------------------------------------------------------------------
 // Next up

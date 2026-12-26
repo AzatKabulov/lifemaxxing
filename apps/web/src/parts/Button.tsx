@@ -1,4 +1,9 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, KeyboardEvent, ReactNode } from 'react'
+
+/** While Enter is held the browser clicks again and again. With the mouse one press is one click. */
+export const onePress = (event: KeyboardEvent) => {
+  if (event.repeat && event.key === 'Enter') event.preventDefault()
+}
 
 interface ButtonProps extends ComponentProps<'button'> {
   /** strong: the one thing to do next. white: a clear second choice. quiet: only words. */
@@ -11,8 +16,7 @@ export function Button({ kind = 'plain', className = '', type = 'button', onKeyD
       type={type}
       className={`button ${kind === 'plain' ? '' : `button-${kind}`} ${className}`}
       onKeyDown={(event) => {
-        // While Enter is held the browser clicks again and again. With the mouse one press is one click.
-        if (event.repeat && event.key === 'Enter') event.preventDefault()
+        onePress(event)
         onKeyDown?.(event)
       }}
       {...rest}

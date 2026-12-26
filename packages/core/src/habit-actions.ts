@@ -17,12 +17,12 @@ import {
   type Rule,
 } from './habits.ts'
 import { fixedId } from './ids.ts'
-import { sameTitle } from './known.ts'
 import { linesOf, type Line } from './lines.ts'
 import { logsOn, targetOn, tidySum } from './logged.ts'
 import { BLANK, type Item, type JsonObject } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
 import { addDays, isDay, type Day, type Weekday } from './time.ts'
+import { sameTitle } from './titles.ts'
 
 // Adding, changing, removing and ticking habits. Whatever is given, the rows stay sensible.
 

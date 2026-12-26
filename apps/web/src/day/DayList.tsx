@@ -1,5 +1,6 @@
 import {
   addDays,
+  bigThingsOf,
   clockWords,
   groupOf,
   itemLine,
@@ -15,7 +16,7 @@ import {
   type Place,
   type World,
 } from '@lifemaxxing/core'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Star } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useId, useMemo, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -104,6 +105,7 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
   const { held, isDay, seen, inHand, x, y, lists, onPointerDown } = useLineDrag(world, day, (item, to) => move(item, () => to))
 
   const lines = useMemo(() => linesOf(seen, day), [seen, day])
+  const big = useMemo(() => new Set(bigThingsOf(rows, day).map(({ id }) => id)), [rows, day])
   const waiting = useLinger(useMemo(() => lines.map(({ id, status }) => ({ id, done: status === 'done' })), [lines]))
   const isFolded = ({ id, status }: Line) => status === 'done' && !waiting.has(id)
   const open = lines.filter((line) => !isFolded(line))
@@ -135,6 +137,7 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
       title={line.title}
       done={line.status === 'done'}
       time={line.start_min === null ? 'any' : clockWords(rows, line.start_min)}
+      mark={big.has(line.id) && <Star className="big-star" aria-label="Big thing" />}
       note={isFolded(line) ? undefined : lineWords(rows, line, day)}
       tabIndex={line.id === walk.stop ? 0 : -1}
       onToggle={(next) => tick(line, next)}
@@ -148,6 +151,7 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
         key={line.id}
         data-line={line.id}
         data-stays={line.item ? undefined : ''}
+        data-ahead={!line.item && day > today ? '' : undefined}
         data-held={isHeld ? held.leaves : undefined}
         transition={{ layout: isHeld ? { duration: 0 } : SPRING.snap }}
       >
