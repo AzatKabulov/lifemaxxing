@@ -16,7 +16,7 @@ export function PageHead({ small, title, beside, children }: PageHeadProps) {
     <header className="page-head flex min-h-24 flex-wrap items-center gap-x-9 gap-y-3">
       <div className="relative w-full sm:w-auto">
         {small && <p className="text-xl text-soft">{small}</p>}
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <h1 className="text-[2.875rem] leading-[1.15] font-light tracking-[-0.0375rem]">{title}</h1>
           {beside}
         </div>
