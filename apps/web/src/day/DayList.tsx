@@ -155,6 +155,8 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
       </SlidingLine>
     )
   }
+  /** What stands there every day by itself is no plan for this one. */
+  const isFree = lines.length === 0 || (day >= today && lines.every(({ item }) => item === null))
   const clock = profileOf(rows)?.clock_24h === false ? '12' : undefined
   const isIn = (group: Group) => (line: Line) => groupOf(rows, line) === group
 
@@ -169,7 +171,7 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
       onBlur={walk.onBlur}
     >
       <div ref={lists} data-holding={held?.leaves === 'no' || undefined} onPointerDown={onPointerDown}>
-        {lines.length === 0 ? (
+        {isFree && (
           <div className="day-empty">
             <p>{day < today ? 'Nothing was planned.' : 'Nothing planned yet.'}</p>
             {day >= today && (
@@ -178,7 +180,8 @@ export function DayList({ world, day, today, showsDone, onShowDone, onOpen, onPl
               </Button>
             )}
           </div>
-        ) : (
+        )}
+        {lines.length > 0 && (
           <div className="day-list">
             {COLUMNS.map((groups) => (
               <div key={groups[0]}>
