@@ -135,6 +135,18 @@ for (const more of [[], ['Wash the car', 'Call the bank']]) {
   })
 }
 
+test('a second quick Enter does not close the score before it was seen', async ({ page }) => {
+  await openEvening(page)
+  await goTo(page, 'One good thing')
+  await page.keyboard.type('Sun')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(600)
+  await expect(question(page)).toHaveText('Your day')
+  await page.keyboard.press('Enter')
+  await expect(layer(page)).toHaveCount(0)
+})
+
 test('many leftovers: all of them with one click, and Ctrl+Z takes back all of it', async ({ page }) => {
   await openDay(page, { at: '21:30' })
   const names = ['Wash the car', 'Call the bank', 'Fix the bike', 'Iron the shirts', 'Sort the mail', 'Clean the desk', 'Buy stamps']

@@ -15,10 +15,13 @@ export interface CheckInStep {
   isAnswered: boolean
   /** What the main button says instead. */
   next?: string
-  /** Quick clicks that were meant for the steps before don't end it. */
+  /** Quick clicks and keys that were meant for the steps before don't end it. */
   holds?: boolean
   content: ReactNode
 }
+
+/** A step that holds has to be seen this long before Enter ends it. */
+const HOLDS = 500
 
 const BUILD = { ...QUICK, duration: 0.32 }
 
@@ -99,6 +102,11 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
   const now = steps[at]!
   const frame = useRef<HTMLDivElement>(null)
 
+  const since = useRef(0)
+  useLayoutEffect(() => {
+    since.current = performance.now()
+  }, [now.key])
+
   /** What was clicked last. It has the focus, but Enter was not meant for it: after an answer it goes on. */
   const clicked = useRef<EventTarget | null>(null)
 
@@ -126,7 +134,7 @@ export function CheckInLayer({ title, steps, step, onStep, onEnd, onLeave }: Che
     if (event.key !== 'Enter' || event.shiftKey || event.repeat || event.nativeEvent.isComposing) return
     if (event.target instanceof Element && event.target !== clicked.current && hasOwnEnter(event.target)) return
     event.preventDefault()
-    go(1)
+    if (!now.holds || performance.now() - since.current > HOLDS) go(1)
   }
 
   return (
