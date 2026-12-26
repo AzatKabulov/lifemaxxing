@@ -5,8 +5,19 @@ interface ButtonProps extends ComponentProps<'button'> {
   kind?: 'plain' | 'strong' | 'white' | 'quiet'
 }
 
-export function Button({ kind = 'plain', className = '', type = 'button', ...rest }: ButtonProps) {
-  return <button type={type} className={`button ${kind === 'plain' ? '' : `button-${kind}`} ${className}`} {...rest} />
+export function Button({ kind = 'plain', className = '', type = 'button', onKeyDown, ...rest }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`button ${kind === 'plain' ? '' : `button-${kind}`} ${className}`}
+      onKeyDown={(event) => {
+        // While Enter is held the browser clicks again and again. With the mouse one press is one click.
+        if (event.repeat && event.key === 'Enter') event.preventDefault()
+        onKeyDown?.(event)
+      }}
+      {...rest}
+    />
+  )
 }
 
 interface RoundButtonProps extends Omit<ButtonProps, 'children'> {
