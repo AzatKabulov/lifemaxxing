@@ -222,6 +222,10 @@ async function warmToday(page) {
   await page.getByRole('button', { name: 'Pour a glass' }).click()
   await page.waitForTimeout(1500)
   await page.locator('.page').evaluate((element) => element.scrollTo(0, 0))
+  await page.getByRole('slider', { name: 'Sleep' }).scrollIntoViewIfNeeded()
+  await pullDial(page, 90)
+  await page.mouse.wheel(0, -2000)
+  await page.waitForTimeout(700)
 }
 
 /** Runs in the page: it is always ten past one on the day of the approved preview, so the same lines are open. */
