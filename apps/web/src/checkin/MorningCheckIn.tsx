@@ -1,4 +1,4 @@
-import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn } from '@lifemaxxing/core'
+import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn, type Day } from '@lifemaxxing/core'
 import { useState } from 'react'
 import { useAct } from '../planner/useAct.ts'
 import { BigThingsStep } from './BigThingsStep.tsx'
@@ -20,6 +20,7 @@ export function MorningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
   /** The dial saves when it is let go. The button knows it before that. */
   const [isMoved, setMoved] = useState(false)
   const [text, setText] = useState('')
+  const [before] = useState(() => new Map<string, Day | null>())
   /** What still stands in the field counts too, wherever the owner goes next. */
   const keepText = () => {
     if (!text.trim()) return
@@ -56,7 +57,7 @@ export function MorningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
     question: 'Your 3 big things today',
     isAnswered: bigThingsOf(world.rows, day).length > 0,
     next: 'Start my day',
-    content: <BigThingsStep world={world} day={day} text={text} onText={setText} />,
+    content: <BigThingsStep world={world} day={day} text={text} onText={setText} before={before} />,
   })
 
   const go = (key: string) => {

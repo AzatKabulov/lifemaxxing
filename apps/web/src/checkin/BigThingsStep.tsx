@@ -10,7 +10,7 @@ import {
   type World,
 } from '@lifemaxxing/core'
 import { X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { useAct } from '../planner/useAct.ts'
 
@@ -22,10 +22,12 @@ interface BigThingsStepProps {
   /** Words that were typed and not added yet. They are not lost when the owner goes on. */
   text: string
   onText: (text: string) => void
+  /** Where the lines were before they were picked. It outlives the step, so "Back" doesn't forget it. */
+  before: Map<string, Day | null>
 }
 
 /** Up to three things that make this a good day, typed or picked. The field always stands in the next free place. */
-export function BigThingsStep({ world, day, text, onText }: BigThingsStepProps) {
+export function BigThingsStep({ world, day, text, onText, before }: BigThingsStepProps) {
   const { act } = useAct()
   const { rows } = world
   const picked = bigThingsOf(rows, day)
@@ -37,18 +39,19 @@ export function BigThingsStep({ world, day, text, onText }: BigThingsStepProps) 
   if (typed.length > 0) setOrder([...order, ...typed])
   const ideas = order.map((id) => rows.items.get(id)).filter((item) => item && !item.deleted_at && item.status !== 'dropped')
 
-  /** Where a line was before it was picked. A second click puts it back there. */
-  const before = useRef(new Map<string, Day | null>())
+  /** A second click puts a line back where it was, unless it was placed somewhere else since. */
   const putBack = (now: World, id: string) => {
-    const old = before.current.get(id)
-    if (old === undefined || old === day) return []
-    return old === null ? changeItem(now, { id, day: null }) : placeLeftovers(now, [{ id, day: old, to: { day: old } }])
+    const old = before.get(id)
+    if (old === undefined || old === day || now.rows.items.get(id)?.day !== day) return []
+    // Only what is left over from an earlier day has left a note there.
+    if (old !== null && old < day) return placeLeftovers(now, [{ id, day: old, to: { day: old } }])
+    return changeItem(now, { id, day: old })
   }
 
   const isFull = picked.length >= MOST_BIG
   const pick = (id: string, title: string) => {
     const isPicked = ids.includes(id)
-    if (!isPicked) before.current.set(id, rows.items.get(id)?.day ?? null)
+    if (!isPicked) before.set(id, rows.items.get(id)?.day ?? null)
     act(isPicked ? `${title} is no big thing any more` : `${title} is a big thing`, (now) => {
       const there = bigThingsOf(now.rows, day).map((item) => item.id)
       if (!isPicked) return setBigThings(now, { day, ids: [...there, id] })
