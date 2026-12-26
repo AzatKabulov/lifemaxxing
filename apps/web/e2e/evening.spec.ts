@@ -84,14 +84,13 @@ test('the score is the same after the rest has moved to tomorrow', async ({ page
 
 test('a habit that is due stands there too, and its tick is the one of its card', async ({ page }) => {
   await openDay(page, { at: '21:30' })
-  const habits = page.getByRole('region', { name: 'Habits' })
-  await habits.getByRole('button', { name: 'Add Make the bed' }).click()
-  await expect(habits.getByRole('checkbox', { name: 'Make the bed' })).not.toBeChecked()
+  const people = page.getByRole('region', { name: 'People I love' })
+  await expect(people.getByRole('checkbox', { name: 'Message a friend' })).not.toBeChecked()
   await enter(page)
-  await tick(page, 'Make the bed').click()
-  await expect(tick(page, 'Make the bed')).toBeChecked()
+  await tick(page, 'Message a friend').click()
+  await expect(tick(page, 'Message a friend')).toBeChecked()
   await page.keyboard.press('Escape')
-  await expect(habits.getByRole('checkbox', { name: 'Make the bed' })).toBeChecked()
+  await expect(people.getByRole('checkbox', { name: 'Message a friend' })).toBeChecked()
 })
 
 test('with the keys alone', async ({ page }) => {
