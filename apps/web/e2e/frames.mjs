@@ -189,7 +189,7 @@ const ON_TODAY = {
   },
   // Rays fly out, the pill dims, the time turns into "Done", and the habits ring and the score change with it.
   'take a supplement': async (page) => {
-    for (const name of ['Omega-3', 'Magnesium']) {
+    for (const name of ['Vitamin D', 'Magnesium']) {
       await supplement(page, name).scrollIntoViewIfNeeded()
       await click(page, supplement(page, name))
       await page.waitForTimeout(900)
@@ -235,14 +235,8 @@ async function warmToday(page) {
   await pullDial(page, 90)
   await page.mouse.wheel(0, -2000)
   await page.waitForTimeout(700)
-  // The made-up day may have none yet.
-  for (const name of ['Vitamin D', 'Omega-3', 'Magnesium']) {
-    if ((await supplement(page, name).count()) > 0) continue
-    await button(page, `Add ${name}`).scrollIntoViewIfNeeded()
-    await click(page, button(page, `Add ${name}`))
-  }
-  await page.mouse.move(2, 2)
-  await page.waitForTimeout(1500)
+  // Two of them are taken already. This one is given back here, and taken again when it is measured.
+  await supplement(page, 'Vitamin D').scrollIntoViewIfNeeded()
   await click(page, supplement(page, 'Vitamin D'))
   await page.waitForTimeout(900)
   await page.locator('.page').evaluate((element) => element.scrollTo(0, 0))
