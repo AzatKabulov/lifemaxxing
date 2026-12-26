@@ -115,6 +115,26 @@ test('with the keys alone', async ({ page }) => {
   await expect.poll(async () => await dayRow(page)).toMatchObject({ evening_skipped: false, good_thing: 'Sun' })
 })
 
+for (const more of [[], ['Wash the car', 'Call the bank']]) {
+  test(`Enter goes on and moves nothing, with ${more.length + 1} left`, async ({ page }) => {
+    await openDay(page, { at: '21:30' })
+    if (more.length > 0) {
+      await field(page).fill(more.join(', '))
+      await field(page).press('Enter')
+      await expect(page.getByRole('checkbox', { name: 'Call the bank' })).toBeVisible()
+    }
+    await page.getByRole('button', { name: 'Close my day' }).focus()
+    await page.keyboard.press('Enter')
+    for (const name of ['What got done?', 'What about the rest?', 'How was your day?', 'One good thing']) {
+      await expect(question(page)).toHaveText(name)
+      await page.keyboard.press('Enter')
+    }
+    await expect(question(page)).toHaveText('Your day')
+    for (const title of ['Read 20 pages', ...more]) expect(await lineOn(page, title)).toMatchObject({ day: TODAY, status: 'open' })
+    await expect.poll(async () => (await dayRow(page))?.evening_skipped).toBe(false)
+  })
+}
+
 test('many leftovers: all of them with one click, and Ctrl+Z takes back all of it', async ({ page }) => {
   await openDay(page, { at: '21:30' })
   const names = ['Wash the car', 'Call the bank', 'Fix the bike', 'Iron the shirts', 'Sort the mail', 'Clean the desk', 'Buy stamps']

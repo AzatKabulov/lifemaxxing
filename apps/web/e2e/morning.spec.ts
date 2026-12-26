@@ -1,7 +1,7 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { goTo, layer, main, question } from './checkin.ts'
-import { dayList, openDay } from './day.ts'
+import { dayList, field, openDay } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { test } from './test.ts'
 import { onTwin } from './twin.ts'
@@ -70,7 +70,8 @@ test('with the keys alone', async ({ page }) => {
   await expect(layer(page).getByRole('radiogroup', { name: 'Energy' }).getByRole('radio', { name: 'Low' })).toBeChecked()
   await page.keyboard.press('Enter')
   await expect(question(page)).toHaveText('Still open from before')
-  // On a button, Enter is this button.
+  // A button is only meant when the owner went there.
+  await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   await expect(layer(page).getByRole('button', { name: 'Today', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await main(page).focus()
@@ -86,6 +87,36 @@ test('with the keys alone', async ({ page }) => {
   await expect(layer(page)).toHaveCount(0)
 })
 
+test('Enter only ever goes on: many leftovers stay where they are, and three big things stay picked', async ({ page }) => {
+  await openDay(page, { at: '21:30' })
+  const names = ['Wash the car', 'Call the bank', 'Fix the bike']
+  await field(page).fill(names.join(', '))
+  await field(page).press('Enter')
+  await expect(page.getByRole('checkbox', { name: 'Fix the bike' })).toBeVisible()
+  await page.clock.setFixedTime(new Date('2027-09-11T09:00:00Z'))
+  await page.reload()
+  await expect(layer(page)).toBeVisible()
+
+  const walk = async () => {
+    for (const name of ['How did you sleep?', 'How do you feel?', 'Still open from before', 'Your 3 big things today']) {
+      await expect(question(page)).toHaveText(name)
+      if (!name.startsWith('Your')) await page.keyboard.press('Enter')
+    }
+  }
+  await walk()
+  for (const name of names) {
+    expect(await lineOn(page, name)).toMatchObject({ day: TODAY, status: 'open' })
+    await idea(page, name).click()
+  }
+  await expect(layer(page).locator('.big-things li[data-picked]')).toHaveCount(3)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Morning check-in' }).click()
+  await walk()
+  await page.keyboard.press('Enter')
+  await expect(layer(page)).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Day list' }).getByLabel('Big thing')).toHaveCount(3)
+})
+
 test('four quick clicks on one spot skip all of it, and nothing is changed', async ({ page }) => {
   await openMorning(page)
   const before = await dayList(page)
@@ -94,6 +125,28 @@ test('four quick clicks on one spot skip all of it, and nothing is changed', asy
   await expect(layer(page)).toHaveCount(0)
   expect(await dayList(page)).toEqual(before)
   expect(await lineOn(page, 'Send the parcel')).toMatchObject({ day: YESTERDAY, status: 'open' })
+})
+
+test('after a quick "Back" the keys work in the step that came back', async ({ page }) => {
+  await openMorning(page)
+  const next = await spot(main(page))
+  await main(page).click()
+  const back = await spot(layer(page).getByRole('button', { name: 'Back' }))
+  await goTo(page, 'How did you sleep?', layer(page).getByRole('button', { name: 'Back' }))
+  await page.waitForTimeout(500)
+  await clickFast(page, [next, back], 40)
+  await expect(question(page)).toHaveText('How did you sleep?')
+  await page.keyboard.press('ArrowRight')
+  await expect(main(page)).toHaveText('Next')
+})
+
+test('Enter goes on after an answer that was clicked', async ({ page }) => {
+  await openMorning(page)
+  await goTo(page, 'Still open from before')
+  await layer(page).getByRole('group', { name: 'Send the parcel' }).getByRole('button', { name: 'Today' }).click()
+  await page.keyboard.press('Enter')
+  await expect(question(page)).toHaveText('Your 3 big things today')
+  await expect.poll(() => lineOn(page, 'Send the parcel')).toMatchObject({ day: TODAY })
 })
 
 test('what is left over: a second click on the same answer puts it back', async ({ page }) => {
