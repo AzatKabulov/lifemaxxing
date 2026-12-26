@@ -140,6 +140,16 @@ test('to the end and to the top, also from far below', async ({ page }) => {
   await expect.poll(() => names(page)).toEqual(START)
 })
 
+test('the message after a move says the new place, also after dragging', async ({ page }) => {
+  await openEdit(page)
+  await toggle(page, 'Sleep').focus()
+  await page.keyboard.press('Control+ArrowDown')
+  await expect(message(page)).toContainText('Sleep moved to 4 of 12')
+  await carry(page, await spot(row(page, 'Habits'), 0.4), await spot(row(page, 'Food and water'), 0.4, 0.3))
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Habits moved to 2 of 12')
+})
+
 for (const [how, end] of Object.entries({
   'Esc brings it back': async (page: Page) => page.keyboard.press('Escape'),
   'let go far away, it goes back': async (page: Page) => {
