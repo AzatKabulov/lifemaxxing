@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, finishItem, removeItem, reopenItem, type ItemFields } from './actions.ts'
 import { apply, undo, type World } from './changes.ts'
 import { addHabit, changeHabit, removeHabit, tickHabit, type NewHabit } from './habit-actions.ts'
-import { habitDay } from './habits.ts'
+import { habitDay, habitsForLines } from './habits.ts'
 import { addTask, suggestionsOf, usualOf } from './known.ts'
 import { linesOf } from './lines.ts'
 import { amountOn } from './logged.ts'
@@ -126,6 +126,13 @@ describe('which habit belongs to a line', () => {
     const world = habit(startedWorld(), 'Gym')
     const ended = after(world, removeHabit(world, { id: theHabit(world).id }))
     expect(usualOf(ended.rows, 'Gym').habit_id).toBeNull()
+  })
+
+  test('can be any with a tick of its own on that day', () => {
+    let world = habit(startedWorld(), 'Read', { counts: 'pages' })
+    world = habit(habit(habit(world, 'Sugar-free', { kind: 'quit' }), 'Stretch'), 'Later', { day: TOMORROW })
+    const names = (day: string) => habitsForLines(world.rows, day).map(({ name }) => name)
+    expect([names(TODAY), names(TOMORROW)]).toEqual([['Stretch'], ['Stretch', 'Later']])
   })
 
   test('stays the one that was chosen the last time', () => {

@@ -59,6 +59,10 @@ export function habitOfItem(rows: Tables, { habit_id, day }: Pick<Item, 'habit_i
   return habit && day !== null && livesOn(habit, day) && isTicked(rows, habit, ruleOn(habit, day)) ? habit : null
 }
 
+/** All that a line of this day can belong to. */
+export const habitsForLines = (rows: Tables, day: Day): Habit[] =>
+  habitsOf(rows, day).filter((habit) => isTicked(rows, habit, ruleOn(habit, day)))
+
 /** New lines can belong to it: it has not ended, and it has a tick of its own now. */
 export const takesLines = (rows: Tables, habit: Habit | undefined): habit is Habit =>
   habit !== undefined && !habit.deleted_at && habit.end_day === null && isTicked(rows, habit, habit)
