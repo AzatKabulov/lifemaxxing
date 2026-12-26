@@ -2,6 +2,7 @@ import { addDays, dayStartOf, formatDay, greeting, minutesOfDay, scoreOf, todayO
 import { useRef } from 'react'
 import { CardGrid, QuietGrid } from '../cards/CardGrid.tsx'
 import { DayCard } from '../day/DayCard.tsx'
+import { keepBelow } from '../day/keepBelow.ts'
 import { RingsCard } from '../day/RingsCard.tsx'
 import { TellDay } from '../day/TellDay.tsx'
 import { useOpenDay } from '../day/useOpenDay.ts'
@@ -54,7 +55,7 @@ export function TodayPage() {
       </PageHead>
       {isThere ? (
         <>
-          <div className="cards cards-today">
+          <div ref={keepBelow} className="cards cards-today">
             <DayCard world={world} day={day} today={today} onPick={open} onPlan={() => field.current?.focus()} />
             <div className="stack">
               <TellDay world={world} day={day} field={field} />

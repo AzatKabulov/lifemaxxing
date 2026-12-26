@@ -135,6 +135,35 @@ test('nothing around the list moves while lines are ticked, one by one', async (
   }
 })
 
+for (const [width, height] of [[1920, 950], [1440, 900], [1280, 720], [1024, 1366], [900, 700], [390, 844]] as const)
+  for (const place of ['top', 'end'] as const)
+    test(`a tap on a card that adds the first line moves no card, ${width} wide, at the ${place}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await openDay(page, { empty: true })
+      const quick = page.getByRole('region', { name: 'Quick tasks' })
+      // "Walk" is one of the suggestions too, and it goes away there when it is done.
+      for (const title of ['Walk', 'Buy milk', 'Call the bank']) {
+        await quick.getByRole('button', { name: 'New quick task' }).click()
+        await quick.getByRole('textbox').fill(title)
+        await page.keyboard.press('Enter')
+        await page.keyboard.press('Escape')
+      }
+      await page.locator('.page').evaluate((all, isEnd) => all.scrollTo(0, isEnd ? all.scrollHeight : 0), place === 'end')
+      const done = quick.getByRole('button', { name: /^Done/ })
+      await done.scrollIntoViewIfNeeded()
+      await still(page)
+      const cards = () => page.locator('.card-grid > *').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top))
+      const before = await cards()
+      expect(before.length).toBeGreaterThan(2)
+      await done.click()
+      await expect(page.getByRole('region', { name: 'Rings' })).toContainText('1 of 1 done')
+      await expect(suggestion(page, 'Walk')).toHaveCount(0)
+      await page.waitForTimeout(700)
+      // The browser scrolls by whole pixels.
+      const moved = (await cards()).map((top, i) => Math.round(top - before[i]!)).filter((by) => Math.abs(by) > 1)
+      expect(moved).toEqual([])
+    })
+
 test('the list is as high as before when many lines came and went', async ({ page }) => {
   await openDay(page)
   await still(page)

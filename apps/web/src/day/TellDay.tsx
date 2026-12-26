@@ -1,11 +1,12 @@
 import { addItem, clockWords, linesOf, suggestionsOf, understand, type Day, type World } from '@lifemaxxing/core'
 import { ArrowUp, PenLine } from 'lucide-react'
-import { useId, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useId, useMemo, useState, type ComponentProps, type KeyboardEvent, type RefObject } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 import { say } from '../parts/messages.ts'
 import { Suggestions, type Offer } from '../parts/Suggestions.tsx'
 import { useAct } from '../planner/useAct.ts'
+import { useSteady } from './useSteady.ts'
 
 const MOST_LINES = 5
 
@@ -14,6 +15,16 @@ interface TellDayProps {
   day: Day
   /** The card with the list has a button that brings you here. */
   field: RefObject<HTMLTextAreaElement | null>
+}
+
+/** They stay as high as they were when one of them goes away, because it was done from another card. */
+function DayOffers(props: ComponentProps<typeof Suggestions>) {
+  const box = useSteady<HTMLDivElement>(0, false)
+  return (
+    <div ref={box}>
+      <Suggestions {...props} />
+    </div>
+  )
 }
 
 /** Type what you want to do or what you did. Below the field you see how it is understood, before anything happens. */
@@ -92,7 +103,7 @@ export function TellDay({ world, day, field }: TellDayProps) {
         </RoundButton>
       </div>
       <div className="tell-below">
-        <Suggestions key={day} world={world} offers={offers} hidden={text.trim() !== ''} />
+        <DayOffers key={day} world={world} offers={offers} hidden={text.trim() !== ''} />
         <div id={`${id}-meant`} className="meant" data-asked={isAsked ? '' : undefined} aria-live="polite">
           {problem ? (
             <p>{problem}</p>
