@@ -177,3 +177,17 @@ for (const path of ['/parts', '/']) {
     }
   })
 }
+
+test('in a low window the end of the page and the whole menu can still be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await page.goto('/')
+  await still(page)
+  const main = page.getByRole('main')
+  expect((await main.boundingBox())!.height).toBe(500)
+  const last = page.getByRole('link', { name: 'Me', exact: true })
+  await last.hover()
+  await page.mouse.wheel(0, 600)
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await last.click()
+  await expect(page).toHaveURL('/me')
+})

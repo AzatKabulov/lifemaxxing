@@ -499,6 +499,8 @@ textarea.field {
 .shell {
   display: grid;
   grid-template-columns: 19.5rem minmax(0, 1fr);
+  /* Never higher than the window, or the end of every page would be out of reach. */
+  grid-template-rows: minmax(0, 1fr);
   height: 100dvh;
 }
 .menu {
@@ -576,6 +578,17 @@ textarea.field {
   box-shadow:
     0 0 38px 2px color-mix(in srgb, var(--a) 42%, transparent),
     0 10px 30px color-mix(in srgb, var(--a) 25%, transparent);
+}
+
+/*
+ * In a low window the menu scrolls. Only there, because it cuts off the light around the picked page.
+ * It needs up to 733 px, and 825 px on very wide screens, where everything is bigger.
+ */
+@media (height < 750px), (height < 840px) and (width > 1920px) {
+  .menu {
+    overflow: hidden auto;
+    scrollbar-width: none;
+  }
 }
 
 /* Pages ------------------------------------------------------------------- */
