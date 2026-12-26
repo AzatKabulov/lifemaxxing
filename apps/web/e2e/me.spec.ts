@@ -47,6 +47,16 @@ test('Enter keeps the name too, and an empty field takes it away', async ({ page
   await expect(greeting(page)).toHaveText('Good afternoon')
 })
 
+test('with a name of usual length, the head of Today stays one row on a small laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await openMe(page)
+  await name(page).fill('Maximiliana')
+  await go(page, 'Today')
+  const title = (await greeting(page).boundingBox())!
+  const colors = page.getByRole('main').last().getByRole('radiogroup', { name: 'Color' })
+  expect((await colors.boundingBox())!.y).toBeLessThan(title.y + title.height)
+})
+
 test('a very long name breaks nothing', async ({ page }) => {
   await openMe(page)
   await name(page).fill('W'.repeat(120))

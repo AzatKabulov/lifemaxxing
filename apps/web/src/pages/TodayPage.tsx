@@ -52,7 +52,7 @@ export function TodayPage() {
         title={<Title world={world} day={day} today={today} />}
         beside={day === today ? isThere && <CheckInButton {...checkIns} /> : <Button onClick={() => open(today)}>Back to today</Button>}
       >
-        <ColorPicker />
+        <ColorPicker isShort={Boolean(profileOf(world.rows)?.name)} />
         <div className="flex items-center gap-[1.125rem] text-lg text-soft">
           {day === today && checkIns.stands.evening === 'done' ? 'Day closed' : 'Day score'}
           <ScoreRing score={dayScoreOf(world, day)} />

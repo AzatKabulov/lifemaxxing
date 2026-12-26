@@ -6,8 +6,13 @@ import { play } from '../look/sounds.ts'
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
+interface ColorPickerProps {
+  /** Something else needs the room: the name of the color only shows in a wide window. */
+  isShort?: boolean
+}
+
 /** The seven colors. A new one applies at once, and a soft ring spreads from its circle. */
-export function ColorPicker() {
+export function ColorPicker({ isShort = false }: ColorPickerProps) {
   const { color } = useLook()
   const list = useRef<HTMLDivElement>(null)
   const name = COLORS.find(({ key }) => key === color)?.name
@@ -35,9 +40,9 @@ export function ColorPicker() {
       ref={list}
       role="radiogroup"
       aria-label="Color"
-      className="flex items-center gap-2 rounded-full border-[1.3px] border-line bg-white/7 px-3 py-[0.6875rem] text-[1.1875rem] sm:gap-3 sm:pr-4 sm:pl-6"
+      className={`flex items-center gap-2 rounded-full border-[1.3px] border-line bg-white/7 px-3 py-[0.6875rem] text-[1.1875rem] sm:gap-3 sm:pr-4 ${isShort ? 'sm:pl-4 min-[1500px]:pl-6' : 'sm:pl-6'}`}
     >
-      <span className="hidden min-w-[8rem] sm:inline" aria-hidden="true">
+      <span className={`hidden min-w-[8rem] ${isShort ? 'min-[1500px]:inline' : 'sm:inline'}`} aria-hidden="true">
         {name}
       </span>
       {COLORS.map(({ key, name }, index) => (
