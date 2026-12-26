@@ -105,6 +105,10 @@
   gap: 0.55rem;
   margin-top: 0.75rem;
 }
+/* Below the buttons of another card, or the suggestions would look like more of them. */
+.card:not(.list-card) > .checks:has(> .suggestions) {
+  margin-top: 1.375rem;
+}
 /* "Your own" stands in the same row as the suggestions. */
 .checks > .suggestions {
   display: contents;
