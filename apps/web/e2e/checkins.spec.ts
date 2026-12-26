@@ -91,7 +91,7 @@ test('a tab that stayed open all night asks at the first move of the hand', asyn
   await expect(layer(page)).toHaveCount(0)
   await page.mouse.move(320, 320)
   await expect(layer(page)).toBeVisible()
-  await expect(question(page)).toHaveText('How long did you sleep?')
+  await expect(question(page)).toHaveText('How did you sleep?')
 })
 
 test('a click beside it does nothing, and the page below gets nothing either', async ({ page }) => {
