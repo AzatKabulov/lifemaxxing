@@ -40,8 +40,10 @@ export function SupplementsCard(props: CardProps) {
         <>
           {due.length > 0 && (
             <Chip>
-              {taken} of {due.length}{' '}
-              <span className="supplements-taken">taken</span>
+              <span>
+                {taken} of {due.length}
+                <span className="supplements-taken"> taken</span>
+              </span>
             </Chip>
           )}
           <RoundButton ref={plus} label="New supplement" onClick={() => setOpen({ place: 'supplements' })}>
@@ -50,7 +52,7 @@ export function SupplementsCard(props: CardProps) {
         </>
       }
     >
-      {all.length === 0 && <p className="card-hint">What you take every day, to tick it when you took it.</p>}
+      {all.length === 0 && <p className="card-hint">What you take every day. Tick it when you took it.</p>}
       <div className="list-body" {...welcome.box}>
         {welcome.shows && <Suggestions world={world} offers={ideasOf(world, 'supplements', day)} />}
         <HabitLines {...props} label="Supplements" habits={all} onOpen={(id) => setOpen({ id })} look={look} />
