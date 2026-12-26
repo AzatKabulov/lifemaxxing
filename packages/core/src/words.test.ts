@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, changeProfile, type ItemFields } from './actions.ts'
 import { add, type World } from './changes.ts'
 import { moveItem } from './move.ts'
+import { removeProject } from './projects.ts'
 import { after, startedWorld } from './testing.ts'
 import { changeWords, lineWords } from './words.ts'
 
@@ -63,6 +64,9 @@ describe('what a message says after a change', () => {
     const planned = withLine({ project_id: 'my-project' }, inProject)
     const next = after(planned, changeItem(planned, { id: theLine(planned).id, day: null }))
     expect(changeWords(next, theLine(planned), theLine(next))).toBe('Gym waits in its project now')
+    // A project that was removed keeps nothing waiting.
+    const alone = after(next, removeProject(next, { id: 'my-project' }))
+    expect(changeWords(alone, theLine(planned), theLine(next))).toBe('Gym is a quick task now')
   })
 
   test('without a day it is a quick task', () => {
