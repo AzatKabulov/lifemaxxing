@@ -74,6 +74,15 @@
   color: rgb(255 255 255 / 0.8);
 }
 
+.sleep-card {
+  container-type: inline-size;
+}
+/* "Under your goal" is long. The number and the goal say the same. */
+@container (width < 18.7rem) {
+  .sleep-card .card-head .chip {
+    display: none;
+  }
+}
 .sleep-card .dial {
   margin-top: 0.375rem;
 }

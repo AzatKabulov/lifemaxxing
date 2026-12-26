@@ -169,25 +169,20 @@
 .list-card .line-words > :is(.supplement-pill, .habit-icon) ~ * {
   grid-column: 2;
 }
-/* On a narrow card there is no room for the icon, and on a very narrow one the number is enough. */
 .list-card .card-head > svg {
   flex: none;
 }
+/* On a narrow card there is only room for the number, and on a very narrow one the circles below have to do. */
 .supplements-card {
   container-type: inline-size;
 }
-.supplements-card .card-head h2 {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@container (width < 20rem) {
+@container (width < 22.4rem) {
   .supplements-taken {
     display: none;
   }
 }
-@container (width < 23rem) {
-  .supplements-card .card-head:has(.chip) > svg {
+@container (width < 19.5rem) {
+  .supplements-card .card-head .chip {
     display: none;
   }
 }
