@@ -1,5 +1,6 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
+import { goTo, layer, main, question } from './checkin.ts'
 import { dayList, openDay } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { test } from './test.ts'
@@ -9,18 +10,11 @@ import { onTwin } from './twin.ts'
 
 test.use({ timezoneId: 'UTC' })
 
-const layer = (page: Page) => page.getByRole('dialog', { name: 'Morning check-in' })
-const main = (page: Page) => layer(page).locator('.checkin-next')
-const question = (page: Page, name: string) => layer(page).getByRole('heading', { name })
 const place = (page: Page, n: number) => layer(page).locator('.big-things li').nth(n - 1)
 const idea = (page: Page, name: string) => layer(page).getByRole('group', { name: 'Ideas' }).getByRole('button', { name, exact: true })
 
 const TODAY = '2027-09-10'
 const YESTERDAY = '2027-09-09'
-/** Until this step, with the main button alone. */
-async function skipTo(page: Page, name: string) {
-  while (!(await question(page, name).isVisible())) await main(page).click()
-}
 const openMorning = async (page: Page, more = {}) => {
   await openDay(page, { at: '08:00', morning: true, ...more })
   await expect(layer(page)).toBeVisible()
@@ -41,11 +35,11 @@ async function answers(page: Page) {
 
 test('from the first question to the start of the day', async ({ page }) => {
   await openMorning(page)
-  await expect(main(page)).toHaveText('Skip')
   await layer(page).getByRole('slider', { name: 'Sleep' }).press('ArrowRight')
   await expect(main(page)).toHaveText('Next')
   await main(page).click()
 
+  await expect(main(page)).toHaveText('Skip')
   await layer(page).getByRole('radiogroup', { name: 'Energy' }).getByRole('radio', { name: 'Good' }).click()
   await layer(page).getByRole('radiogroup', { name: 'Mood' }).getByRole('radio', { name: 'Great' }).click()
   await main(page).click()
@@ -70,12 +64,12 @@ test('from the first question to the start of the day', async ({ page }) => {
 test('with the keys alone', async ({ page }) => {
   await openMorning(page)
   await page.keyboard.press('Enter')
-  await expect(question(page, 'How do you feel?')).toBeVisible()
+  await expect(question(page)).toHaveText('How do you feel?')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(layer(page).getByRole('radiogroup', { name: 'Energy' }).getByRole('radio', { name: 'Low' })).toBeChecked()
   await page.keyboard.press('Enter')
-  await expect(question(page, 'Still open from before')).toBeVisible()
+  await expect(question(page)).toHaveText('Still open from before')
   // On a button, Enter is this button.
   await page.keyboard.press('Enter')
   await expect(layer(page).getByRole('button', { name: 'Today', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -104,7 +98,7 @@ test('four quick clicks on one spot skip all of it, and nothing is changed', asy
 
 test('what is left over: a second click on the same answer puts it back', async ({ page }) => {
   await openMorning(page)
-  await skipTo(page, 'Still open from before')
+  await goTo(page, 'Still open from before')
   const line = layer(page).getByRole('group', { name: 'Send the parcel' })
   for (const [answer, day, status] of [
     ['Today', TODAY, 'open'],
@@ -121,7 +115,7 @@ test('what is left over: a second click on the same answer puts it back', async 
 
 test('an idea can be picked and put back, three are the most, and nothing jumps', async ({ page }) => {
   await openMorning(page)
-  await skipTo(page, 'Your 3 big things today')
+  await goTo(page, 'Your 3 big things today')
   const ideas = layer(page).getByRole('group', { name: 'Ideas' }).getByRole('button')
   const names = await ideas.allTextContents()
   expect(names.length).toBeGreaterThan(3)
@@ -140,7 +134,7 @@ test('an idea can be picked and put back, three are the most, and nothing jumps'
 
 test('words in the field are kept when it is closed', async ({ page }) => {
   await openMorning(page)
-  await skipTo(page, 'Your 3 big things today')
+  await goTo(page, 'Your 3 big things today')
   await layer(page).getByRole('textbox').fill('Water the plants')
   await page.keyboard.press('Escape')
   await expect(layer(page)).toHaveCount(0)
@@ -149,7 +143,7 @@ test('words in the field are kept when it is closed', async ({ page }) => {
 
 test('Ctrl+Z takes back one answer after the other', async ({ page }) => {
   await openMorning(page)
-  await skipTo(page, 'How do you feel?')
+  await goTo(page, 'How do you feel?')
   const mood = layer(page).getByRole('radiogroup', { name: 'Mood' })
   await mood.getByRole('radio', { name: 'Good' }).click()
   await mood.getByRole('radio', { name: 'Great' }).click()

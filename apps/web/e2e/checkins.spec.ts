@@ -1,16 +1,15 @@
 import { expect, type Page } from '@playwright/test'
+import { goTo, layer, main, question, steps } from './checkin.ts'
 import { check, field, openDay } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { test } from './test.ts'
-import { onTwin, unplug } from './twin.ts'
+import { forgetCopy, onTwin, unplug } from './twin.ts'
 
 // When the check-ins come, and that they never come twice. What they ask is in morning.spec.ts and evening.spec.ts.
 
 test.use({ timezoneId: 'UTC' })
 
-const layer = (page: Page) => page.getByRole('dialog', { name: /check-in/ })
 const again = (page: Page) => page.getByRole('button', { name: 'Morning check-in' })
-const main = (page: Page) => layer(page).locator('.checkin-next')
 const evening = (page: Page) => page.getByRole('region', { name: 'Evening check-in' })
 
 /** The next morning, in a planner that knows this browser. */
@@ -25,6 +24,12 @@ test('the morning one opens by itself, once', async ({ page }) => {
   await expect(layer(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(layer(page)).toHaveCount(0)
+  await page.reload()
+  await expect(again(page)).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(layer(page)).toHaveCount(0)
+  // Another laptop asks the server first, which knows about it.
+  await forgetCopy(page)
   await page.reload()
   await expect(again(page)).toBeVisible()
   await page.waitForTimeout(500)
@@ -88,12 +93,12 @@ test('a click beside it does nothing, and the page below gets nothing either', a
 
 test('a reload goes on where it was, with all answers', async ({ page }) => {
   await openDay(page, { at: '08:00', morning: true })
-  await main(page).click()
+  await goTo(page, 'How do you feel?')
   await layer(page).getByRole('radiogroup', { name: 'Mood' }).getByRole('radio', { name: 'Good' }).click()
   await main(page).click()
-  await expect(layer(page).getByRole('heading', { name: 'Still open from before' })).toBeVisible()
+  await expect(question(page)).toHaveText('Still open from before')
   await page.reload()
-  await expect(layer(page).getByRole('heading', { name: 'Still open from before' })).toBeVisible()
+  await expect(question(page)).toHaveText('Still open from before')
   await layer(page).getByRole('button', { name: 'Back' }).click()
   await expect(layer(page).getByRole('radiogroup', { name: 'Mood' }).getByRole('radio', { name: 'Good' })).toBeChecked()
 })
@@ -110,8 +115,8 @@ test('a second tab leaves it alone, and it closes there when it is finished here
 
   // As many quick clicks on the same place as it has steps skip all of it.
   const button = await spot(main(page))
-  const steps = await layer(page).locator('.checkin-dots li').count()
-  await clickFast(page, Array.from({ length: steps }, () => button), 90)
+  const all = await steps(page)
+  await clickFast(page, Array.from({ length: all }, () => button), 90)
   await expect(layer(page)).toHaveCount(0)
   await expect(layer(other)).toHaveCount(0)
   await expect(again(other)).toHaveCount(0)
