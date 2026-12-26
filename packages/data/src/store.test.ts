@@ -79,7 +79,7 @@ describe('a visit', () => {
     expect(store.read().rows).toBe(rows)
   })
 
-  test('looking for news that are not there changes nothing at all', async () => {
+  test('looking for news that are not there changes nothing but the time of the last look', async () => {
     const load = vi.fn<Server['load']>(laptop.twin.load)
     const store = await opened({ server: { ...laptop.twin, load } })
     store.act(add('Gym'))
@@ -98,8 +98,9 @@ describe('a visit', () => {
     store.wake()
     await until(() => load.mock.calls.length === 4)
     await moment()
-    expect(store.read()).toBe(before)
-    expect(tell).not.toHaveBeenCalled()
+    expect(store.read()).toEqual({ ...before, loadedAt: laptop.time })
+    expect(store.read().rows).toBe(before.rows)
+    expect(tell).toHaveBeenCalledOnce()
     expect(put).not.toHaveBeenCalled()
   })
 
@@ -519,6 +520,32 @@ describe('two tabs', () => {
 })
 
 describe('another laptop', () => {
+  test('the page knows when it has heard from the server, and has its news by then', async () => {
+    const first = await settled(laptop.open())
+    first.act(add('Gym'))
+    await settled(first)
+    laptop.closeAll()
+    const { id } = find(first, 'Gym')
+    await laptop.twin.save([{ op: 'set', table: 'items', id, before: {}, after: { title: 'Swim' } }])
+
+    laptop.online = false
+    const store = await ready(laptop.open())
+    await until(() => store.read().failed > 0)
+    expect(titles(store)).toEqual(['Gym'])
+    expect(store.read().loadedAt).toBeNull()
+
+    const seen: (string[] | null)[] = []
+    store.subscribe(() => store.read().loadedAt !== null && seen.push(titles(store)))
+    laptop.online = true
+    await until(() => store.read().loadedAt !== null, store.read)
+    expect(store.read().loadedAt).toBe(laptop.time)
+    expect(seen[0]).toEqual(['Swim'])
+
+    laptop.time += 60_000
+    store.wake()
+    await until(() => store.read().loadedAt === laptop.time, store.read)
+  })
+
   test('its changes come when the owner is back after a while', async () => {
     const store = await opened()
     store.act(add('Gym'))

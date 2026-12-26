@@ -24,6 +24,8 @@ export interface State {
   readonly failed: number
   /** Whether a reload would find everything again, also what the server doesn't have yet. */
   readonly kept: boolean
+  /** When the server last gave its news to this tab, like `Date.now()`. Null: not in this visit, so the rows can be old. */
+  readonly loadedAt: number | null
 }
 
 /** What a step did, for messages. It can look at the planner before and after it. */
@@ -144,7 +146,7 @@ export function openStore({
 }: StoreOptions): Store {
   const name = `lifemaxxing-${userId}`
   const listeners = new Set<() => void>()
-  let state: State = { rows: null, waiting: 0, failed: 0, kept: true }
+  let state: State = { rows: null, waiting: 0, failed: 0, kept: true, loadedAt: null }
   let done: { step: Step; words: string }[] = []
 
   let disk: Disk = memoryDisk()
@@ -163,7 +165,6 @@ export function openStore({
   let isRunning = false
   let shouldLoad = true
   let shouldSend = true
-  let loadedAt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
 
   let isClosed = false
@@ -312,15 +313,19 @@ export function openStore({
     )
     const found = (await server.load(since)).filter(isKept)
     if (isClosed) return
-    loadedAt = now().getTime()
+    const loadedAt = now().getTime()
     const fresh = found.filter(({ table, row }) => onServer[table].get(row.id)?.updated_at !== row.updated_at)
     const newer = newest(marks ?? {}, found)
     const what = marks ? 'news' : 'all'
     if (fresh.length > 0 || !same(marks, newer)) await write((to) => to.loaded(fresh, newer, what))
     marks = newer
-    if (state.rows) return settle(fresh)
-    onServer = withFound(onServer, fresh)
-    show(apply(onServer, changesOf(queue)))
+    if (state.rows) settle(fresh)
+    else {
+      onServer = withFound(onServer, fresh)
+      show(apply(onServer, changesOf(queue)))
+    }
+    // Last, so whoever waits for it finds the news in the rows.
+    publish({ loadedAt })
   }
 
   async function push() {
@@ -444,7 +449,7 @@ export function openStore({
     wake() {
       // At the start, everything is read and loaded anyway.
       if (!isOpen) return
-      const away = now().getTime() - loadedAt >= AWAY
+      const away = now().getTime() - (state.loadedAt ?? 0) >= AWAY
       if (isBehind || away) inBackground(catchUp())
       shouldLoad ||= away
       inBackground(run())
