@@ -23,7 +23,10 @@
   font-weight: 500;
 }
 
-/* The light that follows the mouse. Only the spot moves, the card is never painted again. */
+/* The light that follows the mouse. Only the spot moves, the card is never painted again.
+   The browser needs 100 to 300 ms for a kind of drawing it has not done yet, and the page waits for it.
+   A round shape with a gradient of plain colors is already there from the page itself. With `color-mix` in it,
+   or without the round corners, it is a new kind, and the first move over a card stops the page. */
 .card-light {
   position: absolute;
   inset: 0;
@@ -37,12 +40,15 @@
   left: -15rem;
   width: 30rem;
   height: 30rem;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--g) 15%, transparent), transparent);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--g), transparent);
   opacity: 0;
   transition: opacity 260ms;
 }
 .card-light > i[data-on] {
-  opacity: 1;
+  opacity: 0.15;
+  /* Without it the light becomes a part of the card when it is there, and every move paints the card again. */
+  will-change: translate, opacity;
 }
 
 /* Glass that waits for what belongs into it. */
