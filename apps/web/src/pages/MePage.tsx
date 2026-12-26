@@ -1,5 +1,6 @@
 import { profileOf } from '@lifemaxxing/core'
 import { setLook, useLook } from '../look/look.ts'
+import { Download } from '../me/Download.tsx'
 import { Times } from '../me/Times.tsx'
 import { You } from '../me/You.tsx'
 import { Card } from '../parts/Card.tsx'
@@ -42,6 +43,7 @@ export function MePage() {
         </div>
         <div className={COLUMN}>
           {profile ? <Times world={world} profile={profile} /> : <div className="card quiet" />}
+          {profile && <Download world={world} />}
           {auth && (
             <Card title="Your account">
               <SignOut auth={auth} />

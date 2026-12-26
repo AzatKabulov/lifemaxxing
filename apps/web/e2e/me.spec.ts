@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import type { Row } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { dayList, field, message, openDay, undo } from './day.ts'
 import { spot } from './hand.ts'
@@ -180,4 +182,31 @@ test('what was typed is kept when the page is loaded again right away', async ({
   })
   await page.reload()
   await expect(name(page)).toHaveValue('Robin')
+})
+
+test('the download has every row that is not removed, and the id of the owner is nowhere in it', async ({ page }) => {
+  await openDay(page)
+  await page.getByRole('checkbox', { name: 'Gym', exact: true }).click()
+  await field(page).fill('secret plan')
+  await page.keyboard.press('Enter')
+  await undo(page)
+  await go(page, 'Me')
+  await name(page).fill('Robin')
+  const coming = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download my data' }).click()
+  const file = await coming
+  expect(file.suggestedFilename()).toBe('lifemaxxing-2027-09-10.json')
+  const text = await readFile(await file.path(), 'utf8')
+  const { tables } = JSON.parse(text) as { tables: Record<string, Row[]> }
+
+  // The name was only just typed, and it is in it too.
+  expect(tables.profiles).toMatchObject([{ name: 'Robin' }])
+  await expect.poll(() => profile(page)).toMatchObject({ name: 'Robin' })
+  for (const table of ['items', 'logs', 'areas', 'metrics', 'cards'] as const) {
+    const there = (await onTwin(page, table)).filter((row) => !('deleted_at' in row && row.deleted_at))
+    expect(tables[table]!.map(({ id }) => id).toSorted(), table).toEqual(there.map(({ id }) => id).toSorted())
+    expect(there.length, table).toBeGreaterThan(0)
+  }
+  expect(text).not.toContain((await profile(page))!.user_id)
+  expect(text.toLowerCase()).not.toContain('secret plan')
 })
