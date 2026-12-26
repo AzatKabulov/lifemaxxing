@@ -152,10 +152,21 @@ test.describe('my projects', () => {
 
     await projects(page).getByRole('button', { name: /^Kitchen/ }).click()
     await sheet(page).getByRole('button', { name: 'Remove' }).click()
-    await expect.poll(() => saved(page, 'projects')).toEqual([])
+    // The two of the made-up day stay.
+    const others = ['Learn the guitar', 'Tidy the flat']
+    await expect.poll(async () => (await saved(page, 'projects')).map(({ name }) => name)).toEqual(others)
     await comeBack(page)
-    await expect(projects(page)).toContainText('gets easy in small steps')
+    for (const name of others) await expect(project(page, name)).toBeVisible()
+    await expect(project(page, 'Kitchen')).toHaveCount(0)
     await expect(rings(page)).toContainText('4 of 8 done')
+
+    for (const name of others) {
+      await projects(page).getByRole('button', { name: new RegExp(`^${name}`) }).click()
+      await sheet(page).getByRole('button', { name: 'Remove' }).click()
+      await expect(project(page, name)).toHaveCount(0)
+    }
+    await expect(projects(page)).toContainText('gets easy in small steps')
+    await expect.poll(() => saved(page, 'projects')).toEqual([])
   })
 
   test('a paused one is folded away, and can begin again', async ({ page }) => {
