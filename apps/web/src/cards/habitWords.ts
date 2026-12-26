@@ -4,8 +4,11 @@ import {
   formatLength,
   glassOf,
   lengthFrom,
+  litres,
+  mlFrom,
   ruleOn,
   stepLength,
+  stepMl,
   weekdayName,
   type CardKey,
   type Day,
@@ -16,16 +19,6 @@ import {
 } from '@lifemaxxing/core'
 
 // How the things a habit can count are said, typed and changed step by step.
-
-const litres = (ml: number) => String(Math.round(ml / 10) / 100)
-
-/** "1.5", "1.5 L", "1500 ml" or "1500". A number that is too big for litres means ml. */
-function litresFrom(text: string): number | null {
-  const [, number = '', unit] = /^\s*(\d{1,5}(?:[.,]\d+)?)\s*(ml|l|litres?|liters?)?\s*$/i.exec(text) ?? []
-  const value = Number(number.replace(',', '.'))
-  const ml = unit?.toLowerCase() === 'ml' || (!unit && value > 20) ? value : value * 1000
-  return ml >= 1 && ml <= 20_000 ? Math.round(ml) : null
-}
 
 const wholeFrom = (most: number) => (text: string) => {
   const value = /^\s*\d{1,6}\s*$/.test(text) ? Number(text) : 0
@@ -70,8 +63,8 @@ export const AMOUNTS: Partial<Record<MetricKey, Amount>> = {
     goal: 'How much',
     steps: ['Less', 'More'],
     write: (ml) => `${litres(ml)} L`,
-    read: litresFrom,
-    step: (rows) => stepBy(glassOf(rows)),
+    read: mlFrom,
+    step: (rows) => (value, by) => stepMl(value ?? 0, by, glassOf(rows)),
     problem: 'That is not an amount. Try 1.5 L',
     reached: (have, of) => `${litres(have)} of ${litres(of)} L`,
     logged: (have) => `${litres(have)} L of water is logged`,
