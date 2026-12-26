@@ -184,6 +184,25 @@ test('without a name nothing is added, and Esc with a name adds it', async ({ pa
   await expect.poll(async () => (await habits(page)).map(({ name }) => name)).toEqual(['Zinc'])
 })
 
+test('ideas only show while the name is empty, so nobody adds two at once', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await card(page, 'Habits').getByRole('button', { name: 'New habit' }).click()
+  const name = sheet(page).getByRole('textbox', { name: 'Name' })
+  const idea = sheet(page).getByRole('button', { name: 'Add Gym' })
+  await name.fill('Gy')
+  await expect(idea).toBeHidden()
+  await name.fill('')
+  await idea.click()
+  await expect(idea).toHaveAttribute('aria-pressed', 'true')
+  await idea.click()
+  await expect(idea).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(() => habits(page)).toEqual([])
+  await idea.click()
+  await sheet(page).getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await expect.poll(async () => (await habits(page)).map((habit) => habit.name)).toEqual(['Gym'])
+})
+
 test('leaving the page keeps a new one, and never twice', async ({ page }) => {
   await openDay(page, { empty: true })
   await card(page, 'Habits').getByRole('button', { name: 'New habit' }).click()

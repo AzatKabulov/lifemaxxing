@@ -124,7 +124,8 @@ export function HabitInputs({ world, day, place, open, fields, onChange }: Habit
         />
         {!saved && (
           <div className="mt-3">
-            <Suggestions world={world} offers={ideasOf(world, place, day)} />
+            {/* A click adds one at once. With a name typed too, closing the sheet would add a second one. */}
+            <Suggestions world={world} offers={ideasOf(world, place, day)} hidden={Boolean(fields.name?.trim())} />
           </div>
         )}
       </div>
