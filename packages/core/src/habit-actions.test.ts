@@ -306,6 +306,13 @@ describe('ticking', () => {
     expect(on(untick(tick(higher)))).toMatchObject({ have: 12 })
   })
 
+  test('fills it up when more was taken away than is there now', () => {
+    const world = log(withHabit({ name: 'Read', counts: 'pages' }), 'pages', -8)
+    expect(on(world)).toMatchObject({ have: 0, done: false })
+    expect(on(tick(world))).toMatchObject({ have: 20, done: true })
+    expect(on(untick(tick(world)))).toMatchObject({ have: 0, done: false })
+  })
+
   test('that is not enough any more can not be taken back, because the circle is open already', () => {
     const world = tick(log(withHabit({ counts: 'pages' }), 'pages', 12))
     const higher = after(world, setGoal(world, { metric: 'pages', value: 30 }))

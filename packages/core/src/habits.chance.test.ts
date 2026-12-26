@@ -56,11 +56,12 @@ const goalOf = (book: Book, what: string, day: Day) =>
 function look(book: Book, id: string, day: Day) {
   const { counts } = planOf(book.habits[id]!, day)
   const logs = book.logs.filter((log) => log.what === (counts ?? id) && log.day === day)
-  if (counts === null) return { have: Math.min(1, logs.length), of: 1, done: logs.length > 0 }
+  if (counts === null) return { sum: logs.length, have: Math.min(1, logs.length), of: 1, done: logs.length > 0 }
   const isLast = METRICS[counts].adds === 'last'
-  const have = isLast ? (logs.at(-1)?.value ?? 0) : exact(logs.reduce((sum, { value }) => sum + value, 0))
+  const sum = isLast ? (logs.at(-1)?.value ?? 0) : exact(logs.reduce((all, { value }) => all + value, 0))
+  const have = Math.max(0, sum)
   const of = goalOf(book, counts, day) ?? 1
-  return { have, of, done: have >= of }
+  return { sum, have, of, done: have >= of }
 }
 
 const timesDone = (book: Book, id: string, day: Day) =>
@@ -151,7 +152,7 @@ function tickInBook(book: Book, id: string, day: Day, today: Day, done: boolean)
   const without = look(others, id, day)
   if (!done && without.done) return
   book.logs = others.logs
-  if (done) book.logs.push({ what, day, value: counts ? exact(without.of - without.have) : 1, who: id })
+  if (done) book.logs.push({ what, day, value: counts ? exact(without.of - without.sum) : 1, who: id })
 }
 
 // ---------------------------------------------------------------------------

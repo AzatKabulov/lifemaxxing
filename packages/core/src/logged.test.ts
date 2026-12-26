@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { logMetric, removeLog, type NewLog } from './actions.ts'
-import { add, set, type Tables, type World } from './changes.ts'
-import { amountOn, hasLogs, lastLogOn, logsOn, targetOn } from './logged.ts'
+import { addItem, finishItem, logMetric, removeLog, reopenItem, type NewLog } from './actions.ts'
+import { add, set, undo, type Tables, type World } from './changes.ts'
+import { amountOn, hasLogs, lastLogOn, logsOn, sumOn, targetOn } from './logged.ts'
 import { findMetric } from './start.ts'
 import { after, startedWorld } from './testing.ts'
 
@@ -43,6 +43,22 @@ describe('how much there was on a day', () => {
     const [first] = world.rows.logs.keys()
     expect(amountOn(world.rows, 'water_ml', TODAY)).toBe(250)
     expect(amountOn(after(world, removeLog(world, { id: first! })).rows, 'water_ml', TODAY)).toBeNull()
+  })
+
+  test('is never less than nothing, whatever was taken away', () => {
+    // A line counted 20 pages, 8 of them were taken away on the card, and then the line was opened again.
+    let world = startedWorld()
+    world = after(world, addItem(world, { title: 'Read', day: TODAY, amount: 20, metric_id: findMetric(world.rows, 'pages')!.id }))
+    const [{ id } = { id: '' }] = world.rows.items.values()
+    world = count(after(world, finishItem(world, { id })), { metric: 'pages', value: -8 })
+    expect(amountOn(world.rows, 'pages', TODAY)).toBe(12)
+    const step = reopenItem(world, { id })
+    const opened = after(world, step)
+    expect(amountOn(opened.rows, 'pages', TODAY)).toBe(0)
+    // Whoever works out the next log needs the true sum.
+    expect(sumOn(opened.rows, 'pages', TODAY)).toBe(-8)
+    expect(amountOn(after(opened, undo(opened, step)).rows, 'pages', TODAY)).toBe(12)
+    expect(amountOn(count(startedWorld(), { metric: 'steps', value: -5 }).rows, 'steps', TODAY)).toBe(0)
   })
 
   test('is unknown without any log, which is not the same as zero', () => {

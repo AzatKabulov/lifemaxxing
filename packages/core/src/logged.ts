@@ -86,15 +86,22 @@ export const hasLogs = (rows: Tables, day: Day): boolean => [...indexOf(rows.log
 export const tidySum = (value: number): number => Math.round(value * 1_000_000) / 1_000_000
 
 /**
- * How much there was on a day: all of it for water, the last one that was entered for steps, and 1 for a yes.
- * `null`: nothing logged.
+ * All logs of a day together. It can be below 0: a line counted 20 pages, some were taken away on the card, and then
+ * the line was opened again. Only what works out the next log needs to know that.
+ */
+export const sumOn = (rows: Tables, metric: Counted, day: Day): number =>
+  tidySum(logsOn(rows, metric, day).reduce((sum, { value }) => sum + value, 0))
+
+/**
+ * How much there was on a day: all of it for water, the last one that was entered for steps, and 1 for a yes. Never
+ * less than 0. `null`: nothing logged.
  */
 export function amountOn(rows: Tables, metric: Counted, day: Day): number | null {
   const logs = logsOn(rows, metric, day)
   if (logs.length === 0) return null
   const adds = rowOf(rows, metric)?.adds
   if (adds === 'check') return 1
-  return adds === 'last' ? logs.at(-1)!.value : tidySum(logs.reduce((sum, log) => sum + log.value, 0))
+  return Math.max(0, adds === 'last' ? logs.at(-1)!.value : sumOn(rows, metric, day))
 }
 
 type Goal = Rows['metric_targets']

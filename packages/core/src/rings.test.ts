@@ -42,6 +42,11 @@ describe('the rings', () => {
     expect(ringsOf(count(startedWorld(), water(9)).rows, TODAY)).toEqual([{ key: 'water', have: 9, of: 6, part: 1 }])
   })
 
+  test('are empty and not less than that when more water was taken away than was there', () => {
+    const { rows } = count(startedWorld(), { metric: 'water_ml', value: -250 })
+    expect(ringsOf(rows, TODAY)).toEqual([{ key: 'water', have: 0, of: 6, part: 0 }])
+  })
+
   test('count parts of a glass too', () => {
     const { rows } = count(startedWorld(), { metric: 'water_ml', value: 330 })
     expect(ringsOf(rows, TODAY)).toEqual([{ key: 'water', have: 1.3, of: 6, part: 0.22 }])
