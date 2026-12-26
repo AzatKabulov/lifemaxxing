@@ -93,10 +93,10 @@ export function MoveCard({ world, day, today }: CardProps) {
     <Card
       className="move-card"
       title="Move my body"
-      icon={<Footprints className="size-7" />}
+      icon={<Footprints className="size-6" />}
       aside={
         <RoundButton label="Goals for moving" onClick={() => setOpen(true)}>
-          <SlidersHorizontal className="size-4" />
+          <SlidersHorizontal className="size-4.5" />
         </RoundButton>
       }
     >

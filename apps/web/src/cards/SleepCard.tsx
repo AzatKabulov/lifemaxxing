@@ -11,9 +11,9 @@ import { Checks } from './Checks.tsx'
 import { NotYet } from './NotYet.tsx'
 import { goalWords, SleepSheet, sleepWords } from './SleepSheet.tsx'
 
-/** The moon of the preview. */
+/** The moon of the preview. It fills only a part of its box, so the box reaches out a little and takes as much room as other icons. */
 const Moon = () => (
-  <svg viewBox="0 0 24 24" className="size-8 flex-none" fill="currentColor" aria-hidden="true">
+  <svg viewBox="0 0 24 24" className="-mx-1 size-8 flex-none" fill="currentColor" aria-hidden="true">
     <path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.8 8.8 0 1 0 11.1 11.1z" />
   </svg>
 )
@@ -46,7 +46,7 @@ export function SleepCard({ world, day, today }: CardProps) {
         <>
           {minutes !== null && <Chip>{chipOf(minutes, goal)}</Chip>}
           <RoundButton label="Goal and times" onClick={() => setOpen(true)}>
-            <SlidersHorizontal className="size-4" />
+            <SlidersHorizontal className="size-4.5" />
           </RoundButton>
         </>
       }

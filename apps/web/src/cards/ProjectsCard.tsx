@@ -58,7 +58,7 @@ export function ProjectsCard({ world, day, today }: CardProps) {
         icon={<FolderOpen className="size-6" />}
         aside={
           <RoundButton ref={plus} label="New project" onClick={() => setOpened(NEW_PROJECT)}>
-            <Plus className="size-5" />
+            <Plus className="size-4.5" />
           </RoundButton>
         }
       >
