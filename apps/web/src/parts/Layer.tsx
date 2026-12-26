@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useLessMotion } from '../look/look.ts'
 import { FADE, SPRING } from '../look/timing.ts'
 import { RoundButton } from './Button.tsx'
+import { hush } from './messages.ts'
 
 // Open sheets and dialogs, the newest last. Only the newest one listens, everything below ignores mouse and keys.
 // This goes straight to the page and not through React: closing and waking up the page below are one step,
@@ -62,6 +63,8 @@ function Panel({ side, title, onClose, children, actions }: PanelProps) {
     const layer = root.current
     if (!present || !layer) return
     const remove = putOnTop(layer)
+    // An old message belongs to the page below. On a phone it would lie over the buttons of this one.
+    hush()
     // A field that wants the focus already has it by now.
     if (!layer.contains(document.activeElement)) panel.current?.focus({ preventScroll: true })
     return () => {

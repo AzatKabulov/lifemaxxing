@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { check, dayList, openDay, words } from './day.ts'
+import { check, dayList, field, message, openDay, sheet, words } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
@@ -170,6 +170,31 @@ test('Undo in a message works at once, and the page under it too', async ({ page
   const [x, y] = await spot(button(page, 'Start'))
   await page.mouse.click(x, y)
   await expect(page.getByText('1 presses')).toBeVisible()
+})
+
+test.describe('with a finger on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: 'UTC' })
+
+  test('an old message does not lie over the buttons of a sheet', async ({ page }) => {
+    await openDay(page)
+    await still(page)
+    await field(page).fill('buy bread')
+    await page.keyboard.press('Enter')
+    await expect(message(page).getByRole('button', { name: 'Undo' })).toBeVisible()
+    await words(page, 'Call Mum').tap()
+    await expect(sheet(page)).toBeVisible()
+    await still(page)
+    for (const name of ['Remove', 'OK']) {
+      const wrong = await sheet(page)
+        .getByRole('button', { name, exact: true })
+        .evaluate((one) => {
+          const { left, top, width, height } = one.getBoundingClientRect()
+          const places = [0.1, 0.3, 0.5, 0.7, 0.9].map((part) => document.elementFromPoint(left + width * part, top + height / 2))
+          return places.filter((hit) => !one.contains(hit)).length
+        })
+      expect(wrong, `places on "${name}" that hit something else`).toBe(0)
+    }
+  })
 })
 
 test('the page can be clicked while a side sheet still fades away', async ({ page }) => {
