@@ -25,6 +25,7 @@ import { Digits } from '../parts/Digits.tsx'
 import { say } from '../parts/messages.ts'
 import { useAct } from '../planner/useAct.ts'
 import type { CardProps } from './card.ts'
+import { Checks } from './Checks.tsx'
 import { FoodSheet } from './FoodSheet.tsx'
 import type { Basin } from './water/draw.ts'
 import { Glass } from './water/Glass.tsx'
@@ -141,6 +142,7 @@ export function FoodCard({ world, day, today }: CardProps) {
           Undo
         </Button>
       </div>
+      <Checks world={world} day={day} today={today} card="food" />
       <FoodSheet world={world} day={day} open={isOpen} onClose={() => setOpen(false)} />
     </Card>
   )
