@@ -202,7 +202,10 @@ async function warmToday(page) {
   await page.mouse.up()
   await page.waitForTimeout(500)
   await swipe(page, 220)
-  await pourWater(page)
+  // Only one glass. The first time the mouse goes over the card is measured, because there the page once stopped
+  // for half a second: the light that follows the mouse was a kind of drawing the browser had not done yet.
+  await page.getByRole('button', { name: 'Pour a glass' }).click()
+  await page.waitForTimeout(1500)
   await page.locator('.page').evaluate((element) => element.scrollTo(0, 0))
 }
 
