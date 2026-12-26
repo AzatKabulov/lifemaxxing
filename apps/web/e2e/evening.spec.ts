@@ -82,6 +82,18 @@ test('the score is the same after the rest has moved to tomorrow', async ({ page
   expect((await dayRow(page))?.evening_skipped).toBe(true)
 })
 
+test('a habit that is due stands there too, and its tick is the one of its card', async ({ page }) => {
+  await openDay(page, { at: '21:30' })
+  const habits = page.getByRole('region', { name: 'Habits' })
+  await habits.getByRole('button', { name: 'Add Make the bed' }).click()
+  await expect(habits.getByRole('checkbox', { name: 'Make the bed' })).not.toBeChecked()
+  await enter(page)
+  await tick(page, 'Make the bed').click()
+  await expect(tick(page, 'Make the bed')).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(habits.getByRole('checkbox', { name: 'Make the bed' })).toBeChecked()
+})
+
 test('many leftovers: all of them with one click, and Ctrl+Z takes back all of it', async ({ page }) => {
   await openDay(page, { at: '21:30' })
   const names = ['Wash the car', 'Call the bank', 'Fix the bike', 'Iron the shirts', 'Sort the mail', 'Clean the desk', 'Buy stamps']
