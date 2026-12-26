@@ -1,6 +1,9 @@
+import { COLORS } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
+import { weakText } from './contrast.ts'
 import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
 import { clickFast, spot } from './hand.ts'
+import { still } from './still.ts'
 import { test } from './test.ts'
 import { forgetCopy, onTwin } from './twin.ts'
 
@@ -391,4 +394,38 @@ test.describe('the quote', () => {
     await page.keyboard.press('Escape')
     await expect(line(page)).toHaveText(first!)
   })
+})
+
+test.describe('all words of the three cards can be read', () => {
+  // Contrast is measured behind every word, pixel by pixel. That takes a busy computer a while.
+  test.describe.configure({ timeout: 40_000 })
+
+  for (const { key: color, name } of COLORS) {
+    test(`in ${name}`, async ({ page }) => {
+      await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color, sound: false })
+      await openToday(page)
+      await addProject(page, 'Kitchen', 'Measure', 'Pick a color')
+      await check(page, 'Measure').click()
+      await expect(steps(page, 'Kitchen')).toHaveText(['Pick a color'])
+      await expect(message(page)).toBeEmpty({ timeout: 15_000 })
+      for (const card of [calm, projects, quotes]) {
+        await card(page).scrollIntoViewIfNeeded()
+        await still(page)
+        expect(await weakText(page, card(page))).toEqual([])
+      }
+      await projects(page).getByRole('button', { name: /^Kitchen/ }).click()
+      await still(page)
+      expect(await weakText(page, sheet(page))).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(sheet(page)).toHaveCount(0)
+
+      // The circle is at its biggest and brightest behind the words when it turns around.
+      await calm(page).scrollIntoViewIfNeeded()
+      await page.clock.pauseAt(new Date('2027-09-10T13:20:00Z'))
+      await start(page).click()
+      await page.clock.runFor(3900)
+      await expect.poll(() => full(page)).toBeGreaterThan(0.95)
+      expect(await weakText(page, calm(page))).toEqual([])
+    })
+  }
 })
