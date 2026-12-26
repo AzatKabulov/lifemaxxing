@@ -1,0 +1,564 @@
+import { dialPlace } from '@lifemaxxing/core'
+import { expect, type Page } from '@playwright/test'
+import { field, message, openDay, sheet, undo } from './day.ts'
+import { clickFast, spot } from './hand.ts'
+import { still } from './still.ts'
+import { test } from './test.ts'
+import { forgetCopy, onTwin } from './twin.ts'
+
+// Sleep, Move my body and Reading.
+
+test.use({ timezoneId: 'UTC' })
+
+type Name = 'Sleep' | 'Move my body' | 'Reading'
+const card = (page: Page, name: Name) => page.getByRole('region', { name, exact: true })
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
+const rings = (page: Page) => page.getByRole('region', { name: 'Rings' })
+const score = (page: Page) => page.getByRole('img', { name: /^Day score/ })
+const day = (page: Page, name: RegExp) => page.getByRole('radio', { name }).first()
+const openYesterday = (page: Page) => day(page, /^Thursday, 9/).click()
+const openTomorrow = (page: Page) => day(page, /^Saturday, 11/).click()
+const NOT_YET = 'That day has not come yet.'
+
+const dial = (page: Page) => page.getByRole('slider', { name: 'Sleep' })
+const steps = (page: Page) => card(page, 'Move my body').getByRole('img', { name: /steps?$/ })
+const typedSteps = (page: Page) => card(page, 'Move my body').getByRole('textbox', { name: 'Steps' })
+const pages = (page: Page) => card(page, 'Reading').getByRole('img', { name: /pages?$/ })
+
+/** What the server has for something that is counted, one log after the other. */
+async function logs(page: Page, key: string) {
+  const metric = (await onTwin(page, 'metrics')).find((row) => 'key' in row && row.key === key)
+  const all = (await onTwin(page, 'logs')) as { metric_id: string; deleted_at: string | null; day: string; value: number; meta: object }[]
+  return all.filter((log) => log.metric_id === metric?.id && !log.deleted_at)
+}
+const values = async (page: Page, key: string, on = '2027-09-10') => (await logs(page, key)).filter((log) => log.day === on).map(({ value }) => value)
+
+/** Where the handle stands for a night of this length. */
+async function handle(page: Page, minutes: number) {
+  const turn = Math.PI * (1 - dialPlace(minutes, { from: 420, to: 540 }))
+  return spot(dial(page), (290 + 205 * Math.cos(turn)) / 580, (272 - 205 * Math.sin(turn)) / 284)
+}
+
+/** Pulls the handle there and holds it. */
+async function pull(page: Page, from: number, to: number) {
+  await dial(page).scrollIntoViewIfNeeded()
+  await page.mouse.move(...(await handle(page, from)))
+  await page.mouse.down()
+  await page.mouse.move(...(await handle(page, to)), { steps: 12 })
+}
+
+const fromTheServer = async (page: Page) => {
+  await forgetCopy(page)
+  await page.reload()
+  await rings(page).waitFor()
+}
+
+test.describe('sleep', () => {
+  test('only the number moves while the dial is pulled, and letting go is one step', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await still(page)
+    await expect(card(page, 'Sleep')).toContainText('Goal: 7 to 9 hours')
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+    await pull(page, 300, 450)
+    await expect(dial(page)).toHaveAttribute('aria-valuenow', '450')
+    await expect(card(page, 'Sleep')).toContainText('On track')
+    expect(await logs(page, 'sleep_min')).toEqual([])
+    await page.mouse.up()
+    await expect.poll(() => values(page, 'sleep_min')).toEqual([450])
+
+    // Nobody said a time, so none is made up.
+    await expect(card(page, 'Sleep')).toContainText('Add the times')
+    expect((await logs(page, 'sleep_min'))[0]!.meta).toEqual({})
+
+    await pull(page, 450, 345)
+    await page.mouse.up()
+    await expect(card(page, 'Sleep')).toContainText('Under your goal')
+    await expect.poll(() => values(page, 'sleep_min')).toEqual([345])
+    await fromTheServer(page)
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', '5 h 45 min, fair')
+  })
+
+  test('Undo takes back one pull at a time', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await still(page)
+    await pull(page, 300, 450)
+    await page.mouse.up()
+    await pull(page, 450, 600)
+    await page.mouse.up()
+    await expect(card(page, 'Sleep')).toContainText('Long night')
+    await page.keyboard.press('Control+z')
+    await expect(dial(page)).toHaveAttribute('aria-valuenow', '450')
+    await expect(message(page)).toContainText('Undone: Sleep, 10 h')
+    await page.keyboard.press('Control+z')
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+    await expect(card(page, 'Sleep')).not.toContainText('On track')
+  })
+
+  test('twenty fast keys are one step, and Esc lets go without a change', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await dial(page).focus()
+    for (let i = 0; i < 20; i += 1) await page.keyboard.press('ArrowRight')
+    // The first key takes the goal, the others go on from there.
+    await expect(dial(page)).toHaveAttribute('aria-valuenow', '705')
+    await expect.poll(() => values(page, 'sleep_min')).toEqual([705])
+    await page.keyboard.press('ArrowLeft')
+    await expect(dial(page)).toHaveAttribute('aria-valuenow', '690')
+    await page.keyboard.press('Escape')
+    await expect(dial(page)).toHaveAttribute('aria-valuenow', '705')
+    await page.keyboard.press('Control+z')
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+  })
+
+  test('keys count for their own day, also when another one opens right after them', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await openYesterday(page)
+    await dial(page).focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await page.evaluate(() => history.back())
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good')
+    await expect.poll(() => values(page, 'sleep_min', '2027-09-09')).toEqual([435])
+    expect(await values(page, 'sleep_min')).toEqual([])
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+  })
+
+  test('a night across midnight: the times make the length, and the dial moves the beginning', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await openYesterday(page)
+    await button(page, 'Add the times').click()
+    await expect(sheet(page)).toContainText('The night before yesterday')
+    await sheet(page).getByRole('textbox', { name: 'Fell asleep' }).fill('23:30')
+    await expect(sheet(page)).toContainText('With both times, the night counts.')
+    await sheet(page).getByRole('textbox', { name: 'Got up' }).fill('7')
+    await expect(sheet(page)).toContainText('That makes 7 h 30 min.')
+    await button(page, 'OK').click()
+    await expect(message(page)).toContainText('Sleep, 23:30 to 07:00')
+    await expect(card(page, 'Sleep')).toContainText('23:30 to 07:00')
+    await expect(dial(page)).toHaveAttribute('aria-valuenow', '450')
+
+    // The next night starts with the same time of getting up.
+    await page.getByRole('button', { name: 'Back to today' }).click()
+    await still(page)
+    await pull(page, 420, 480)
+    await expect(card(page, 'Sleep')).toContainText('23:00 to 07:00')
+    await pull(page, 480, 375)
+    await expect(card(page, 'Sleep')).toContainText('00:45 to 07:00')
+    await page.mouse.up()
+    await expect.poll(async () => (await logs(page, 'sleep_min')).map(({ value, meta }) => [value, meta])).toEqual([
+      [450, { from: 1410, to: 420 }],
+      [375, { from: 45, to: 420 }],
+    ])
+    await fromTheServer(page)
+    await expect(card(page, 'Sleep')).toContainText('00:45 to 07:00')
+  })
+
+  test('one time is enough when the length is known, and a slip of the hand is not saved', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await field(page).fill('slept 7h30')
+    await page.keyboard.press('Enter')
+    await button(page, 'Add the times').click()
+    const [asleep, up] = ['Fell asleep', 'Got up'].map((name) => sheet(page).getByRole('textbox', { name }))
+    await up!.fill('7')
+    await expect(asleep!).toHaveValue('23:30')
+    await asleep!.fill('11:00')
+    await expect(sheet(page)).toContainText('That would be 20 h.')
+    await button(page, 'OK').click()
+    await expect(sheet(page)).toBeVisible()
+    await asleep!.fill('23')
+    await page.keyboard.press('Enter')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(card(page, 'Sleep')).toContainText('23:00 to 07:00')
+    await undo(page)
+    await expect(card(page, 'Sleep')).toContainText('Add the times')
+    await expect(dial(page)).toHaveAttribute('aria-valuenow', '450')
+  })
+
+  test('a new goal changes the words, the chip and the dial at once, and only from that day on', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await field(page).fill('slept 7h, slept 7h yesterday')
+    await page.keyboard.press('Enter')
+    await expect(card(page, 'Sleep')).toContainText('On track')
+    await button(page, 'Goal and times').click()
+    await sheet(page).getByRole('textbox', { name: 'At least' }).fill('7.5')
+    await page.keyboard.press('Escape')
+    await expect(message(page)).toContainText('Your goal is 7:30 to 9 hours now')
+    await expect(card(page, 'Sleep')).toContainText('Goal: 7:30 to 9 hours')
+    await expect(card(page, 'Sleep')).toContainText('Under your goal')
+    await expect(dial(page)).toHaveAttribute('aria-valuetext', '7 h, fair')
+    await openYesterday(page)
+    await expect(card(page, 'Sleep')).toContainText('On track')
+    await expect(card(page, 'Sleep')).toContainText('Goal: 7 to 9 hours')
+  })
+})
+
+test.describe('moving', () => {
+  test('ten fast clicks on plus count ten times, and each can be taken back', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await still(page)
+    const plus = button(page, '500 steps more')
+    await plus.scrollIntoViewIfNeeded()
+    const place = await spot(plus)
+    await clickFast(page, Array.from({ length: 10 }, () => place), 60)
+    await expect(steps(page)).toHaveAccessibleName('5000 steps')
+    await expect(card(page, 'Move my body').getByRole('progressbar', { name: 'Steps' })).toHaveAttribute('aria-valuenow', '63')
+    await page.keyboard.press('Control+z')
+    await expect(steps(page)).toHaveAccessibleName('4500 steps')
+    await button(page, '500 steps less').click()
+    await expect(steps(page)).toHaveAccessibleName('4000 steps')
+    await expect.poll(() => values(page, 'steps')).toEqual([4000])
+  })
+
+  test('a typed number is saved once it is finished, and holding plus is one step', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await typedSteps(page).click()
+    await page.keyboard.type('6240', { delay: 40 })
+    await expect(steps(page)).toHaveAccessibleName('6240 steps')
+    await page.waitForTimeout(900)
+    expect(await logs(page, 'steps')).toEqual([])
+    await page.keyboard.press('Enter')
+    await expect.poll(() => values(page, 'steps')).toEqual([6240])
+
+    await still(page)
+    await page.mouse.move(...(await spot(button(page, '500 steps more'))))
+    await page.mouse.down()
+    await page.waitForTimeout(900)
+    expect(await values(page, 'steps')).toEqual([6240])
+    await page.mouse.up()
+    await expect.poll(async () => (await values(page, 'steps'))[0]).toBeGreaterThan(7500)
+    await page.keyboard.press('Control+z')
+    await expect(steps(page)).toHaveAccessibleName('6240 steps')
+    await fromTheServer(page)
+    await expect(steps(page)).toHaveAccessibleName('6240 steps')
+  })
+
+  test('nonsense is not saved, and the number stays', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await typedSteps(page).fill('4000')
+    await page.keyboard.press('Enter')
+    await typedSteps(page).fill('many')
+    await page.keyboard.press('Tab')
+    await expect(card(page, 'Move my body')).toContainText('That is not a number. Try 6000')
+    await typedSteps(page).fill('')
+    await page.keyboard.press('Tab')
+    await expect(typedSteps(page)).toHaveValue('4000')
+    expect(await values(page, 'steps')).toEqual([4000])
+  })
+
+  test('a tap ticks the open line, with its minutes, the ring and the score, and Undo takes all of it back', async ({ page }) => {
+    await openDay(page)
+    const move = card(page, 'Move my body')
+    await expect(move).toContainText('No workout yet')
+    await expect(rings(page)).toContainText('3 of 7 done')
+    await expect(score(page)).toHaveAccessibleName(/55/)
+    await move.getByRole('button', { name: /^Gym/ }).click()
+    await expect(page.locator('.effect-pop')).toHaveText('+1')
+    await expect(move).toContainText('60 min workout')
+    await expect(rings(page)).toContainText('4 of 7 done')
+    await expect(score(page)).toHaveAccessibleName(/62/)
+    await expect(page.getByRole('button', { name: 'Done (4)' })).toBeVisible()
+
+    await move.getByRole('button', { name: /^Gym/ }).click()
+    await expect(message(page)).toContainText('"Gym" is done already.')
+    await expect(rings(page)).toContainText('4 of 7 done')
+
+    await page.keyboard.press('Control+z')
+    await expect(move).toContainText('No workout yet')
+    await expect(rings(page)).toContainText('3 of 7 done')
+    await expect(score(page)).toHaveAccessibleName(/55/)
+  })
+
+  test('four fast taps add four finished lines, and they are still there on another laptop', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await still(page)
+    const move = card(page, 'Move my body')
+    await move.scrollIntoViewIfNeeded()
+    const spots = await Promise.all([/^Walk/, /^Run/, /^Gym/, /^Yoga/].map((name) => spot(move.getByRole('button', { name }), 0.3)))
+    await clickFast(page, spots, 100)
+    await expect(move).toContainText('2 h 30 min workout')
+    await expect(rings(page)).toContainText('4 of 4 done')
+    await expect.poll(() => values(page, 'workout_min')).toHaveLength(4)
+    await fromTheServer(page)
+    await expect(move).toContainText('2 h 30 min workout')
+  })
+
+  test('goals: steps change the bar at once, and a workout can get its first one', async ({ page }) => {
+    await openDay(page, { empty: true })
+    const move = card(page, 'Move my body')
+    await field(page).fill('4000 steps')
+    await page.keyboard.press('Enter')
+    await expect(move.getByRole('progressbar', { name: 'Steps' })).toHaveAttribute('aria-valuenow', '50')
+    await button(page, 'Goals for moving').click()
+    await expect(sheet(page).getByRole('textbox', { name: 'Workout a day' })).toHaveValue('')
+    await sheet(page).getByRole('textbox', { name: 'Steps a day' }).fill('5000')
+    await sheet(page).getByRole('textbox', { name: 'Workout a day' }).fill('45')
+    await button(page, 'Close').click()
+    await expect(message(page)).toContainText('Your goals changed')
+    await expect(move).toContainText('of 5000 steps')
+    await expect(move.getByRole('progressbar', { name: 'Steps' })).toHaveAttribute('aria-valuenow', '80')
+    await expect(move).toContainText('0 of 45 min workout')
+    await undo(page)
+    await expect(move).toContainText('of 8000 steps')
+    await expect(move).toContainText('No workout yet')
+  })
+})
+
+test.describe('reading', () => {
+  test('ten fast clicks count ten pages, and Undo takes them back one by one', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await still(page)
+    const more = button(page, 'More pages')
+    await more.scrollIntoViewIfNeeded()
+    const place = await spot(more)
+    await clickFast(page, Array.from({ length: 10 }, () => place), 60)
+    await expect(pages(page)).toHaveAccessibleName('10 pages')
+    await page.keyboard.press('Control+z')
+    await page.keyboard.press('Control+z')
+    await expect(pages(page)).toHaveAccessibleName('8 pages')
+    await button(page, '+ 10 pages').click()
+    await expect(pages(page)).toHaveAccessibleName('18 pages')
+    await fromTheServer(page)
+    await expect(pages(page)).toHaveAccessibleName('18 pages')
+  })
+
+  test('while a button is held only the number runs, and letting go is one log', async ({ page }) => {
+    await openDay(page, { empty: true })
+    await still(page)
+    const count = async () => Number.parseInt((await pages(page).getAttribute('aria-label')) ?? '', 10)
+    const more = button(page, 'More pages')
+    await more.scrollIntoViewIfNeeded()
+    await page.mouse.move(...(await spot(more)))
+    await page.mouse.down()
+    await expect.poll(count).toBeGreaterThan(5)
+    expect(await logs(page, 'pages')).toEqual([])
+    await page.mouse.up()
+    const reached = await count()
+    await expect.poll(() => values(page, 'pages')).toEqual([reached])
+
+    // Down to 0 and not further, however long it is held.
+    await page.mouse.move(...(await spot(button(page, 'Fewer pages'))))
+    await page.mouse.down()
+    await expect.poll(count).toBe(0)
+    await page.waitForTimeout(200)
+    await page.mouse.up()
+    await expect.poll(() => values(page, 'pages')).toEqual([reached, -reached])
+    await page.keyboard.press('Control+z')
+    await expect.poll(count).toBe(reached)
+  })
+
+  test('a line that counts pages and the card say the same', async ({ page }) => {
+    await openDay(page)
+    await page.getByRole('checkbox', { name: 'Read 20 pages' }).click()
+    await expect(pages(page)).toHaveAccessibleName('20 pages')
+    await expect(card(page, 'Reading').getByRole('progressbar', { name: 'Pages' })).toHaveAttribute('aria-valuenow', '100')
+    await button(page, 'Fewer pages').click()
+    await expect(pages(page)).toHaveAccessibleName('19 pages')
+    await page.getByRole('checkbox', { name: 'Read 20 pages' }).click()
+    await expect(pages(page)).toHaveAccessibleName('0 pages')
+    await button(page, 'More pages').click()
+    await expect(pages(page)).toHaveAccessibleName('1 page')
+  })
+})
+
+test('the number shines once when a click reaches the goal, but not on a past day', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await page.evaluate(() => {
+    const seen = { rays: 0 }
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) for (const node of addedNodes) if ((node as Element).className === 'effect-ray') seen.rays += 1
+    }).observe(document.body, { childList: true, subtree: true })
+    Object.assign(window, { seen })
+  })
+  const rays = () => page.evaluate(() => (window as unknown as { seen: { rays: number } }).seen.rays)
+  const ten = button(page, '+ 10 pages')
+  await ten.click()
+  expect(await rays()).toBe(0)
+  await ten.click()
+  await expect.poll(rays).toBe(10)
+  await ten.click()
+  await typedSteps(page).fill('7900')
+  await page.keyboard.press('Enter')
+  expect(await rays()).toBe(10)
+  await button(page, '500 steps more').click()
+  await expect.poll(rays).toBe(20)
+
+  await openYesterday(page)
+  await ten.click()
+  await ten.click()
+  await expect(pages(page)).toHaveAccessibleName('20 pages')
+  expect(await rays()).toBe(20)
+})
+
+test('a habit that counts pages, the third ring and the score go along with the card', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await expect.poll(async () => (await onTwin(page, 'metrics')).length).toBeGreaterThan(5)
+  await page.evaluate(() => {
+    const twin = JSON.parse(localStorage.getItem('twin')!)
+    const metric = twin.rows.metrics.find((row: { key: string }) => row.key === 'pages')
+    const kept = { user_id: metric.user_id, created_at: metric.created_at, updated_at: metric.updated_at, deleted_at: null }
+    const empty = { area_id: null, weekdays: null, times_per_week: null, at_min: null, amount: null, dose: null, look: {}, card: null, sort: 1 }
+    const id = '00000000-0000-4000-8000-0000000000aa'
+    twin.rows.habits = [{ id, ...kept, ...empty, name: 'Read', icon: '', metric_id: metric.id, kind: 'build', start_day: '2027-09-01', end_day: null }]
+    localStorage.setItem('twin', JSON.stringify(twin))
+  })
+  await fromTheServer(page)
+  await expect(rings(page)).toContainText('0 of 1 done')
+  await button(page, '+ 10 pages').click()
+  await expect(rings(page)).toContainText('0 of 1 done')
+  await button(page, '+ 10 pages').click()
+  await expect(rings(page)).toContainText('1 of 1 done')
+  await expect(score(page)).toHaveAccessibleName(/50/)
+  await page.keyboard.press('Control+z')
+  await expect(rings(page)).toContainText('0 of 1 done')
+  await expect(score(page)).toHaveAccessibleName(/\b0/)
+
+  // A lower goal is reached at once.
+  await button(page, 'Goal for reading').click()
+  await sheet(page).getByRole('textbox', { name: 'Pages a day' }).fill('10')
+  await button(page, 'OK').click()
+  await expect(card(page, 'Reading')).toContainText('of 10 pages')
+  await expect(rings(page)).toContainText('1 of 1 done')
+  await expect(score(page)).toHaveAccessibleName(/50/)
+})
+
+test('all of it works with the keys only', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await button(page, 'Goal and times').focus()
+  await page.keyboard.press('Tab')
+  await expect(dial(page)).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Tab')
+  await expect(button(page, 'Add the times')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await sheet(page).getByRole('textbox', { name: 'Got up' }).focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  await expect(card(page, 'Sleep')).toContainText('00:00 to 07:00')
+
+  await typedSteps(page).focus()
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Tab')
+  await expect(card(page, 'Move my body').getByRole('button', { name: /^Walk/ })).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(card(page, 'Move my body')).toContainText('30 min workout')
+  await expect.poll(() => values(page, 'steps')).toEqual([2000])
+
+  await button(page, 'More pages').focus()
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Space')
+  await expect(pages(page)).toHaveAccessibleName('13 pages')
+})
+
+test('a sheet keeps what was changed, however it closes, and gives the keys back', async ({ page }) => {
+  await openDay(page, { empty: true })
+  const opener = button(page, 'Goal for reading')
+  const ways: (() => Promise<void>)[] = [
+    () => button(page, 'OK').click(),
+    () => button(page, 'Close').click(),
+    () => page.keyboard.press('Escape'),
+    () => page.keyboard.press('Enter'),
+    () => page.mouse.click(200, 400),
+  ]
+  for (const [i, close] of ways.entries()) {
+    await opener.click()
+    await sheet(page).getByRole('textbox', { name: 'Pages a day' }).fill(String(30 + i))
+    await close()
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(card(page, 'Reading')).toContainText(`of ${30 + i} pages`)
+    await expect(message(page).last()).toContainText(`Your goal is ${30 + i} pages now`)
+    await expect(opener).toBeFocused()
+  }
+  await opener.click()
+  await page.keyboard.press('Escape')
+  await undo(page)
+  await expect(card(page, 'Reading')).toContainText('of 33 pages')
+})
+
+test('a past day can be filled in, and today does not change', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await openYesterday(page)
+  await still(page)
+  await pull(page, 300, 480)
+  await page.mouse.up()
+  await button(page, '500 steps more').click()
+  await card(page, 'Move my body').getByRole('button', { name: /^Run/ }).click()
+  await button(page, '+ 10 pages').click()
+  await expect(card(page, 'Move my body')).toContainText('30 min workout')
+  await page.getByRole('button', { name: 'Back to today' }).click()
+  await expect(pages(page)).toHaveAccessibleName('0 pages')
+  await expect(steps(page)).toHaveAccessibleName('0 steps')
+  await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+  await openYesterday(page)
+  await expect(pages(page)).toHaveAccessibleName('10 pages')
+  await expect(steps(page)).toHaveAccessibleName('500 steps')
+  await expect(dial(page)).toHaveAttribute('aria-valuenow', '480')
+})
+
+test('nothing can be logged on a day that has not come yet, and it says why', async ({ page }) => {
+  await openDay(page, { empty: true })
+  await openTomorrow(page)
+  await still(page)
+  const move = card(page, 'Move my body')
+  const tries: (() => Promise<void>)[] = [
+    async () => {
+      await pull(page, 300, 450)
+      await page.mouse.up()
+    },
+    async () => page.mouse.click(...(await spot(button(page, '500 steps more')))),
+    async () => page.mouse.click(...(await spot(move.getByRole('button', { name: /^Gym/ })))),
+    async () => page.mouse.click(...(await spot(button(page, 'More pages')))),
+    async () => page.mouse.click(...(await spot(button(page, '+ 10 pages')))),
+    async () => {
+      await typedSteps(page).focus()
+      await page.keyboard.press('5')
+    },
+    async () => {
+      await dial(page).focus()
+      await page.keyboard.press('ArrowRight')
+    },
+  ]
+  for (const attempt of tries) {
+    await attempt()
+    await expect(message(page).last()).toContainText(NOT_YET)
+    await openTomorrow(page)
+    // The next one has to say it again by itself.
+    await page.evaluate(() => new Promise((then) => setTimeout(then, 0)))
+  }
+  await expect(typedSteps(page)).toHaveValue('')
+  await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
+  await expect(pages(page)).toHaveAccessibleName('0 pages')
+  for (const key of ['sleep_min', 'steps', 'workout_min', 'pages']) expect(await logs(page, key)).toEqual([])
+  await expect(page.getByText('Nothing planned yet.')).toBeVisible()
+  // The goals can be changed, and the night is not asked for.
+  await button(page, 'Goal and times').click()
+  await expect(sheet(page)).toContainText('It counts from tomorrow on.')
+  await expect(sheet(page).getByRole('textbox', { name: 'Got up' })).toHaveCount(0)
+})
+
+test('a second tab shows it too', async ({ page, context }) => {
+  await openDay(page, { empty: true })
+  const other = await context.newPage()
+  await openDay(other)
+  await button(page, '+ 10 pages').click()
+  await typedSteps(page).fill('3000')
+  await page.keyboard.press('Enter')
+  await expect(pages(other)).toHaveAccessibleName('10 pages')
+  await expect(steps(other)).toHaveAccessibleName('3000 steps')
+  await button(other, 'More pages').click()
+  await expect(pages(page)).toHaveAccessibleName('11 pages')
+})
+
+test('with less motion nothing flies, and all of it still counts', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openDay(page, { empty: true })
+  await button(page, '+ 10 pages').click()
+  await button(page, '+ 10 pages').click()
+  await expect(pages(page)).toHaveAccessibleName('20 pages')
+  await expect(page.locator('.effect-ray')).toHaveCount(0)
+  await pull(page, 300, 480)
+  // The handle is there at once.
+  const turned = await dial(page).locator('[data-part="handle"]').getAttribute('transform')
+  expect(turned).toContain(`rotate(${(180 * dialPlace(480, { from: 420, to: 540 })).toFixed(2)}`)
+  await page.mouse.up()
+  await expect(card(page, 'Sleep')).toContainText('On track')
+})
