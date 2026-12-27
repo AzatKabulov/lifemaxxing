@@ -39,6 +39,7 @@ type Roll = (sides: number) => number
 function makeOwn(roll: Roll) {
   const refused: unknown[] = []
   let stop: (() => void) | undefined
+  let looks = 0
   const own = {
     online: true,
     refused,
@@ -48,7 +49,7 @@ function makeOwn(roll: Roll) {
       own.online = true
       stop?.()
       if (own.store) shared.close(own.store)
-      const keeper = sealKeeper({ isHidden: () => false, wait: 3, every: 15 })
+      const keeper = sealKeeper({ isHidden: () => false, isBusy: () => ++looks % 3 === 0, wait: 3, every: 15 })
       const connect = async () => {
         await moment(roll(3))
         if (!own.online) throw new NoAnswer('Failed to fetch')

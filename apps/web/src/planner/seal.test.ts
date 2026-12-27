@@ -22,8 +22,8 @@ async function loggedBefore(...days: string[]) {
   laptop.closeAll()
 }
 
-function keep(store: Store, isHidden = () => false) {
-  const keeper = sealKeeper({ isHidden, wait: 5, every: 20 })
+function keep(store: Store, isHidden = () => false, isBusy = () => false) {
+  const keeper = sealKeeper({ isHidden, isBusy, wait: 5, every: 20 })
   return { ...keeper, stop: keeper.tieTo(store) }
 }
 
@@ -90,11 +90,25 @@ test('a page that nobody sees does nothing, and neither does one that was closed
   expect(sealed(store)).toHaveLength(1)
 })
 
+test('as long as somebody types or drags, nothing is looked through', async () => {
+  await loggedBefore(daysAgo(1))
+  const store = await settled(laptop.open())
+  let isBusy = true
+  const world = vi.spyOn(store, 'quietly')
+  const { stop } = keep(store, () => false, () => isBusy)
+  store.act(drink(daysAgo(2)))
+  await moment(60)
+  expect(world).not.toHaveBeenCalled()
+  isBusy = false
+  await until(() => sealed(store).length === 2, () => sealed(store))
+  stop()
+})
+
 test('when the server says no to a seal, it is not tried again and again', async () => {
   await loggedBefore(daysAgo(1), daysAgo(2))
   const save = vi.fn<(changes: readonly Change[]) => Promise<never[]>>(() => Promise.reject(new Refused('No', '23514')))
   const said: boolean[] = []
-  const keeper = sealKeeper({ isHidden: () => false, wait: 5, every: 20 })
+  const keeper = sealKeeper({ isHidden: () => false, isBusy: () => false, wait: 5, every: 20 })
   const store = laptop.open({ server: { ...laptop.twin, save }, onRefused: ({ changes }) => said.push(keeper.refused(changes)) })
   keeper.tieTo(store)
   await until(() => said.length > 0, () => said)
@@ -106,7 +120,7 @@ test('when the server says no to a seal, it is not tried again and again', async
 
 test('only a seal is a seal', async () => {
   const store = await settled(laptop.open())
-  const keeper = sealKeeper({ isHidden: () => false })
+  const keeper = sealKeeper({ isHidden: () => false, isBusy: () => false })
   store.act(drink(DAY))
   const evening = store.act((world) => finishCheckIn(world, { which: 'evening', day: DAY }))!
   expect(keeper.refused(evening.changes)).toBe(false)

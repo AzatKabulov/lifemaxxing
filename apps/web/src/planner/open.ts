@@ -5,6 +5,7 @@ import { timezone } from '../now.ts'
 import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'
 import { errorNotes } from './errors.ts'
+import { restsFor } from './hands.ts'
 import { lookKeeper } from './look.ts'
 import { sealKeeper } from './seal.ts'
 import { undoWithKeys } from './undo.ts'
@@ -17,10 +18,13 @@ window.addEventListener('error', ({ error, message }) => {
 })
 window.addEventListener('unhandledrejection', ({ reason }) => note(reason))
 
+/** After so long without mouse and keys nobody is in the middle of something. */
+const QUIET = 1000
+
 /** Opens the planner of one person and ties it to this browser: its connection, its keys, its look and its mistakes. */
 export function openPlanner(userId: string, server: Server): Store {
   const look = lookKeeper()
-  const seals = sealKeeper({ isHidden: () => document.hidden })
+  const seals = sealKeeper({ isHidden: () => document.hidden, isBusy: () => restsFor() < QUIET })
 
   const store = openStore({
     userId,

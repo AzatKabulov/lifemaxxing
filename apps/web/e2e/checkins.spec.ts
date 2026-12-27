@@ -214,6 +214,29 @@ test('in the evening a card invites, and "Not today" can be taken back', async (
   await expect(layer(page)).toBeVisible()
 })
 
+test('an old day that was changed is sealed again, but never while somebody types or holds something', async ({ page }) => {
+  await openDay(page, { path: '/?day=2027-09-09' })
+  const seal = async () => ((await onTwin(page, 'days')) as Rows['days'][]).find(({ day }) => day === '2027-09-09')!
+  const parcel = check(page, 'Send the parcel')
+  const before = (await seal()).score!
+  await parcel.click()
+  // Typing without a rest, and then a hand that holds something and stands still.
+  await field(page).focus()
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.type('a')
+    await page.waitForTimeout(150)
+  }
+  expect((await seal()).score).toBe(before)
+  await page.mouse.move(...(await spot(page.getByRole('heading', { level: 1 }))))
+  await page.mouse.down()
+  await page.waitForTimeout(2200)
+  expect((await seal()).score).toBe(before)
+  await page.mouse.up()
+  await expect.poll(async () => (await seal()).score).toBeGreaterThan(before)
+  const { score } = await seal()
+  await expect(page.getByRole('main').getByRole('img', { name: /^Day score/ }).first()).toHaveAccessibleName(`Day score ${score} of 100`)
+})
+
 test('the card of the evening never comes under a hand that is about to click', async ({ page }) => {
   await openDay(page, { at: '20:59' })
   const spotOf = async () => (await check(page, 'Read 20 pages').boundingBox())!.y
