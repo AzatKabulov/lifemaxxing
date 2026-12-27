@@ -1,6 +1,7 @@
 import { COLORS, type ColorKey, type Rows } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { enter, goTo, layer, main, question, step } from './checkin.ts'
+import { weakText, type Weak } from './contrast.ts'
 import { check, dayList, field, message, openDay, sheet, words } from './day.ts'
 import { carry, clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
@@ -342,7 +343,63 @@ for (const { key, name } of COLORS) {
     await fromTheServer(page)
     await page.getByRole('radio', { name: /^Friday, 10/ }).first().click()
     await isRight()
-    expect(await dayRow(page, TODAY)).toMatchObject({ score: ends.score, evening_skipped: false, sealed_at: expect.any(String) })
+    // The seal comes a second after everything is quiet.
+    await expect.poll(() => dayRow(page, TODAY)).toMatchObject({ score: ends.score, evening_skipped: false, sealed_at: expect.any(String) })
     expect(await onTwin(page, 'client_errors')).toEqual([])
+  })
+}
+
+/** Ticks everything that can be ticked, brings every card to its goal and closes the day. */
+async function finishAll(page: Page) {
+  const open = page.getByRole('checkbox', { checked: false })
+  // A step of a project makes room for the next one, so it ends when there is none left.
+  while ((await open.count()) > 0) await open.first().click()
+  const small = card(page, 'Quick tasks').getByRole('button', { name: /^Done: /, disabled: false })
+  while ((await small.count()) > 0) await small.click()
+  await expect(card(page, 'Quick tasks')).toContainText('All clear')
+  for (const move of ['Walk', 'Run', 'Yoga']) await card(page, 'Move my body').getByRole('button', { name: new RegExp(`^${move}`) }).click()
+  await card(page, 'Move my body').getByRole('textbox', { name: 'Steps' }).fill('8000')
+  await page.keyboard.press('Enter')
+  await card(page, 'Food and water').getByRole('button', { name: '+ bottle' }).click()
+  for (const ring of ['Plan', 'Water', 'Habits']) await expect(card(page, 'Rings').getByRole('listitem').filter({ hasText: ring })).toContainText('100%')
+  await expect(score(page)).toHaveAccessibleName('Day score 100 of 100')
+  await enter(page)
+  await goTo(page, 'Your day')
+  await main(page).click()
+  await expect(layer(page)).toHaveCount(0)
+  await expect(page.getByText('Day closed')).toBeVisible()
+  await page.getByRole('button', { name: /^Done \(/ }).click()
+}
+
+/** All weak words of the whole page, window by window: the background stands still while the cards move over it. */
+async function weakOnPage(page: Page) {
+  const found: { top: number; weak: Weak[] }[] = []
+  for (let top = 0; ; top += 400) {
+    const isEnd = await page.locator('.page').evaluate((box, to) => {
+      box.scrollTo({ top: to, behavior: 'instant' })
+      return box.scrollTop + box.clientHeight >= box.scrollHeight - 1
+    }, top)
+    await still(page)
+    const weak = await weakText(page)
+    if (weak.length > 0) found.push({ top, weak })
+    if (isEnd) return { found, height: top }
+  }
+}
+
+for (const { key, name } of COLORS) {
+  test(`a finished day can be read in ${name}, everywhere on the page`, async ({ page }) => {
+    // Contrast is measured behind every word, pixel by pixel, in about twenty windows.
+    test.setTimeout(60_000)
+    await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color: key, sound: false })
+    await openDay(page, { at: '21:30' })
+    await expect(page.locator('html')).toHaveAttribute('data-color', key)
+    await finishAll(page)
+    await page.mouse.move(2, 2)
+    for (const [width, height] of [[1920, 950], [390, 844]] as const) {
+      await page.setViewportSize({ width, height })
+      const { found, height: seen } = await weakOnPage(page)
+      expect(found, `${width} wide`).toEqual([])
+      expect(seen, `${width} wide`).toBeGreaterThan(height)
+    }
   })
 }
