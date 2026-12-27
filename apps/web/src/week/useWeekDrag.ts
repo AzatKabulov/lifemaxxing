@@ -1,6 +1,7 @@
 import {
   apply,
   dayStartOf,
+  itemOf,
   MINUTES_PER_DAY,
   placeItem,
   same,
@@ -12,7 +13,7 @@ import {
 } from '@lifemaxxing/core'
 import { useMemo, useRef, useState, type RefObject } from 'react'
 import { FASTEST, near, useDrag, type Spot } from '../parts/useDrag.ts'
-import { blockKey, idOfKey } from './views.ts'
+import { blockKey, idOfKey, TRAY } from './views.ts'
 
 /** This far around the week a block can still be let go. Further away it goes back to its place. (px) */
 const AROUND = 40
@@ -58,7 +59,8 @@ export interface Goal {
 }
 
 /**
- * Blocks can be dragged to another day and time, and above the hours, where they have no time.
+ * Blocks can be dragged to another day and time, above the hours, where they have no time, and into the tray, where they
+ * have no day. What stands there gets one.
  * `goal` is where it would land. Habits stay where they are, because their time counts for every day.
  */
 export function useWeekDrag(world: World, days: readonly Day[], board: RefObject<HTMLElement | null>, onDrop: (item: Item, to: WeekPlace) => void) {
@@ -79,18 +81,22 @@ export function useWeekDrag(world: World, days: readonly Day[], board: RefObject
 
   /** Where it goes from here, or null when it stays as it is. */
   const goalAt = (id: string, { x, y, middle }: Spot): Goal | null => {
-    const item = rows.items.get(id)
+    const item = itemOf(rows, id)
+    if (!item) return null
+    const goTo = (to: WeekPlace, wide: number) => (placeItem(world, { id, to }).length > 0 ? { to, wide } : null)
+    const tray = board.current!.querySelector('.week-tray')!.getBoundingClientRect()
+    if (outside(x, tray.left, tray.right) === 0 && outside(y, tray.top, tray.bottom) === 0) return goTo(null, tray.width)
+
     const columns = board.current!.querySelectorAll('.week-column')
     const [first, end] = [columns[0]!.getBoundingClientRect(), columns[columns.length - 1]!.getBoundingClientRect()]
     const { top } = board.current!.querySelector('.week-hours')!.getBoundingClientRect()
     const card = board.current!.querySelector('.week-card')!.getBoundingClientRect()
-    if (!item || outside(x, first.left, end.right) > AROUND || outside(y, card.top, card.bottom) > AROUND) return null
+    if (outside(x, first.left, end.right) > AROUND || outside(y, card.top, card.bottom) > AROUND) return null
 
     const at = Math.floor(((x - first.left) / (end.right - first.left)) * days.length)
     const day = days[Math.max(0, Math.min(days.length - 1, at))]!
     const start = minuteAt(board.current!, dayStartOf(rows), middle - home.current / 2)
-    const to = { day, start_min: y < top ? null : startFrom(rows, item, start) }
-    return placeItem(world, { id, to }).length > 0 ? { to, wide: first.width } : null
+    return goTo({ day, start_min: y < top ? null : startFrom(rows, item, start) }, first.width)
   }
 
   const boxOfKey = (key: string) => board.current?.querySelector<HTMLElement>(`[data-block="${CSS.escape(key)}"]`) ?? null
@@ -104,8 +110,8 @@ export function useWeekDrag(world: World, days: readonly Day[], board: RefObject
       const id = idOfKey(key)
       const goal = spot && goalAt(id, spot)
       show(null)
-      setLanded(goal?.to ? blockKey(goal.to.day, id) : key)
-      if (goal) onDrop(rows.items.get(id)!, goal.to)
+      setLanded(goal ? blockKey(goal.to?.day ?? TRAY, id) : key)
+      if (goal) onDrop(itemOf(rows, id)!, goal.to)
       return null
     },
     find: (key) => {
@@ -129,7 +135,7 @@ export function useWeekDrag(world: World, days: readonly Day[], board: RefObject
     size: held?.leaves === 'no' ? null : size,
     start: (press: PointerEvent, box: HTMLElement) => {
       const key = box.dataset.block!
-      if (rows.items.get(idOfKey(key))?.status !== 'open') return
+      if (itemOf(rows, idOfKey(key))?.status !== 'open') return
       home.current = box.offsetHeight
       scroll.current = hoursScroll()
       start(press, key, box)

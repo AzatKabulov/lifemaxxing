@@ -1,25 +1,57 @@
 /* The page My week. It is loaded together with the page, so it puts itself below Tailwind like the other parts. */
 @layer components {
   /* It fills the window, and only the hours scroll. In a low window the page does too. */
-  .page:has(.cards-week) {
+  .page:has(.cards-week, .cards-month) {
     display: flex;
     flex-direction: column;
     padding-bottom: 1.75rem;
   }
-  .page:has(.cards-week) > .page-head {
+  .page:has(.cards-week, .cards-month) > :is(.page-head, .week-areas) {
     flex: none;
   }
   .cards-week,
-  [role='progressbar']:has(> .cards-week) {
+  .cards-month,
+  [role='progressbar']:has(> .cards-month) {
     flex: 1 0 38rem;
     min-height: 0;
   }
-  .cards-week {
+  .cards-month {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
-  [role='progressbar']:has(> .cards-week) {
+  [role='progressbar']:has(> .cards-month) {
     display: flex;
     flex-direction: column;
+  }
+  /* The week and the tray beside it. In a narrow window it lies below, as a low strip. */
+  .cards-week {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) 17rem;
+  }
+  @media (width < 1100px) {
+    .cards-week {
+      grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    }
+  }
+
+  /* Areas of life ------------------------------------------------------------ */
+  .week-areas {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0 -0.25rem 0.875rem;
+    padding: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .week-areas > .pill {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+  }
+  .week-areas > .pill[aria-pressed='true'] {
+    border-color: transparent;
+    background: #fff;
+    color: var(--p);
   }
 
   .week-card {
@@ -226,6 +258,25 @@
     line-height: 1.35rem;
     text-align: left;
     cursor: pointer;
+    container-type: inline-size;
+  }
+  /* Side by side they can get very narrow. Then the name needs the room of the icon and of the end. */
+  @container (width < 8rem) {
+    .week-block > time > span {
+      display: none;
+    }
+  }
+  @container (width < 5.5rem) {
+    .week-block > .week-mark {
+      display: none;
+    }
+    .week-block > b {
+      grid-column: 1 / -1;
+      margin-inline: -0.25rem;
+    }
+    .week-block > time {
+      margin-inline: -0.25rem;
+    }
   }
   /* As many rows as leave room for the time below them. */
   .week-block > b {
@@ -233,6 +284,7 @@
     overflow: hidden;
     font-weight: 500;
     overflow-wrap: anywhere;
+    hyphens: auto;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--rows);
   }
@@ -331,6 +383,205 @@
     opacity: 1;
   }
 
+  /* Left out by the filter: only its place is still there. */
+  .week-shape {
+    position: absolute;
+    top: calc((var(--from) - var(--start)) / 60 * var(--hour) + 1px);
+    left: calc(var(--lane) / var(--lanes) * 100% + 0.1875rem);
+    width: calc(100% / var(--lanes) - 0.25rem);
+    height: calc(var(--long) / 60 * var(--hour) - 2px);
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  }
+
+  /* The tray ----------------------------------------------------------------- */
+  .week-tray {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 1.25rem 0.75rem 0.25rem 1rem;
+    overflow: hidden;
+    user-select: none;
+  }
+  .week-tray::after {
+    content: '';
+    position: absolute;
+    inset: 0.4rem;
+    border: 1.4px dashed rgb(255 255 255 / 0.75);
+    border-radius: 1.1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--quick) var(--ease);
+  }
+  .week-tray[data-over]::after {
+    opacity: 1;
+  }
+  .week-tray h2 {
+    flex: none;
+    padding-bottom: 0.75rem;
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1.75rem;
+  }
+  .week-loose {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ln) 30%, transparent) transparent;
+    padding-bottom: 1rem;
+  }
+  .week-loose > div {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .week-loose > div + div {
+    margin-top: 1.25rem;
+  }
+  .week-loose h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    color: rgb(255 255 255 / 0.85);
+  }
+  .week-loose h3 > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .week-loose > p {
+    font-size: 1.125rem;
+    color: rgb(255 255 255 / 0.85);
+  }
+  .week-loose .week-chip {
+    padding-block: 0.4rem;
+  }
+  @media (width < 1100px) {
+    .week-tray {
+      max-height: 11.5rem;
+      padding-top: 0.75rem;
+    }
+    .week-tray h2 {
+      padding-bottom: 0.25rem;
+    }
+    .week-loose > div {
+      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    }
+    .week-loose h3 {
+      grid-column: 1 / -1;
+    }
+    .week-loose > div + div {
+      margin-top: 0.6rem;
+    }
+  }
+
+  /* The month ---------------------------------------------------------------- */
+  .month-card {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 1rem 0.75rem 0.75rem;
+    overflow: hidden;
+  }
+  .month-heads,
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .month-heads > span {
+    padding: 0 0.7rem 0.4rem;
+    font-size: 1.0625rem;
+    color: rgb(255 255 255 / 0.9);
+  }
+  .month-grid {
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .month-day {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--ln) 14%, transparent);
+    background: rgb(255 255 255 / 0.035);
+    padding: 0.25rem 0.4rem;
+    transition: background-color var(--quick) var(--ease);
+  }
+  .month-day > b {
+    align-self: start;
+    min-width: 2.125rem;
+    border-radius: 99rem;
+    padding: 0 0.5rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.6rem;
+    text-align: center;
+  }
+  .month-day[data-today] {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .month-day[data-today] > b {
+    background: #fff;
+    color: var(--p);
+  }
+  .month-day[data-other] {
+    border-color: transparent;
+    background: none;
+  }
+  .month-day[data-other] > b,
+  .month-day[data-other] .month-line {
+    color: rgb(255 255 255 / 0.86);
+  }
+  .month-day:focus-visible {
+    outline-offset: -0.1875rem;
+  }
+  @media (hover: hover) {
+    .month-day:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+  }
+  .month-line {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0 0.3rem;
+    font-size: 1.0625rem;
+    line-height: 1.4rem;
+  }
+  .month-line > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .month-line > time {
+    font-size: 1rem;
+    color: rgb(255 255 255 / 0.85);
+  }
+  .month-line[data-done] > span {
+    text-decoration: line-through;
+    text-decoration-color: rgb(255 255 255 / 0.45);
+  }
+  .month-day > small {
+    padding: 0 0.3rem;
+    font-size: 1rem;
+    line-height: 1.4rem;
+    color: rgb(255 255 255 / 0.85);
+  }
+  /* Where a day is narrow, the names are worth more than the times. */
+  @media (width < 1500px) {
+    .month-line > time {
+      display: none;
+    }
+  }
+
   /* In the hand ------------------------------------------------------------- */
   .cards-week[data-hand] * {
     cursor: inherit;
@@ -406,6 +657,14 @@
       scrollbar-width: thin;
     }
     .week-wide {
+      min-width: 54rem;
+    }
+    .month-card {
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .month-heads,
+    .month-grid {
       min-width: 54rem;
     }
   }

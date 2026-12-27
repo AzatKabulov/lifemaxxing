@@ -9,17 +9,17 @@ export const LOW = 45
 /** How many rows a name can have above the time: an hour is 5 rem high, a row 1.35, and the time with the edges 1.9. */
 export const rowsFor = (long: number) => Math.max(1, Math.floor(((long * 5) / 60 - 1.9) / 1.35))
 
-/** "14:00 to 15:00". */
-export function timeWords(rows: Tables, line: Line): string {
-  if (line.start_min === null) return 'anytime'
+/** "14:00" and " to 15:00". */
+function timeWords(rows: Tables, line: Line): [start: string, end: string] {
+  if (line.start_min === null) return ['anytime', '']
   const end = clockTime(lifeMinutes(rows, line.start_min) + lengthOf(line))
-  return `${clockWords(rows, line.start_min)} to ${clockWords(rows, end)}`
+  return [clockWords(rows, line.start_min), ` to ${clockWords(rows, end)}`]
 }
 
 /** What a screen reader says: "Gym, 14:00 to 15:00, flexible, Body, done". */
 function fullWords(rows: Tables, line: Line): string {
   const area = areaOf(rows, line)?.name
-  return [line.title, timeWords(rows, line), line.timing === 'flexible' && 'flexible', area, line.item ? null : 'habit', line.status === 'done' && 'done']
+  return [line.title, timeWords(rows, line).join(''), line.timing === 'flexible' && 'flexible', area, line.item ? null : 'habit', line.status === 'done' && 'done']
     .filter(Boolean)
     .join(', ')
 }
@@ -30,7 +30,7 @@ export interface Ghost {
   leaves: string
 }
 
-interface LineBoxProps {
+export interface LineBoxProps {
   rows: Tables
   day: Day
   line: Line
@@ -67,7 +67,7 @@ interface FaceProps {
   isLow?: boolean
 }
 
-function Mark({ rows, line }: FaceProps) {
+export function Mark({ rows, line }: FaceProps) {
   if (line.status === 'done') return <Check className="week-mark" />
   const area = areaOf(rows, line)
   if (!area) return null
@@ -76,12 +76,15 @@ function Mark({ rows, line }: FaceProps) {
 
 /** The words of a block, also of the copy in the hand. */
 export function Face({ rows, line, isLow }: FaceProps) {
-  const isShort = isLow && line.start_min !== null
+  const [start, end] = timeWords(rows, line)
   return (
     <>
       <b>{line.title}</b>
       <Mark rows={rows} line={line} />
-      <time>{isShort ? clockWords(rows, line.start_min!) : timeWords(rows, line)}</time>
+      <time>
+        {start}
+        {!isLow && <span>{end}</span>}
+      </time>
     </>
   )
 }
@@ -94,7 +97,7 @@ const placeOf = ({ from, to, lane, lanes }: Block) => ({
   '--rows': rowsFor(to - from),
 })
 
-/** Something of a day without a time. */
+/** Something without a time: above the hours, or in the tray. */
 export function AnytimeChip(props: LineBoxProps) {
   return (
     <button {...boxProps(props)} className="week-chip">
@@ -130,11 +133,14 @@ interface DayColumnProps extends Omit<LineBoxProps, 'line' | 'day'> {
 
 /** The hours of one day. It is only drawn again when something in this day is new. */
 export const DayColumn = memo(function DayColumn({ view, isToday, pulled, ...props }: DayColumnProps) {
-  const { day, blocks, slot } = view
+  const { day, blocks, shapes, slot } = view
   return (
     <div role="group" aria-label={formatDay(day)} className="week-column" data-today={isToday ? '' : undefined}>
       {blocks.map((block) => (
         <BlockBox key={block.line.id} {...props} day={day} block={block} isPulled={pulled === blockKey(day, block.line.id)} />
+      ))}
+      {shapes.map((block) => (
+        <i key={block.line.id} className="week-shape" style={placeOf(block)} />
       ))}
       {slot && <i className="week-slot" style={placeOf(slot)} />}
     </div>

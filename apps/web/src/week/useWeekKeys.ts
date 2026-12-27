@@ -1,8 +1,8 @@
-import { stepLonger, stepPlace, type Day, type Item, type WeekPlace, type WeekStep, type World } from '@lifemaxxing/core'
+import { freePlace, itemOf, stepLonger, stepPlace, type Day, type Item, type WeekPlace, type WeekStep, type World } from '@lifemaxxing/core'
 import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
 import { hasLostFocus } from '../day/useWalk.ts'
 import { isCovered } from '../parts/Layer.tsx'
-import { blockKey, boxOf, dayOfKey, idOfKey, type DayView } from './views.ts'
+import { blockKey, boxOf, dayOfKey, idOfKey, TRAY, type DayView } from './views.ts'
 
 /** With Ctrl a key moves the block. */
 const STEPS: Record<string, WeekStep> = {
@@ -24,14 +24,23 @@ interface WeekActs {
   goTo: (day: Day) => void
 }
 
+interface WeekLists {
+  week: readonly DayView[]
+  /** What has no day, from top to bottom. */
+  tray: readonly Item[]
+  today: Day
+}
+
 /**
- * The whole week is one stop for the Tab key. The arrow keys go from block to block, with Ctrl they move it, and with
- * Shift they pull at its lower edge. The focus stays on what was moved, also in another week.
+ * The whole week is one stop for the Tab key, and the tray is another one. The arrow keys go from block to block, with
+ * Ctrl they move it, and with Shift they pull at its lower edge. The focus stays on what was moved, also in another week.
  */
-export function useWeekKeys(world: World, board: RefObject<HTMLElement | null>, week: readonly DayView[], acts: WeekActs) {
+export function useWeekKeys(world: World, board: RefObject<HTMLElement | null>, { week, tray, today }: WeekLists, acts: WeekActs) {
   const { rows } = world
   /** For each day what it has, from top to bottom. */
-  const names = week.map(({ day, anytime, blocks }) => [...anytime, ...blocks.map(({ line }) => line)].map(({ id }) => blockKey(day, id)))
+  const days = week.map(({ day, anytime, blocks }) => [...anytime, ...blocks.map(({ line }) => line)].map(({ id }) => blockKey(day, id)))
+  const loose = tray.map(({ id }) => blockKey(TRAY, id))
+  const names = [...days, loose]
   const all = names.flat()
   const here = useRef<{ key: string; at: number } | null>(null)
   /** What was moved gets the focus as soon as it stands in its new place. */
@@ -56,7 +65,7 @@ export function useWeekKeys(world: World, board: RefObject<HTMLElement | null>, 
     if (!here.current || !hasLostFocus()) return
     // It is gone, or it stands on another day now. Else the one that takes its place gets the keys.
     const { key, at } = here.current
-    const day = names.find((keys) => dayOfKey(keys[0] ?? '') === dayOfKey(key)) ?? []
+    const day = names[dayOfKey(key) === TRAY ? days.length : week.findIndex((one) => one.day === dayOfKey(key))] ?? []
     const next = all.find((one) => idOfKey(one) === idOfKey(key)) ?? day[Math.min(at, day.length - 1)] ?? all[0]
     here.current = null
     if (next) boxOfKey(next)?.focus({ preventScroll: true })
@@ -65,9 +74,10 @@ export function useWeekKeys(world: World, board: RefObject<HTMLElement | null>, 
   /** The block of a neighbour that begins at about the same time. */
   const beside = (key: string, by: 1 | -1): string | undefined => {
     const { x, y } = placeOf(key)
-    const from = startOf(week[x]!, y)
-    for (let to = x + by; names[to]; to += by) {
-      const away = names[to]!.map((one, row) => ({ one, far: startOf(week[to]!, row) === from ? 0 : Math.abs(startOf(week[to]!, row) - from) }))
+    if (!week[x]) return undefined
+    const from = startOf(week[x], y)
+    for (let to = x + by; days[to]; to += by) {
+      const away = days[to]!.map((one, row) => ({ one, far: startOf(week[to]!, row) === from ? 0 : Math.abs(startOf(week[to]!, row) - from) }))
       const [nearest] = away.toSorted((a, b) => a.far - b.far)
       if (nearest) return nearest.one
     }
@@ -86,23 +96,27 @@ export function useWeekKeys(world: World, board: RefObject<HTMLElement | null>, 
     return null
   }
 
-  const move = (item: Item, step: WeekStep) => {
-    const to = stepPlace(world, item.id, step)
-    if (!to) return
-    wanted.current = blockKey(to.day, item.id)
+  const place = (item: Item, to: WeekPlace) => {
+    wanted.current = blockKey(to?.day ?? TRAY, item.id)
     acts.place(item, to)
-    if (week.every(({ day }) => day !== to.day)) acts.goTo(to.day)
+    if (to && week.every(({ day }) => day !== to.day)) acts.goTo(to.day)
+  }
+  const move = (item: Item, key: string) => {
+    // Out of the tray it goes to today, or to the first day of another week, where there is still room.
+    if (item.day === null) return place(item, freePlace(world, item, week.some(({ day }) => day === today) ? today : week[0]!.day))
+    if (key === 'End') return place(item, null)
+    const to = stepPlace(world, item.id, STEPS[key]!)
+    if (to) place(item, to)
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
     const key = boxOf(event.target)?.dataset.block
     if (!key || event.altKey) return
-    const item = rows.items.get(idOfKey(key))
+    const item = itemOf(rows, idOfKey(key))
     const isOpen = item?.status === 'open'
     if (event.ctrlKey || event.metaKey) {
-      const step = STEPS[event.key]
-      if (!step || event.shiftKey) return
-      if (isOpen) move(item, step)
+      if (!(event.key in STEPS || event.key === 'End') || event.shiftKey) return
+      if (isOpen && (item.day !== null || event.key === 'ArrowLeft')) move(item, event.key)
     } else if (event.shiftKey) {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
       const length = isOpen && item.start_min !== null ? stepLonger(rows, item, event.key === 'ArrowDown' ? 1 : -1) : null
@@ -121,7 +135,8 @@ export function useWeekKeys(world: World, board: RefObject<HTMLElement | null>, 
   const first = week.flatMap(({ day, blocks }) => blocks.map(({ line }) => ({ key: blockKey(day, line.id), line }))).find(({ line }) => line.status === 'open')
   return {
     /** The one that can be reached with Tab. */
-    stop: last !== null && all.includes(last) ? last : (first?.key ?? all[0]),
+    stop: last !== null && days.flat().includes(last) ? last : (first?.key ?? days.flat()[0]),
+    trayStop: last !== null && loose.includes(last) ? last : loose[0],
     onKeyDown,
     onFocus: ({ target }: FocusEvent) => {
       const key = boxOf(target)?.dataset.block

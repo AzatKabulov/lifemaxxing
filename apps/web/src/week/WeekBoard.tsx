@@ -1,4 +1,16 @@
-import { apply, itemLine, placeItem, placeWords, stretchItem, type Day, type Item, type World } from '@lifemaxxing/core'
+import {
+  apply,
+  areasIn,
+  itemLine,
+  itemOf,
+  placeItem,
+  placeWords,
+  stretchItem,
+  trayOf,
+  type Day,
+  type Item,
+  type World,
+} from '@lifemaxxing/core'
 import { useMemo, useRef, type PointerEvent } from 'react'
 import { useLineActs } from '../day/useLineActs.ts'
 import { useAct, type Make } from '../planner/useAct.ts'
@@ -9,6 +21,7 @@ import { useWeekDrag } from './useWeekDrag.ts'
 import { useWeekKeys } from './useWeekKeys.ts'
 import { boxOf, dayOfKey, idOfKey, viewOf, viewWith } from './views.ts'
 import { WeekCard } from './WeekCard.tsx'
+import { WeekTray } from './WeekTray.tsx'
 
 /** Moves or stretches a block and says what came out of it. The mouse and the keys both end here. */
 function useWeekActs() {
@@ -16,7 +29,7 @@ function useWeekActs() {
   return useMemo(() => {
     const change = ({ id }: Item, make: Make) =>
       tell((before, after) => {
-        const [old, item] = [before.rows.items.get(id), after.rows.items.get(id)]
+        const [old, item] = [itemOf(before.rows, id), itemOf(after.rows, id)]
         return old && item ? placeWords(after, old, item) : ''
       }, make)
     return {
@@ -31,15 +44,17 @@ interface WeekBoardProps {
   /** All seven. */
   days: readonly Day[]
   today: Day
+  /** The areas that are shown. None of them means all. */
+  areas: readonly string[]
   /** Opens the week with this day. */
   onGoTo: (day: Day) => void
 }
 
 /**
- * The week and all that can be done with it. A click opens a block. It can be dragged to another day and time, and its
- * lower edge can be pulled.
+ * The week and all that can be done with it. A click opens a block. It can be dragged to another day and time, into the
+ * tray and out of it, and its lower edge can be pulled.
  */
-export function WeekBoard({ world, days, today, onGoTo }: WeekBoardProps) {
+export function WeekBoard({ world, days, today, areas, onGoTo }: WeekBoardProps) {
   const { rows } = world
   const board = useRef<HTMLDivElement>(null)
   const { open, sheets } = useLineSheets(world, today)
@@ -48,8 +63,13 @@ export function WeekBoard({ world, days, today, onGoTo }: WeekBoardProps) {
   const drag = useWeekDrag(world, days, board, place)
   const { pulled, start: pull } = useStretch(world, board, stretch)
 
-  const week = useMemo(() => days.map((day) => viewOf(rows, day)), [rows, days])
-  const keys = useWeekKeys(world, board, week, { place, stretch, remove, goTo: onGoTo })
+  const isIn = useMemo(() => areasIn(rows, areas), [rows, areas])
+  const week = useMemo(() => days.map((day) => viewOf(rows, day, isIn)), [rows, days, isIn])
+  const tray = useMemo(() => {
+    const parts = trayOf(world).map(({ project, items }) => ({ project, items: items.filter((item) => isIn(itemLine(item))) }))
+    return parts.filter(({ items }) => items.length > 0)
+  }, [world, isIn])
+  const keys = useWeekKeys(world, board, { week, tray: tray.flatMap(({ items }) => items), today }, { place, stretch, remove, goTo: onGoTo })
 
   const { held, goal, moved, key, size, x, y } = drag
   const id = held && idOfKey(held.id)
@@ -57,11 +77,11 @@ export function WeekBoard({ world, days, today, onGoTo }: WeekBoardProps) {
   const seen = useMemo(() => {
     if (pulled) {
       const after = apply(rows, stretchItem(world, { id: idOfKey(pulled.key), length_min: pulled.length_min }))
-      return week.map((view) => (view.day === dayOfKey(pulled.key) ? viewOf(after, view.day) : view))
+      return week.map((view) => (view.day === dayOfKey(pulled.key) ? viewOf(after, view.day, isIn) : view))
     }
     if (!id || !goal) return week
-    return week.map((view) => (view.day === goal.to?.day ? viewWith(view, viewOf(moved, view.day), id) : view))
-  }, [week, pulled, id, goal, moved, rows, world])
+    return week.map((view) => (view.day === goal.to?.day ? viewWith(view, viewOf(moved, view.day, isIn), id) : view))
+  }, [week, pulled, id, goal, moved, rows, world, isIn])
 
   const onPointerDown = ({ nativeEvent: press }: PointerEvent) => {
     const box = boxOf(press.target)
@@ -71,7 +91,7 @@ export function WeekBoard({ world, days, today, onGoTo }: WeekBoardProps) {
   }
   const leaves = held?.leaves
   const ghost = useMemo(() => (key && leaves ? { key, leaves } : undefined), [key, leaves])
-  const inHand = id ? moved.items.get(id) : undefined
+  const inHand = id ? itemOf(moved, id) : undefined
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the buttons inside it hear
@@ -85,6 +105,15 @@ export function WeekBoard({ world, days, today, onGoTo }: WeekBoardProps) {
       onBlur={keys.onBlur}
     >
       <WeekCard world={world} week={seen} today={today} ghost={ghost} pulled={pulled?.key} stop={keys.stop} onOpen={open} />
+      <WeekTray
+        rows={rows}
+        parts={tray}
+        ghost={ghost}
+        stop={keys.trayStop}
+        isPicked={areas.length > 0}
+        isOver={goal !== null && goal.to === null}
+        onOpen={open}
+      />
       {sheets}
       {held && inHand && (
         <InHand
@@ -93,7 +122,7 @@ export function WeekBoard({ world, days, today, onGoTo }: WeekBoardProps) {
           x={x}
           y={y}
           line={itemLine(inHand)}
-          wasLow={rows.items.get(idOfKey(held.id))?.start_min === null}
+          wasLow={itemOf(rows, idOfKey(held.id))?.start_min === null}
           goal={goal}
           size={size}
         />

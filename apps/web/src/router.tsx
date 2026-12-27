@@ -1,4 +1,4 @@
-import { isDay, type Day } from '@lifemaxxing/core'
+import { AREAS, isDay, type Day } from '@lifemaxxing/core'
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, type RouteComponent } from '@tanstack/react-router'
 import { MePage } from './pages/MePage.tsx'
 import { SoonPage } from './pages/SoonPage.tsx'
@@ -20,13 +20,21 @@ const today = createRoute({
   }),
 })
 
-/** "/week?day=2027-03-10" opens the week with that day. */
+export interface WeekSearch {
+  day?: Day | undefined
+  view?: 'month' | undefined
+  areas?: string | undefined
+}
+
+/** "/week?day=2027-03-10" opens the week with that day, "&view=month" its month, and "&areas=body,mind" shows only these. */
 const week = createRoute({
   getParentRoute: () => root,
   path: '/week',
   component: lazyRouteComponent(() => import('./pages/WeekPage.tsx'), 'WeekPage'),
-  validateSearch: ({ day }: Record<string, unknown>): { day?: Day | undefined } => ({
+  validateSearch: ({ day, view, areas }: Record<string, unknown>): WeekSearch => ({
     day: typeof day === 'string' && isDay(day) ? day : undefined,
+    view: view === 'month' ? view : undefined,
+    areas: typeof areas === 'string' ? AREAS.flatMap(({ key }) => (areas.split(',').includes(key) ? key : [])).join() || undefined : undefined,
   }),
 })
 
