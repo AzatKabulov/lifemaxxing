@@ -4,7 +4,8 @@ import { isStep, profileOf, todayOf } from './day.ts'
 import { reachedOn } from './habits.ts'
 import type { Line } from './lines.ts'
 import type { Item } from './rows.ts'
-import { addDays, formatClock, formatDay, formatLength, type Day } from './time.ts'
+import type { Repeat } from './repeat.ts'
+import { addDays, formatClock, formatDay, formatLength, monthName, weekdayName, type Day } from './time.ts'
 
 // Short words about days, times and lines, the same ones everywhere.
 
@@ -22,6 +23,28 @@ export function dayWords(world: World, day: Day): string {
   if (day === addDays(today, -1)) return 'yesterday'
   const year = day.slice(0, 4)
   return formatDay(day, 'short') + (year === today.slice(0, 4) ? '' : ` ${year}`)
+}
+
+const listOf = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
+/** "Mon, Wed and Fri" */
+export const shortDays = (weekdays: Repeat['weekdays'] = []) => listOf(weekdays.map((one) => weekdayName(one).slice(0, 3)))
+
+/** "1st", "22nd", "13th". */
+const inOrder = (n: number) => {
+  const last = n > 10 && n < 14 ? 0 : n % 10
+  return n + (['th', 'st', 'nd', 'rd'][last] ?? 'th')
+}
+
+/** "every Mon, Wed and Fri", "every 2 weeks on Sat", "every month on the 1st". `day`: when it begins. Not until when. */
+export function repeatWords({ every, step, weekdays, date }: Repeat, day: Day): string {
+  const each = step === 1 ? `every ${every}` : `every ${step} ${every}s`
+  if (every === 'day') return each
+  if (every === 'year') return `${each} on ${Number(day.slice(8))} ${monthName(day)}`
+  // The 31st is the last day in every month, also in a shorter one.
+  if (every === 'month') return `${each} on the ${date === 31 ? 'last day' : inOrder(date!)}`
+  if (step > 1) return `${each} on ${shortDays(weekdays)}`
+  const all = weekdays!.join('')
+  return all === '1234567' ? 'every day' : all === '12345' ? 'every weekday' : `every ${shortDays(weekdays)}`
 }
 
 /** The small words under a line: "fixed, 20 min", "flexible, 12:00 to 18:00", only how long it takes, or "1 of 2 taken". */

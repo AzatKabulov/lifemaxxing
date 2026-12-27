@@ -137,12 +137,15 @@ const MONTHS = [
   'December',
 ]
 
+/** "March" */
+export const monthName = (day: Day): string => MONTHS[Number(day.slice(5, 7)) - 1]!
+
 export const weekdayName = (weekday: Weekday): string => WEEKDAYS[weekday - 1]!
 
 /** "Friday, 10 September" or "Fri 10 Sep". */
 export function formatDay(day: Day, style: 'long' | 'short' = 'long'): string {
   const weekday = weekdayName(weekdayOf(day))
-  const month = MONTHS[Number(day.slice(5, 7)) - 1]!
+  const month = monthName(day)
   const date = Number(day.slice(8, 10))
   return style === 'long' ? `${weekday}, ${date} ${month}` : `${weekday.slice(0, 3)} ${date} ${month.slice(0, 3)}`
 }
