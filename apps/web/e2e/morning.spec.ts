@@ -1,6 +1,6 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
-import { goTo, layer, main, question } from './checkin.ts'
+import { countingHand, goTo, layer, main, MOST, onOtherLaptop, question, staysAway } from './checkin.ts'
 import { dayList, field, openDay } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { test } from './test.ts'
@@ -60,6 +60,177 @@ test('from the first question to the start of the day', async ({ page }) => {
   expect(await lineOn(page, 'Send the parcel')).toMatchObject({ day: TODAY, status: 'open' })
   await expect(page.getByRole('region', { name: 'Day list' }).getByLabel('Big thing')).toHaveCount(3)
   expect(await answers(page)).toMatchObject({ energy: 4, mood: 5 })
+})
+
+/** How long the night was, by what the server has. */
+async function sleptFor(page: Page) {
+  const metric = ((await onTwin(page, 'metrics')) as Rows['metrics'][]).find(({ key }) => key === 'sleep_min')
+  return ((await onTwin(page, 'logs')) as Rows['logs'][]).findLast((log) => log.metric_id === metric?.id && log.day === TODAY)?.value
+}
+const mood = (page: Page, name: string) => layer(page).getByRole('radiogroup', { name: 'Mood' }).getByRole('radio', { name })
+const energy = (page: Page, name: string) => layer(page).getByRole('radiogroup', { name: 'Energy' }).getByRole('radio', { name })
+const morningOf = async (page: Page, day = TODAY) => ((await onTwin(page, 'days')) as Rows['days'][]).find((row) => row.day === day)
+
+test('with the mouse only, everything is answered in a few clicks', async ({ page }) => {
+  await openMorning(page)
+  const { click, count } = countingHand(page)
+  const slept = await sleptFor(page)
+  const dial = (await layer(page).getByRole('slider', { name: 'Sleep' }).boundingBox())!
+  await click(layer(page).getByRole('slider', { name: 'Sleep' }), { x: dial.width * 0.78, y: dial.height * 0.5 })
+  await click(main(page))
+  await click(energy(page, 'Good'))
+  await click(mood(page, 'Great'))
+  await click(main(page))
+  await click(layer(page).getByRole('group', { name: 'Send the parcel' }).getByRole('button', { name: 'Today' }))
+  await click(main(page))
+  const ideas = layer(page).getByRole('group', { name: 'Ideas' }).getByRole('button')
+  const names = (await ideas.allTextContents()).slice(0, 3)
+  for (const name of names) await click(idea(page, name))
+  await click(main(page))
+
+  await expect(layer(page)).toHaveCount(0)
+  await expect.poll(() => bigOnes(page)).toEqual(names)
+  expect(await answers(page)).toEqual({ energy: 4, mood: 5 })
+  expect(await sleptFor(page)).toBeGreaterThan(slept!)
+  expect(await lineOn(page, 'Send the parcel')).toMatchObject({ day: TODAY })
+  expect(await morningOf(page)).toMatchObject({ morning_skipped: false })
+  expect(count()).toBeLessThan(MOST)
+})
+
+test('with the keys only, everything is answered in a few keys', async ({ page }) => {
+  await openMorning(page)
+  const { press, count } = countingHand(page)
+  const slept = await sleptFor(page)
+  await press('ArrowRight', 'Enter')
+  await expect(question(page)).toHaveText('How do you feel?')
+  await press('ArrowRight', 'ArrowRight', 'Tab', 'ArrowRight', 'Enter')
+  await expect(question(page)).toHaveText('Still open from before')
+  // Space gives the answer, and then Enter goes on, like everywhere in here.
+  await press('Tab', 'Space')
+  await expect(layer(page).getByRole('button', { name: 'Today', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await press('Enter')
+  await expect(question(page)).toHaveText('Your 3 big things today')
+  const names = (await layer(page).getByRole('group', { name: 'Ideas' }).getByRole('button').allTextContents()).slice(0, 3)
+  for (const name of names) {
+    await press('Tab', 'Space')
+    await expect(idea(page, name)).toHaveAttribute('aria-pressed', 'true')
+  }
+  await press('Enter')
+
+  await expect(layer(page)).toHaveCount(0)
+  await expect.poll(() => bigOnes(page)).toEqual(names)
+  expect(await answers(page)).toEqual({ energy: 2, mood: 1 })
+  expect(await sleptFor(page)).toBe(slept! + 15)
+  expect(await lineOn(page, 'Send the parcel')).toMatchObject({ day: TODAY })
+  expect(await morningOf(page)).toMatchObject({ morning_skipped: false })
+  expect(count()).toBeLessThan(MOST)
+})
+
+test('a held Enter goes one step on and answers nothing', async ({ page }) => {
+  await openMorning(page)
+  for (const name of ['How do you feel?', 'Still open from before', 'Your 3 big things today']) {
+    for (let i = 0; i < 6; i++) await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    await expect(question(page)).toHaveText(name)
+  }
+  await page.waitForTimeout(300)
+  expect(await answers(page)).toEqual({})
+  expect(await lineOn(page, 'Send the parcel')).toMatchObject({ day: YESTERDAY, status: 'open' })
+  expect(await bigOnes(page)).toEqual([])
+})
+
+test('after a reload every step goes on with its answers, and in the end it never opens again', async ({ page, context, browser }) => {
+  // It loads the page about ten times.
+  test.setTimeout(40_000)
+  await openMorning(page)
+  const reload = async (name: string) => {
+    await page.reload()
+    await expect(question(page)).toHaveText(name)
+  }
+  const dial = layer(page).getByRole('slider', { name: 'Sleep' })
+  await dial.press('ArrowRight')
+  await expect.poll(() => sleptFor(page)).toBe(465)
+  await reload('How did you sleep?')
+  await expect(dial).toHaveAttribute('aria-valuenow', '465')
+  await main(page).click()
+
+  await energy(page, 'Low').click()
+  await mood(page, 'Great').click()
+  await reload('How do you feel?')
+  await expect(energy(page, 'Low')).toBeChecked()
+  await expect(mood(page, 'Great')).toBeChecked()
+  await main(page).click()
+
+  await layer(page).getByRole('group', { name: 'Send the parcel' }).getByRole('button', { name: 'Today' }).click()
+  await reload('Still open from before')
+  // It has its place now, so nothing asks about it any more. That is an answer too.
+  await expect(layer(page)).toContainText('All of it has its place now.')
+  await expect(main(page)).toHaveText('Next')
+  await main(page).click()
+
+  await idea(page, 'Send the parcel').click()
+  await reload('Your 3 big things today')
+  await expect(place(page, 1)).toHaveText('Send the parcel')
+  await main(page).click()
+  await expect(layer(page)).toHaveCount(0)
+  await expect.poll(async () => (await morningOf(page))?.morning_skipped).toBe(false)
+  expect(await answers(page)).toEqual({ energy: 2, mood: 5 })
+  expect(await lineOn(page, 'Send the parcel')).toMatchObject({ day: TODAY })
+
+  await page.reload()
+  await staysAway(page)
+  const tab = await context.newPage()
+  await openDay(tab, { at: '08:05' })
+  await staysAway(tab)
+  const laptop = await onOtherLaptop(page, browser)
+  await staysAway(laptop)
+  for (const one of [page, tab, laptop]) await expect(one.getByRole('button', { name: 'Morning check-in' })).toHaveCount(0)
+})
+
+test('seven leftovers are placed, taken back and placed again, and the score of yesterday stays', async ({ page }) => {
+  await openDay(page, { at: '21:30' })
+  const names = ['Wash the car', 'Call the bank', 'Fix the bike', 'Iron the shirts', 'Sort the mail', 'Clean the desk', 'Buy stamps']
+  await field(page).fill(names.join(', '))
+  await field(page).press('Enter')
+  await expect(page.getByRole('checkbox', { name: 'Buy stamps' })).toBeVisible()
+
+  // The next morning. A moment later the day before gets its seal.
+  await page.clock.setFixedTime(new Date(`${TOMORROW}T09:00:00Z`))
+  await page.reload()
+  await expect(layer(page)).toBeVisible()
+  await expect.poll(async () => (await morningOf(page))?.sealed_at).toBeTruthy()
+  const { score, facts } = (await morningOf(page))!
+  expect(score).toBeGreaterThan(0)
+  const isSame = async () => {
+    await page.waitForTimeout(1500)
+    expect(await morningOf(page)).toMatchObject({ score, facts })
+  }
+
+  await goTo(page, 'Still open from before')
+  const lines = layer(page).locator('.leftovers li')
+  const all = await lines.count()
+  expect(all).toBeGreaterThanOrEqual(names.length)
+  const picked = layer(page).locator('.leftovers [aria-pressed="true"]')
+  const answer = (title: string, name: string) => layer(page).getByRole('group', { name: title }).getByRole('button', { name })
+  await layer(page).getByRole('button', { name: 'All to today' }).click()
+  await expect(picked).toHaveCount(all)
+  await isSame()
+  await page.keyboard.press('Control+z')
+  await expect(picked).toHaveCount(0)
+  for (const [i, name] of names.entries()) await answer(name, ['Today', 'Later', 'Drop'][i % 3]!).click()
+  await expect(picked).toHaveCount(names.length)
+  await expect(lines).toHaveCount(all)
+  await isSame()
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('checkbox', { name: 'Wash the car' })).toBeVisible()
+  expect(await lineOn(page, 'Wash the car')).toMatchObject({ day: TOMORROW, status: 'open' })
+  expect(await lineOn(page, 'Call the bank')).toMatchObject({ day: null, status: 'open' })
+  expect(await lineOn(page, 'Fix the bike')).toMatchObject({ day: TODAY, status: 'dropped' })
+  await page.getByRole('checkbox', { name: 'Wash the car' }).click()
+  await isSame()
+  await page.goto(`/?day=${TODAY}`)
+  await expect(page.locator('main').getByRole('img', { name: /^Day score/ }).first()).toHaveAccessibleName(`Day score ${score} of 100`)
 })
 
 test('the night has the same length and times everywhere', async ({ page }) => {
