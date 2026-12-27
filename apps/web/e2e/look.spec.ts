@@ -127,6 +127,18 @@ test.describe('on the Today page', () => {
       expect(await weakText(page, sheet(page)), `${height} high`).toEqual([])
     }
   })
+
+  test('it also leaves out drawn words that are scrolled out of sight', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openDay(page)
+    const word = page.getByRole('slider', { name: 'Sleep' }).getByText('Poor', { exact: true })
+    // Right behind the white shape of the menu on top.
+    await word.evaluate((it) => it.closest('.page')!.scrollBy({ top: it.getBoundingClientRect().top - 30, behavior: 'instant' }))
+    await still(page)
+    const [behind, menu] = [(await word.boundingBox())!, (await page.getByRole('link', { name: 'Today', exact: true }).boundingBox())!]
+    expect(behind.y + behind.height).toBeLessThan(menu.y + menu.height)
+    expect(await weakText(page)).toEqual([])
+  })
 })
 
 for (const { key: color, name } of COLORS) {
