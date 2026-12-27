@@ -238,6 +238,20 @@ test('any line starts a round, and the card says what it is for', async ({ page 
   await expect(sheet(page).getByRole('button', { name: 'Focus', exact: true })).toHaveCount(0)
 })
 
+test('a line that repeats keeps its name in the round, also after a reload', async ({ page }) => {
+  await openDay(page)
+  await page.getByRole('textbox', { name: 'Tell me your day' }).fill('Piano every day')
+  await page.keyboard.press('Enter')
+  await expect(words(page, 'Piano')).toHaveCount(1)
+  await focusOn(page, 'Piano')
+  await expect(message(page)).toContainText('Piano: focus until 13:35')
+  await expect(words(page, 'Piano')).toHaveCount(1)
+  await clock(page, '13:41:00')
+  await page.reload()
+  await expect(message(page)).toContainText('Piano: 25 focus minutes')
+  await expect(button(page, 'What is it for? Piano')).toBeVisible()
+})
+
 test('the card picks a task too, and goes on with it after the break', async ({ page }) => {
   await openDay(page)
   await button(page, 'What is it for? Just focus').click()

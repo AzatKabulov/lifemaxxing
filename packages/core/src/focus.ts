@@ -1,9 +1,10 @@
-import { nameOfLog, oneLine } from './actions.ts'
+import { nameOfLog, oneLine, pinItem } from './actions.ts'
 import { add, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { byPlace, byText, dayStartOf, quickTasksOf, todayOf } from './day.ts'
 import { fixedId } from './ids.ts'
 import { itemsOn } from './lines.ts'
 import { logsOn } from './logged.ts'
+import { itemOf } from './repeat.ts'
 import type { FocusPreset, FocusSession, Item } from './rows.ts'
 import { findMetric } from './start.ts'
 import { lifeDay, type Day } from './time.ts'
@@ -220,12 +221,14 @@ export const stopFocus = (world: World): Change[] => {
 /** Starts a round. Only one runs at a time, so another one ends here. */
 export const startFocus: Action<FocusTimes & { item_id?: string | null }> = (world, { item_id = null, ...lengths }) => {
   const times = tidyTimes(lengths)
-  const item = world.rows.items.get(item_id ?? '')
+  const item = itemOf(world.rows, item_id ?? '')
   return [
     ...stopFocus(world),
+    // One day of something that repeats has no row yet, and the round has to point to one.
+    ...(item ? pinItem(world, { id: item.id }) : []),
     add(world, 'focus_sessions', {
       ...times,
-      item_id: item && !item.deleted_at ? item.id : null,
+      item_id: item?.id ?? null,
       started_at: world.now.toISOString(),
       ends_at: new Date(world.now.getTime() + times.work_min * MINUTE).toISOString(),
     }),

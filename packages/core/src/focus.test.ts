@@ -23,6 +23,7 @@ import {
   usualPreset,
 } from './focus.ts'
 import { addTask } from './known.ts'
+import { itemsOn } from './lines.ts'
 import { sumOn } from './logged.ts'
 import type { FocusSession } from './rows.ts'
 import { findMetric } from './start.ts'
@@ -307,6 +308,24 @@ describe('a round for a task', () => {
     for (const [title, day] of [['Write', TODAY], ['Later', '2027-03-11']] as const) world = does(world, (now) => addItem(now, { title, day }))
     world = does(world, (now) => addTask(now, { title: 'Buy milk' }))
     expect(focusTasks(world).map(({ title }) => title)).toEqual(['Write', 'Buy milk'])
+  })
+
+  test('that repeats keeps its name: this one day gets a row, which the round can point to', () => {
+    const world = does(startedWorld(), (now) => addItem(now, { title: 'Piano', day: TODAY, repeat: { every: 'day', step: 1, until: null } }))
+    const piano = focusTasks(world).find(({ title }) => title === 'Piano')!
+    expect(world.rows.items.has(piano.id)).toBe(false)
+    const step = startFocus(world, { ...CLASSIC, item_id: piano.id })
+    // The task is written first, or the database would not know what the round points to.
+    expect(step.map(({ table }) => table)).toEqual(['items', 'focus_sessions'])
+    const running = after(world, step)
+    expect(only(running).item_id).toBe(piano.id)
+    expect(running.rows.items.get(piano.id)).toMatchObject({ title: 'Piano', day: TODAY, status: 'open' })
+    expect(itemsOn(running.rows, TODAY).filter(({ title }) => title === 'Piano')).toHaveLength(1)
+
+    const back = after(running, undo(running, step))
+    expect(currentRound(back)).toBeUndefined()
+    expect(itemsOn(back.rows, TODAY).filter(({ title }) => title === 'Piano')).toHaveLength(1)
+    expect(only(does(back, (now) => startFocus(now, { ...CLASSIC, item_id: piano.id }))).item_id).toBe(piano.id)
   })
 
   test('that counts nothing only counts the round', () => {
