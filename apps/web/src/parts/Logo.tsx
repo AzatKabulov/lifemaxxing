@@ -1,17 +1,18 @@
 import { useId } from 'react'
 
-/** An L with a small sun over it. The same shape is in public/icon.svg. */
+/** A day ring that is nearly full, with a small sun in the middle. The same shape is in public/icon.svg. */
 export function Logo() {
   const light = useId()
   return (
     <span className="logo">
       <svg viewBox="0 0 64 64" aria-hidden="true">
-        <linearGradient id={light} x1="20" y1="10" x2="50" y2="51" gradientUnits="userSpaceOnUse">
+        <linearGradient id={light} x1="14" y1="12" x2="50" y2="54" gradientUnits="userSpaceOnUse">
           <stop stopColor="#fff" />
           <stop offset="1" stopColor="var(--a)" />
         </linearGradient>
-        <path d="M18 12V38a13 13 0 0 0 13 13H48" fill="none" stroke={`url(#${light})`} strokeWidth="10" strokeLinecap="round" />
-        <circle cx="44" cy="19" r="8" fill="var(--w)" />
+        <circle cx="32" cy="32" r="25" fill="none" stroke="#fff" strokeOpacity="0.18" strokeWidth="9" />
+        <path d="M32 7A25 25 0 1 1 7 32" fill="none" stroke={`url(#${light})`} strokeWidth="9" strokeLinecap="round" />
+        <circle cx="32" cy="32" r="8.5" fill="var(--w)" />
       </svg>
       <span>
         <b>Life</b>maxxing
