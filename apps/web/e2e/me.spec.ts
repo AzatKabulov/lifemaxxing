@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
-import type { Row } from '@lifemaxxing/core'
+import { BLANK, TABLES, type Row, type Table } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
-import { dayList, field, message, openDay, undo } from './day.ts'
+import { enter, goTo, step } from './checkin.ts'
+import { dayList, field, message, openDay, sheet, undo } from './day.ts'
 import { spot } from './hand.ts'
 import { test } from './test.ts'
 import { forgetCopy, onTwin } from './twin.ts'
@@ -19,6 +20,7 @@ const week = (page: Page, day: string) => page.getByRole('radiogroup', { name: '
 const clock = (page: Page) => page.getByRole('switch', { name: '24-hour clock' })
 const start = (page: Page) => page.getByRole('textbox', { name: 'A new day starts at' })
 const evening = (page: Page) => page.getByRole('textbox', { name: 'Evening check-in from' })
+const color = (page: Page, name: string) => page.getByRole('radiogroup', { name: 'Color' }).getByRole('radio', { name })
 const profile = async (page: Page) => (await onTwin(page, 'profiles'))[0]
 const greeting = (page: Page) => page.getByRole('heading', { level: 1, name: /^Good/ })
 const go = (page: Page, to: string) => page.getByRole('link', { name: to, exact: true }).click()
@@ -97,7 +99,11 @@ test('times are written with the picked clock everywhere', async ({ page }) => {
 
 test('a day starts later: a log stays on its day, and before that time it is still yesterday', async ({ page }) => {
   await openMe(page, '05:10')
-  const logs = await onTwin(page, 'logs')
+  const PLACED = ['logs', 'items', 'days', 'item_days', 'habits', 'metric_targets'] as const
+  const placed = async () => Object.fromEntries(await Promise.all(PLACED.map(async (table) => [table, await onTwin(page, table)] as const)))
+  const before = await placed()
+  expect(before.logs!.length).toBeGreaterThan(100)
+  expect(before.days!.length).toBeGreaterThan(14)
   await go(page, 'Today')
   await expect(greeting(page)).toHaveText('Good morning')
   const today = page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Friday, 10/ })
@@ -109,7 +115,9 @@ test('a day starts later: a log stays on its day, and before that time it is sti
   await expect.poll(() => profile(page)).toMatchObject({ day_start: 360 })
   await go(page, 'Today')
   await expect(page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Thursday, 9/ })).toBeChecked()
-  expect(await onTwin(page, 'logs')).toEqual(logs)
+  // Long enough for the days to be sealed again, if one of them had changed.
+  await page.waitForTimeout(1500)
+  expect(await placed()).toEqual(before)
 })
 
 test('an early flight stays on the same morning', async ({ page }) => {
@@ -264,7 +272,10 @@ test('everything is still there after the local copy was deleted', async ({ page
   await clock(page).click()
   await page.getByRole('switch', { name: 'Sounds' }).click()
   await page.getByRole('switch', { name: 'Less motion' }).click()
-  const all = { name: 'Robin', week_start: 6, day_start: 330, evening_at: 1215, clock_24h: false, sound: false, less_motion: true }
+  await color(page, 'Dark red').click()
+  const all = {
+    name: 'Robin', week_start: 6, day_start: 330, evening_at: 1215, clock_24h: false, sound: false, less_motion: true, color: 'red',
+  }
   await expect.poll(() => profile(page)).toMatchObject(all)
   await forgetCopy(page)
   await page.reload()
@@ -275,6 +286,8 @@ test('everything is still there after the local copy was deleted', async ({ page
   await expect(clock(page)).not.toBeChecked()
   await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked()
   await expect(page.getByRole('switch', { name: 'Less motion' })).toBeChecked()
+  await expect(color(page, 'Dark red')).toBeChecked()
+  await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
 })
 
 test('what was typed is kept when the page is loaded again right away', async ({ page }) => {
@@ -288,12 +301,35 @@ test('what was typed is kept when the page is loaded again right away', async ({
   await expect(name(page)).toHaveValue('Robin')
 })
 
+/** Without what only the server needs, and without everything that is empty. The file has nothing else in it. */
+const tidy = (table: Table, row: object) => {
+  const blank = BLANK[table] as unknown as Record<string, unknown>
+  const says = Object.entries({ ...blank, ...row }).filter(([name, value]) => {
+    if (name === 'user_id' || name === 'updated_at' || name === 'deleted_at' || value === null || value === '') return false
+    return typeof value !== 'object' || Object.keys(value).length > 0
+  })
+  return Object.fromEntries(says)
+}
+
+const isRemoved = (row: Row) => 'deleted_at' in row && row.deleted_at !== null
+const byId = (rows: object[]) => (rows as Row[]).toSorted((a, b) => (a.id < b.id ? -1 : 1))
+
 test('the download has every row that is not removed, and the id of the owner is nowhere in it', async ({ page }) => {
-  await openDay(page)
-  await page.getByRole('checkbox', { name: 'Gym', exact: true }).click()
+  await openDay(page, { at: '21:30' })
+  // Something of everything: a line and a habit that are taken back, a goal, a check-in and a line that moves on.
+  await page.getByRole('checkbox', { name: 'Evening close', exact: true }).click()
   await field(page).fill('secret plan')
   await page.keyboard.press('Enter')
   await undo(page)
+  await page.getByRole('region', { name: 'Habits' }).getByRole('button', { name: 'New habit' }).click()
+  await sheet(page).getByRole('textbox', { name: 'Name' }).fill('Secret habit')
+  await page.keyboard.press('Escape')
+  await expect(message(page).getByText('Secret habit added')).toBeVisible()
+  await undo(page)
+  await enter(page)
+  await goTo(page, 'What about the rest?')
+  await step(page).getByRole('button', { name: 'Tomorrow' }).first().click()
+  await page.keyboard.press('Escape')
   await go(page, 'Me')
   await name(page).fill('Robin')
   const coming = page.waitForEvent('download')
@@ -306,11 +342,18 @@ test('the download has every row that is not removed, and the id of the owner is
   // The name was only just typed, and it is in it too.
   expect(tables.profiles).toMatchObject([{ name: 'Robin' }])
   await expect.poll(() => profile(page)).toMatchObject({ name: 'Robin' })
-  for (const table of ['items', 'logs', 'areas', 'metrics', 'cards'] as const) {
-    const there = (await onTwin(page, table)).filter((row) => !('deleted_at' in row && row.deleted_at))
-    expect(tables[table]!.map(({ id }) => id).toSorted(), table).toEqual(there.map(({ id }) => id).toSorted())
+  expect(Object.keys(tables).toSorted()).toEqual(TABLES.filter((table) => table !== 'client_errors').toSorted())
+  const removed = [...(await onTwin(page, 'items')), ...(await onTwin(page, 'habits'))].filter(isRemoved).map(({ id }) => id)
+  expect(removed).toHaveLength(2)
+  for (const table of Object.keys(tables) as Table[]) {
+    // The tick of a habit is a metric that has the id of the habit in its key. It goes with the habit.
+    const isOfRemoved = (row: Row) => 'key' in row && removed.some((id) => row.key === `habit:${id}`)
+    const there = (await onTwin(page, table)).filter((row) => !isRemoved(row) && !isOfRemoved(row))
     expect(there.length, table).toBeGreaterThan(0)
+    // Every field of every row, not only the ids.
+    expect(byId(tables[table]!), table).toEqual(byId(there.map((row) => tidy(table, row))))
   }
+  for (const id of removed) expect(text).not.toContain(id)
   expect(text).not.toContain((await profile(page))!.user_id)
-  expect(text.toLowerCase()).not.toContain('secret plan')
+  expect(text.toLowerCase()).not.toContain('secret')
 })
