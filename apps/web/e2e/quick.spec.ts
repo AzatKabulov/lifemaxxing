@@ -62,7 +62,7 @@ const watch = (page: Page, title: string) =>
   }, title)
 const watched = (page: Page) => page.evaluate(() => (window as unknown as { seen: number[] }).seen)
 
-test('done goes into the day, later comes back tomorrow, and Undo brings both back', async ({ page }) => {
+test('done goes into the day, later comes back tomorrow, and Undo brings both back', { tag: '@safari' }, async ({ page }) => {
   await openStill(page)
   await expect(cards(page)).toHaveText(ALL)
   await expect(rings(page)).toContainText('3 of 7 done')
@@ -442,7 +442,7 @@ test('"+" adds one after the other, and Esc closes it', async ({ page }) => {
   await expect(cards(page)).toHaveText(['Buy stamps'])
 })
 
-test('"+" closes its empty field in Safari too', async ({ page }) => {
+test('"+" closes its empty field in Safari too', { tag: '@safari' }, async ({ page }) => {
   await likeSafari(page)
   await openStill(page)
   await plus(page).click()

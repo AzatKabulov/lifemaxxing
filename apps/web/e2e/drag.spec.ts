@@ -25,7 +25,7 @@ async function openStill(page: Page) {
   await still(page)
 }
 
-test('a line can be dragged to another place, and the others make room for it before it is let go', async ({ page }) => {
+test('a line can be dragged to another place, and the others make room for it before it is let go', { tag: '@safari' }, async ({ page }) => {
   await openStill(page)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(line(page, 'Gym'), 0.4, 0.4))
   await expect.poll(async () => (await dayList(page)).Afternoon).toEqual(['13:40 Call Mum, fixed, 20 min', '14:00 Gym, flexible, 12:00 to 18:00'])
@@ -61,7 +61,7 @@ test('it goes to another part of the day, loses its time there and gets a new on
   expect((await dayList(page)).Evening).toEqual(['22:30 Evening close, fixed, 5 min', '22:45 Call Mum, fixed, 20 min'])
 })
 
-test('it goes onto another day, which lights up', async ({ page }) => {
+test('it goes onto another day, which lights up', { tag: '@safari' }, async ({ page }) => {
   await openStill(page)
   const saturday = day(page, /^Saturday, 11/)
   await carry(page, await spot(line(page, 'Call Mum'), 0.4), await spot(saturday))

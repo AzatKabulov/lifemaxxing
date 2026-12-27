@@ -347,7 +347,7 @@ test('a suggestion is added with one click and taken back with the next, and the
   await expect(suggestion(page, 'Walk')).toBeVisible()
 })
 
-test('the sheet changes everything about a line, as one step', async ({ page }) => {
+test('the sheet changes everything about a line, as one step', { tag: '@safari' }, async ({ page }) => {
   await openDay(page)
   await words(page, 'Gym').click()
   await sheet(page).getByLabel('What').fill('Swim')

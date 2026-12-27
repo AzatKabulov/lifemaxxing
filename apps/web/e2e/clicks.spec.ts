@@ -38,7 +38,7 @@ test('7 different controls within a second, and all 7 count', async ({ page }) =
 test.describe('on the Today page', () => {
   test.use({ timezoneId: 'UTC' })
 
-  test('7 different clicks within a second all count', async ({ page }) => {
+  test('7 different clicks within a second all count', { tag: '@safari' }, async ({ page }) => {
     await openDay(page)
     await still(page)
     const spots = [
@@ -84,7 +84,7 @@ test.describe('on the Today page', () => {
     expect(Done).toContain('09:00 Read 20 pages *')
   })
 
-  test('7 different cards within a second, and all 7 are still there after a reload', async ({ page }) => {
+  test('7 different cards within a second, and all 7 are still there after a reload', { tag: '@safari' }, async ({ page }) => {
     // So high that all cards are in the window at once. No hand can scroll that fast.
     await page.setViewportSize({ width: 1920, height: 2600 })
     await openDay(page)

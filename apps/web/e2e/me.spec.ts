@@ -218,7 +218,7 @@ test('typed text counts when the field is left', async ({ page }) => {
   await expect(message(page)).toContainText('A new day starts at 06:00 now')
 })
 
-test('a click into a time marks it, so typing takes its place, in Safari too', async ({ page }) => {
+test('a click into a time marks it, so typing takes its place, in Safari too', { tag: '@safari' }, async ({ page }) => {
   await likeSafari(page)
   await openMe(page)
   await start(page).click()

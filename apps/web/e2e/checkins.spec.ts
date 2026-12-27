@@ -167,7 +167,7 @@ test('a click beside it does nothing, and the page below gets nothing either', a
   await expect(page).toHaveURL('/')
 })
 
-test('a reload goes on where it was, with all answers', async ({ page }) => {
+test('a reload goes on where it was, with all answers', { tag: '@safari' }, async ({ page }) => {
   await openDay(page, { at: '08:00', morning: true })
   await goTo(page, 'How do you feel?')
   await layer(page).getByRole('radiogroup', { name: 'Mood' }).getByRole('radio', { name: 'Good' }).click()

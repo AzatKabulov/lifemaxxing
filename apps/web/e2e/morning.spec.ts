@@ -34,7 +34,7 @@ async function answers(page: Page) {
   return Object.fromEntries(mine.map(({ metric_id, value }) => [metrics.find(({ id }) => id === metric_id)?.key, value]))
 }
 
-test('from the first question to the start of the day', async ({ page }) => {
+test('from the first question to the start of the day', { tag: '@safari' }, async ({ page }) => {
   await openMorning(page)
   await layer(page).getByRole('slider', { name: 'Sleep' }).press('ArrowRight')
   await expect(main(page)).toHaveText('Next')

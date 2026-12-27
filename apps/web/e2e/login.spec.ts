@@ -14,7 +14,7 @@ const askForLink = async (page: Page) => {
   await page.getByRole('button', { name: 'Send me the link' }).click()
 }
 
-test('the owner asks for a link and is told to look at their email', async ({ page }) => {
+test('the owner asks for a link and is told to look at their email', { tag: '@safari' }, async ({ page }) => {
   let asked: Record<string, unknown> = {}
   await page.route('**/auth/v1/otp**', (route) => {
     asked = route.request().postDataJSON()

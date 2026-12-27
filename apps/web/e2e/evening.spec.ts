@@ -23,7 +23,7 @@ const dayRow = async (page: Page, day = TODAY) => ((await onTwin(page, 'days')) 
 const lineOn = async (page: Page, title: string) => ((await onTwin(page, 'items')) as Item[]).findLast((item) => item.title === title)
 const headScore = (page: Page) => page.getByRole('banner').or(page.locator('main')).getByRole('img', { name: /^Day score/ }).first()
 
-test('from what got done to "Good night"', async ({ page }) => {
+test('from what got done to "Good night"', { tag: '@safari' }, async ({ page }) => {
   await openEvening(page)
   await tick(page, 'Evening close').click()
   await expect(tick(page, 'Evening close')).toBeChecked()

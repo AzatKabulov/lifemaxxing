@@ -22,7 +22,7 @@ const counted = async (page: Page) => {
   return sums
 }
 
-test('a day is planned and finished with the mouse only', async ({ page }) => {
+test('a day is planned and finished with the mouse only', { tag: '@safari' }, async ({ page }) => {
   await openDay(page, { at: '08:00', empty: true })
   await expect(page.getByText('Nothing planned yet.')).toBeVisible()
   for (const title of ['Gym', 'Deep work', 'Read 20 pages', 'Walk']) await suggestion(page, title).click()
@@ -126,7 +126,7 @@ test('a day is planned and finished with the keyboard only', async ({ page }) =>
   await expect(page.getByRole('region', { name: 'Rings' })).toContainText('4 of 4 done')
 })
 
-test('a minute without a connection, many clicks and a reload in between: nothing is lost', async ({ page }) => {
+test('a minute without a connection, many clicks and a reload in between: nothing is lost', { tag: '@safari' }, async ({ page }) => {
   await page.clock.install({ time: new Date('2027-09-10T13:10:00Z') })
   await page.goto('/')
   await expect(check(page, 'Gym')).toBeVisible()

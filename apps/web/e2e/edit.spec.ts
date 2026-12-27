@@ -98,7 +98,7 @@ test('the card in the hand shows its name', async ({ page }) => {
   await page.mouse.up()
 })
 
-test('a card can be dragged, and the small Today shows it before it is let go', async ({ page }) => {
+test('a card can be dragged, and the small Today shows it before it is let go', { tag: '@safari' }, async ({ page }) => {
   await openEdit(page)
   const from = await spot(row(page, 'Quote'), 0.4)
   await carry(page, from, await spot(row(page, 'Food and water'), 0.4, 0.3))

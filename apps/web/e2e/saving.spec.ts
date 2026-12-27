@@ -26,7 +26,7 @@ test('color, sounds and less motion belong to the owner, not to the laptop', asy
   await expect(page.getByRole('switch', { name: 'Less motion' })).toBeChecked()
 })
 
-test('a second tab follows at once', async ({ page, context }) => {
+test('a second tab follows at once', { tag: '@safari' }, async ({ page, context }) => {
   await page.goto('/me')
   const other = await context.newPage()
   await other.goto('/me')
@@ -63,7 +63,7 @@ test('without a connection it says so after a while, and saves by itself later',
   expect(await profile(page)).toMatchObject({ color: 'violet' })
 })
 
-test('what was done without a connection survives a reload', async ({ page }) => {
+test('what was done without a connection survives a reload', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/me')
   await expect.poll(() => profile(page)).toMatchObject({ color: 'phthalo' })
   await unplug(page)
@@ -158,7 +158,7 @@ test('a color that was picked while everything was still loading wins over the o
   await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked()
 })
 
-test('a change that the server refuses is taken back, with one simple sentence', async ({ page }) => {
+test('a change that the server refuses is taken back, with one simple sentence', { tag: '@safari' }, async ({ page }) => {
   await page.goto('/me')
   await expect.poll(() => profile(page)).toMatchObject({ color: 'phthalo' })
   await page.evaluate(() => {

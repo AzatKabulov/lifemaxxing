@@ -5,7 +5,7 @@ import { test } from './test.ts'
 
 test.use({ timezoneId: 'UTC' })
 
-test('the site opens without a single error', async ({ page }) => {
+test('the site opens without a single error', { tag: '@safari' }, async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {

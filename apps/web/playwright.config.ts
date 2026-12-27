@@ -16,11 +16,20 @@ export default defineConfig({
   timeout: 20_000,
   expect: { timeout: 4_000 },
   use: {
-    ...devices['Desktop Chrome'],
     baseURL: DEMO,
-    viewport: { width: 1920, height: 950 },
     // Films every step with pictures. That costs seconds per test, so it only runs when a failed test is repeated.
     trace: 'on-first-retry',
   },
+  projects: [
+    { name: 'chrome', use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 950 } } },
+    {
+      // Safari's engine, for the tests that matter most: test('...', { tag: '@safari' }, ...). It is slower, above all on the first visit.
+      name: 'safari',
+      grep: /@safari/,
+      timeout: 45_000,
+      expect: { timeout: 12_000 },
+      use: { ...devices['Desktop Safari'], viewport: { width: 1920, height: 950 }, deviceScaleFactor: 1 },
+    },
+  ],
   webServer: { command: 'node e2e/serve.mjs', url: LOGIN, reuseExistingServer: !onGitHub, timeout: 15_000 },
 })
