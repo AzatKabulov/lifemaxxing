@@ -11,6 +11,7 @@ import {
   Pill,
   Quote,
   ShieldCheck,
+  Timer,
   Wind,
   type LucideIcon,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ import {
 /** The icon of each card, the same one on Today and on Edit. */
 export const CARD_ICONS: Record<CardKey, LucideIcon> = {
   quick_tasks: Layers,
+  focus: Timer,
   food: Droplet,
   sleep: Moon,
   quit: ShieldCheck,

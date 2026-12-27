@@ -13,7 +13,7 @@ const wide = (key: string) => ({ key, size: 'wide' as const })
 describe('the order of the cards', () => {
   test('at the start is the one of the plan', () => {
     expect(cardsOf(startedWorld().rows).map(({ key }) => key)).toEqual([
-      'quick_tasks', 'food', 'sleep', 'quit', 'move', 'supplements', 'habits', 'reading', 'people', 'calm', 'projects', 'quote',
+      'quick_tasks', 'focus', 'food', 'sleep', 'quit', 'move', 'supplements', 'habits', 'reading', 'people', 'calm', 'projects', 'quote',
     ])
   })
 
@@ -153,7 +153,7 @@ describe('the owner arranges the cards', () => {
 
   test('moves one before another one, or to the end', () => {
     const world = startedWorld()
-    const first = after(world, moveCard(world, { key: 'quote', before: 'food' }))
+    const first = after(world, moveCard(world, { key: 'quote', before: 'focus' }))
     expect(order(first)).toEqual(['quick_tasks', 'quote', ...START.slice(1, -1)])
     const last = after(first, moveCard(first, { key: 'quick_tasks', before: null }))
     expect(order(last)).toEqual(['quote', ...START.slice(1, -1), 'quick_tasks'])
@@ -179,7 +179,7 @@ describe('the owner arranges the cards', () => {
     world = after(world, changeSettings(world, { key: 'food', settings: { glass: 300 } }))
     const start = world
     expect(resetCards(world, {})).toEqual([])
-    world = after(world, moveCard(world, { key: 'quote', before: 'food' }))
+    world = after(world, moveCard(world, { key: 'quote', before: 'focus' }))
     world = after(world, sizeCard(world, { key: 'sleep', size: 'wide' }))
     world = after(world, showCard(world, { key: 'move', visible: false }))
     expect(after(world, resetCards(world, {})).rows.cards).toEqual(start.rows.cards)
@@ -188,7 +188,7 @@ describe('the owner arranges the cards', () => {
   test('a card that this version does not know keeps its place', () => {
     const base = startedWorld()
     const world: World = { ...base, rows: { ...base.rows, cards: new Map([...base.rows.cards].map(([id, card]) => [id, card.key === 'move' ? { ...card, key: 'later' } : card])) } }
-    const next = after(world, moveCard(world, { key: 'quote', before: 'food' }))
+    const next = after(world, moveCard(world, { key: 'quote', before: 'focus' }))
     expect(order(next)).toEqual(['quick_tasks', 'quote', ...START.slice(1, -1).filter((key) => key !== 'move')])
     const all = [...next.rows.cards.values()].toSorted((a, b) => a.sort - b.sort)
     expect(new Set(all.map(({ sort }) => sort)).size).toBe(all.length)

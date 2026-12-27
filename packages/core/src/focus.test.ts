@@ -7,6 +7,7 @@ import {
   countRounds,
   currentRound,
   dueRounds,
+  focusTasks,
   goOnFocus,
   lastRound,
   minutesDone,
@@ -19,7 +20,9 @@ import {
   startFocus,
   stopFocus,
   timeLeft,
+  usualPreset,
 } from './focus.ts'
+import { addTask } from './known.ts'
 import { sumOn } from './logged.ts'
 import type { FocusSession } from './rows.ts'
 import { findMetric } from './start.ts'
@@ -67,6 +70,19 @@ describe('the times to pick', () => {
     expect(made(24.6, 4.4)).toMatchObject({ work_min: 25, break_min: 4 })
     expect(made(Number.NaN, Number.NaN)).toMatchObject({ work_min: 25, break_min: 5 })
   })
+})
+
+const picks = ({ rows }: World) => usualPreset(rows) && presetWords(usualPreset(rows)!)
+
+test('the times of the last round are picked before anybody picks, or else the first', () => {
+  let world = startedWorld()
+  expect(picks(world)).toBe('Classic 25/5')
+  world = does(world, (now) => startFocus(now, { work_min: 90, break_min: 20 }))
+  expect(picks(world)).toBe('Long 90/20')
+  world = does(world, (now) => removePreset(now, { id: usualPreset(now.rows)!.id }))
+  expect(picks(world)).toBe('Classic 25/5')
+  for (const { id } of presetsOf(world.rows)) world = does(world, (now) => removePreset(now, { id }))
+  expect(picks(world)).toBeUndefined()
 })
 
 describe('a round', () => {
@@ -284,6 +300,13 @@ describe('a round for a task', () => {
     expect(total(tick(free))).toBe(90)
     // What the first task has used is gone for the second one.
     expect(total(tick(tick(free), 'Study'))).toBe(90 + 60)
+  })
+
+  test('can be for everything of today that is open, and for the quick tasks', () => {
+    let world = tick(planned())
+    for (const [title, day] of [['Write', TODAY], ['Later', '2027-03-11']] as const) world = does(world, (now) => addItem(now, { title, day }))
+    world = does(world, (now) => addTask(now, { title: 'Buy milk' }))
+    expect(focusTasks(world).map(({ title }) => title)).toEqual(['Write', 'Buy milk'])
   })
 
   test('that counts nothing only counts the round', () => {

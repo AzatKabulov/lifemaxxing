@@ -1,9 +1,10 @@
 import { nameOfLog, oneLine } from './actions.ts'
 import { add, set, type Action, type Change, type Tables, type World } from './changes.ts'
-import { byPlace, byText, dayStartOf } from './day.ts'
+import { byPlace, byText, dayStartOf, quickTasksOf, todayOf } from './day.ts'
 import { fixedId } from './ids.ts'
+import { itemsOn } from './lines.ts'
 import { logsOn } from './logged.ts'
-import type { FocusPreset, FocusSession } from './rows.ts'
+import type { FocusPreset, FocusSession, Item } from './rows.ts'
 import { findMetric } from './start.ts'
 import { lifeDay, type Day } from './time.ts'
 
@@ -123,6 +124,19 @@ export const lastRound = (rows: Tables): FocusSession | undefined => newest(rows
 /** The one that runs, waits, or has its break. */
 export const currentRound = ({ rows, now }: Pick<World, 'rows' | 'now'>): FocusSession | undefined =>
   newest([...rows.focus_sessions.values()].filter((round) => roundAt(round, now).is !== 'over'))
+
+/** The times that are picked before anybody picks: the ones of the last round, or else the first. */
+export function usualPreset(rows: Tables): FocusPreset | undefined {
+  const presets = presetsOf(rows)
+  const last = lastRound(rows)
+  return presets.find(({ work_min, break_min }) => work_min === last?.work_min && break_min === last.break_min) ?? presets[0]
+}
+
+/** What a round can be for: everything of today that is still open, and the quick tasks. */
+export function focusTasks(world: World): Item[] {
+  const today = todayOf(world)
+  return [...itemsOn(world.rows, today).filter(({ status }) => status === 'open'), ...quickTasksOf(world.rows, today)]
+}
 
 /** How many rounds of that day have counted something. */
 export const roundsOn = (rows: Tables, day: Day): number =>

@@ -31,6 +31,7 @@ import {
   type World,
 } from '@lifemaxxing/core'
 import { useId } from 'react'
+import { FocusButton } from '../focus/FocusButton.tsx'
 import { Button } from '../parts/Button.tsx'
 import { Caption, Field, LongField } from '../parts/Field.tsx'
 import { iconNamed } from '../parts/icons.ts'
@@ -103,6 +104,7 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
           >
             {one ? (isOn ? `Remove ${here.toLowerCase()}` : 'Remove this day') : 'Remove'}
           </Button>
+          <FocusButton item={item} onStart={close} />
           <Button kind="strong" type="submit" form={form} className="ml-auto">
             OK
           </Button>
