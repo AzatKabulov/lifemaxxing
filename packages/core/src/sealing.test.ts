@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { addItem, changeItem, changeProfile, finishItem, logMetric, removeItem, removeLog, reopenItem, type ItemFields, type NewLog } from './actions.ts'
+import { changeSettings } from './cards.ts'
 import { add, set, undo, type Change, type World } from './changes.ts'
 import { changeDay, dayRowOf } from './days.ts'
 import { saveFeeling } from './feelings.ts'
-import { addHabit } from './habit-actions.ts'
+import { setGoal } from './goals.ts'
+import { addHabit, changeHabit, removeHabit, tickHabit } from './habit-actions.ts'
 import { ringsOf, scoreOf } from './rings.ts'
 import type { Item } from './rows.ts'
 import { dayRingsOf, dayScoreOf, daysToSeal, factsOf, movedOnFrom, sealDay, sealDays } from './sealing.ts'
@@ -26,6 +28,16 @@ const rowOf = (world: World, day: Day = YESTERDAY) => dayRowOf(world.rows, day)
 
 /** Yesterday, with 1 of 2 lines done and 3 of 6 glasses. */
 const usual = () => log(finish(plan(plan(startedWorld(), 'Gym', { start_min: h(14) }), 'Read'), 'Gym'), { metric: 'water_ml', value: 750, day: YESTERDAY })
+
+const habit = (world: World, name: string) => [...world.rows.habits.values()].find((one) => one.name === name)!.id
+
+/** Yesterday with two habits, one of them ticked. */
+const withHabits = () => {
+  const start = usual()
+  const one = after(start, addHabit(start, { name: 'Stretch', day: YESTERDAY }))
+  const two = after(one, addHabit(one, { name: 'Tea', day: YESTERDAY }))
+  return after(two, tickHabit(two, { id: habit(two, 'Stretch'), day: YESTERDAY, done: true }))
+}
 
 /** The same seal, but with the score that other rules gave it back then. */
 const withScore = (world: World, score: number, day: Day = YESTERDAY) => {
@@ -346,6 +358,29 @@ describe('which days have to be sealed', () => {
   ])('a sealed one stays as it is after %s', (_, change) => {
     const world = seal(usual())
     expect(daysToSeal(after(world, change(world)))).toEqual([])
+  })
+
+  test.each<[string, (world: World) => Change[]]>([
+    ['another goal', (world) => setGoal(world, { metric: 'water_ml', value: 3000 })],
+    ['another glass', (world) => changeSettings(world, { key: 'food', settings: { glass: 500 } })],
+    ['a new habit', (world) => addHabit(world, { name: 'Walk' })],
+    ['a habit that counts pages now', (world) => changeHabit(world, { id: habit(world, 'Stretch'), counts: 'pages' })],
+    ['a habit on other days of the week', (world) => changeHabit(world, { id: habit(world, 'Tea'), weekdays: [1] })],
+    ['a habit less', (world) => removeHabit(world, { id: habit(world, 'Tea') })],
+  ])('%s from today on leaves the scores of the days before as they are', (_, change) => {
+    const world = seal(withHabits())
+    const score = rowOf(world)!.score
+    // Lines 1 of 2, water 3 of 6 glasses, habits 1 of 2.
+    expect(score).toBe(50)
+    const changes = change(world)
+    expect(changes).not.toEqual([])
+    const changed = after(world, changes)
+    expect(daysToSeal(changed)).toEqual([])
+    expect(dayScoreOf(changed, YESTERDAY)).toBe(score)
+    expect(rowOf(changed)).toEqual(rowOf(world))
+    // Also when the day has to be sealed again for another reason, it gets the same score.
+    const again = seal(log(changed, { metric: 'steps', value: 100, day: YESTERDAY }))
+    expect(rowOf(again)!.score).toBe(score)
   })
 
   test('a line that a check-in moves on changes nothing', () => {
