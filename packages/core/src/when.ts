@@ -1,5 +1,5 @@
 import type { Window } from './day.ts'
-import { addDays, isDay, MINUTES_PER_DAY, weekdayOf, type Day, type Weekday } from './time.ts'
+import { addDays, isDay, MINUTES_PER_DAY, weekdayName, weekdayOf, type Day, type Weekday } from './time.ts'
 
 // Reads days, times and lengths out of typed text. Each reader takes its words out, and what is left is the title.
 
@@ -8,7 +8,7 @@ export interface Typed {
 }
 
 /** Takes the first place out of the text that fits and that `read` can make sense of. */
-function take<Result>(typed: Typed, pattern: RegExp, read: (found: RegExpExecArray) => Result | null): Result | null {
+export function take<Result>(typed: Typed, pattern: RegExp, read: (found: RegExpExecArray) => Result | null): Result | null {
   for (const found of typed.text.matchAll(pattern)) {
     const result = read(found)
     if (result === null) continue
@@ -25,42 +25,53 @@ export const toNumber = (text: string): number => Number(text.replace(',', '.'))
 // ---------------------------------------------------------------------------
 // Days
 // ---------------------------------------------------------------------------
-type Part = 'morning' | 'afternoon' | 'evening'
+export type Part = 'morning' | 'afternoon' | 'evening'
 
-const WEEKDAY = '(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)'
+export const WEEKDAY = '(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)'
 /** "Mon, Wed and Fri": several weekdays in a row, with whatever stands between them. */
-const WEEKDAYS = `${WEEKDAY}(?:(?: ?[,/&+] ?(?:and )?| and | )${WEEKDAY})+`
-const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+export const WEEKDAYS = `${WEEKDAY}(?:(?: ?[,/&+] ?(?:and )?| and | )${WEEKDAY})+`
+export const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const WEEKDAY_KEYS = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su']
 
-const MAYBE_PART = '(?: (morning|afternoon|evening|night))?'
+export const MAYBE_PART = '(?: (morning|afternoon|evening|night))?'
 const WHOLE_LIST = new RegExp(`\\b(?:on |by )?(${WEEKDAYS})\\b${MAYBE_PART}`, 'gi')
 // "Sun" is also in "sun cream", so it only counts after "on", at the end, or in front of a time.
-const ONE_WEEKDAY = new RegExp(`\\b(?:(?:on|by|next|this) (${WEEKDAY})|(?!sun\\b(?! ?$| \\d| (?:at|morning|afternoon|evening|night)\\b))(${WEEKDAY}))\\b${MAYBE_PART}`, 'gi')
+const ONE_WEEKDAY = new RegExp(`\\b(?:(?:on|by|until|till|next|this) (${WEEKDAY})|(?!sun\\b(?! ?$| \\d| (?:at|morning|afternoon|evening|night)\\b))(${WEEKDAY}))\\b${MAYBE_PART}`, 'gi')
 const NEAR = new RegExp(`\\b(?:by )?(today|(?:the )?day after tomorrow|tomorrow|yesterday)\\b${MAYBE_PART}`, 'gi')
 const DATE = new RegExp(`\\b(?:on |by )?(?:the )?(\\d{1,2})(?:st|nd|rd|th|\\.)? (?:of )?${MONTH}\\b`, 'gi')
 const DATE_US = new RegExp(`\\b(?:on |by )?${MONTH} (\\d{1,2})(?:st|nd|rd|th)?\\b(?![:.]\\d)`, 'gi')
 
 const COMMAS_IN_LIST = new RegExp(
-  `(?:^|(?<=\\n)) *${WEEKDAYS}\\b|\\b${WEEKDAYS}\\b(?= *(?:$|[,;\\n]|\\d|(?:at|from|in|for|between|after|before)\\b))`,
+  `(?:^|(?<=\\n)) *(?:(?:every|each|on) )?${WEEKDAYS}\\b|\\b${WEEKDAYS}\\b(?= *(?:$|[,;\\n]|\\d|(?:at|from|in|for|between|after|before|until|till|every|each|weekly|starting)\\b))`,
   'gi',
 )
+
+const RANGE_OF_DAYS = new RegExp(`\\b(${WEEKDAY}) ?(?:-|to|through) ?(${WEEKDAY})\\b`, 'gi')
+/** "Mon-Fri" as all of its days. But "move gym from monday to friday" is something else. */
+const wholeRange = (text: string): string =>
+  /^(?:move|shift|put|reschedule) /i.test(text)
+    ? text
+    : text.replaceAll(RANGE_OF_DAYS, (_, first: string, last: string) => {
+        const from = weekdayFrom(first)
+        const count = (weekdayFrom(last) - from + 7) % 7
+        return Array.from({ length: count + 1 }, (__, i) => weekdayName((((from - 1 + i) % 7) + 1) as Weekday)).join('/')
+      })
 
 /** Several things are split at commas and new lines, but not inside "mon, wed, fri", "1,5 h" and "10,000". */
 export const partsOf = (text: string): string[] =>
   text
     .replaceAll(COMMAS_IN_LIST, (list) => list.replaceAll(/ ?,(?: and\b)?| and\b/gi, '/').replaceAll('/ ', '/'))
     .split(/[\n;]|,(?!(?<=\d,)\d)/)
-    .map((part) => tidyText(part.replaceAll(/[–—]/g, '-')))
+    .map((part) => wholeRange(tidyText(part.replaceAll(/[–—]/g, '-'))))
     .filter((part) => part !== '')
 
 /** The next one, and never today. */
 const nextWeekday = (today: Day, weekday: Weekday): Day => addDays(today, ((weekday - weekdayOf(today) + 6) % 7) + 1)
-const weekdayFrom = (name: string) => (WEEKDAY_KEYS.indexOf(name.slice(0, 2).toLowerCase()) + 1) as Weekday
+export const weekdayFrom = (name: string) => (WEEKDAY_KEYS.indexOf(name.slice(0, 2).toLowerCase()) + 1) as Weekday
 
 /** The next such date from today on. 29 February can be up to eight years away. */
-function nextDate(today: Day, date: string, month: string): Day | null {
+export function nextDate(today: Day, date: string, month: string): Day | null {
   const rest = `${String(MONTH_KEYS.indexOf(month.slice(0, 3).toLowerCase()) + 1).padStart(2, '0')}-${date.padStart(2, '0')}`
   for (let year = Number(today.slice(0, 4)), last = year + 8; year <= last; year++) {
     const day = `${year}-${rest}`
@@ -69,7 +80,7 @@ function nextDate(today: Day, date: string, month: string): Day | null {
   return null
 }
 
-const partFrom = (name: string | undefined): Part | null => {
+export const partFrom = (name: string | undefined): Part | null => {
   const word = name?.toLowerCase()
   return word === 'night' ? 'evening' : ((word as Part | undefined) ?? null)
 }
