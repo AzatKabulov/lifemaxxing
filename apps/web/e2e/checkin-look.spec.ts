@@ -74,6 +74,8 @@ test('on a phone it fills the screen, the buttons stay in their place, and nothi
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
 
+const SIZES = [[1920, 950], [1280, 720], [1024, 768], [390, 844]] as const
+
 /** Where its words begin, not its box. */
 const wordsOf = (one: Locator) =>
   one.evaluate((element) => {
@@ -87,7 +89,7 @@ test('in every window size all words begin on one line, and the ring around a fi
   await goTo(page, 'Your 3 big things today')
   await step(page).locator('.ideas .pill').first().click()
   await step(page).getByRole('textbox').focus()
-  for (const [width, height] of [[1920, 950], [1280, 720], [1024, 768], [390, 844]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height })
     await still(page)
     const from = await wordsOf(step(page).locator('h3'))
@@ -100,6 +102,40 @@ test('in every window size all words begin on one line, and the ring around a fi
     })
     expect(free).toBeGreaterThan(4)
   }
+})
+
+test('in every window size, a name can be as long as it wants: it stays inside, and so do its buttons', async ({ page }) => {
+  test.setTimeout(40_000)
+  const isInside = async () => {
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height })
+      await still(page)
+      const outside = await step(page).evaluate((box) => {
+        const { left, right } = box.getBoundingClientRect()
+        const parts = [...box.querySelectorAll('*')].map((one) => ({ one, place: one.getBoundingClientRect() }))
+        return parts.filter(({ place }) => place.left < left || place.right > right).map(({ one }) => one.outerHTML.slice(0, 80))
+      })
+      expect(outside).toEqual([])
+    }
+  }
+  await openDay(page, { at: '08:00', morning: true })
+  await goTo(page, 'Your 3 big things today')
+  const names = ['Write the long letter about the broken window in the kitchen and the door that never closes', `Read ${'averylongword'.repeat(7)}`]
+  for (const name of names) {
+    await step(page).getByRole('textbox').fill(name)
+    await step(page).getByRole('textbox').press('Enter')
+    await expect(step(page).getByRole('button', { name: `Take ${name} away` })).toBeVisible()
+  }
+  await isInside()
+  await main(page).click()
+
+  await page.clock.setFixedTime(new Date('2027-09-10T21:30:00Z'))
+  await page.reload()
+  await enter(page)
+  for (const name of names) await expect(step(page).getByRole('checkbox', { name })).toBeVisible()
+  await isInside()
+  await goTo(page, 'What about the rest?')
+  await isInside()
 })
 
 test('with less motion the steps only fade, and the score is there at once', async ({ page }) => {

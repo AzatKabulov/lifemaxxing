@@ -168,10 +168,13 @@
 
 /* The morning ---------------------------------------------------------------- */
 
-/* Three places that are always there, so nothing below them moves. */
-/* Between two of them there is room for the ring of the field, so it doesn't melt into a white one. */
+/*
+ * Three places that are always there, so nothing below them moves. Between two of them there is room for the ring of
+ * the field, so it doesn't melt into a white one. They are never wider than the step: a long name ends with dots.
+ */
 .big-things {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
   counter-reset: big;
 }
