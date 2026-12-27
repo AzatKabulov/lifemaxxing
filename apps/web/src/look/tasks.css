@@ -1,0 +1,273 @@
+/* The Tasks page. It is loaded together with the page, so it puts itself below Tailwind like the other parts. */
+@layer components {
+  /* The cards fill the window and the lists scroll inside them. So the days to drag onto are always in sight, and glass
+     never gets higher than the window, however long a list is. */
+  .page:has(.cards-tasks) {
+    display: flex;
+    flex-direction: column;
+  }
+  .page:has(.cards-tasks) > [role='progressbar'] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .cards-tasks {
+    flex: 1;
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 38rem;
+    max-width: 132rem;
+  }
+  .task-side {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 1.375rem;
+    min-width: 0;
+    min-height: 0;
+  }
+  .task-card,
+  .task-box,
+  .task-projects {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .task-box {
+    flex: 1;
+    gap: 1.125rem;
+  }
+  .task-box > .pills small {
+    font-size: 1rem;
+    opacity: 0.8;
+  }
+
+  /* Its edges lie a little outside the words, so what is held has room for its frame. */
+  .task-scroll {
+    flex: 1;
+    min-height: 0;
+    margin: 0 -1.25rem;
+    padding: 0 1.25rem;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ln) 30%, transparent) transparent;
+  }
+  .task-projects .task-scroll {
+    margin-top: 0.5rem;
+  }
+
+  /* A new task --------------------------------------------------------------- */
+  .task-add > div {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  /* The help and what was understood stand in the same place, so nothing moves while you type. */
+  .task-add > p {
+    min-height: 1.5rem;
+    margin-top: 0.5rem;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    color: rgb(255 255 255 / 0.8);
+    overflow-wrap: anywhere;
+  }
+  .task-add > p[data-meant] {
+    color: #fff;
+  }
+
+  /* The list ----------------------------------------------------------------- */
+  .task-list {
+    position: relative;
+    user-select: none;
+  }
+  .task-list > li {
+    position: absolute;
+    inset: 0 0 auto;
+    border-bottom: 1px solid var(--line);
+    transition: translate var(--quick) var(--ease);
+  }
+  .task-list > li:not([data-line]) {
+    display: flex;
+    align-items: flex-end;
+    border-bottom: 0;
+    padding-bottom: 0.25rem;
+  }
+  .task-list h3 {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    /* A little lighter than the color itself, so it can be read where the light falls on the card. */
+    color: color-mix(in srgb, var(--a) 75%, white);
+  }
+  .task-list > li[data-added] > * {
+    animation: glow var(--quick) var(--ease);
+  }
+  :is(.task-list, .task-in-hand) .line {
+    height: 3.75rem;
+    padding: 0;
+  }
+  /* Every row is equally high. A long title ends in dots, and all of it stands in its sheet. */
+  :is(.task-list, .task-in-hand) .line-words > :is(.line-title, small) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+  }
+  :is(.task-list, .task-in-hand) .line-title:last-child {
+    -webkit-line-clamp: 2;
+  }
+  .task-list .line-box:not([data-done]) {
+    cursor: grab;
+  }
+  .task-list .line-words {
+    align-self: stretch;
+    align-content: center;
+  }
+  .task-late {
+    color: var(--w);
+  }
+  .task-empty {
+    padding: 1.5rem 0;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+
+  /* The project that is open -------------------------------------------------- */
+  .task-project {
+    display: flex;
+    align-items: center;
+    gap: 1.125rem;
+    font-size: 1.125rem;
+  }
+  .task-project > [role='progressbar'] {
+    flex: 1;
+  }
+
+  /* The days to drag onto ----------------------------------------------------- */
+  .board {
+    margin: 0.75rem -0.5rem 0;
+  }
+  .board-names,
+  .board-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+    text-align: center;
+  }
+  .board-names {
+    margin-bottom: 0.25rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .board-day {
+    display: grid;
+    grid-template-rows: 1.5rem 0.4rem;
+    align-content: center;
+    justify-items: center;
+    height: 2.875rem;
+    border-radius: 0.875rem;
+    border: 1.2px solid transparent;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    transition: background-color var(--quick) var(--ease);
+  }
+  span.board-day {
+    color: rgb(255 255 255 / 0.55);
+  }
+  button.board-day {
+    cursor: pointer;
+  }
+  .board-day b {
+    font-weight: 600;
+  }
+  .board-day[data-today] {
+    border-color: var(--line-strong);
+  }
+  /* While something is in the hand, every day it can go to shows its place. */
+  .board[data-wanted] button.board-day {
+    background: rgb(255 255 255 / 0.09);
+  }
+  @media (hover: hover) {
+    button.board-day:hover {
+      background: rgb(255 255 255 / 0.14);
+    }
+  }
+  .board[data-wanted] button.board-day[data-over] {
+    border-color: var(--a);
+    background: color-mix(in srgb, var(--a) 34%, transparent);
+  }
+  .board-dots {
+    display: flex;
+    gap: 0.2rem;
+  }
+  .board-dots i {
+    width: 0.35rem;
+    height: 0.35rem;
+    border-radius: 50%;
+    background: var(--a);
+  }
+  .board-dots i[data-due] {
+    background: var(--w);
+  }
+
+  /* The projects --------------------------------------------------------------- */
+  .project-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    width: calc(100% + 1.5rem);
+    margin-inline: -0.75rem;
+    border-radius: 1rem;
+    padding: 0.625rem 0.75rem;
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--quick) var(--ease);
+  }
+  .project-row > b {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .project-row > small {
+    font-size: 1.0625rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .project-row > [role='progressbar'] {
+    grid-column: 1 / -1;
+  }
+  @media (hover: hover) {
+    .project-row:hover {
+      background: rgb(255 255 255 / 0.08);
+    }
+  }
+  .project-row[aria-current] {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  /* One below the other: first the days, so a task can still be carried there. */
+  @media (width < 1100px) {
+    .cards-tasks {
+      flex: none;
+      grid-template: none / minmax(0, 1fr);
+      min-height: 0;
+    }
+    .task-side {
+      display: contents;
+    }
+    .board-card {
+      order: -1;
+    }
+    /* Two weeks are enough here. */
+    .board-day:nth-child(n + 15) {
+      display: none;
+    }
+    .task-card {
+      height: calc(100dvh - 24rem);
+      min-height: 30rem;
+    }
+    .cards-tasks > .quiet {
+      height: auto;
+    }
+  }
+}

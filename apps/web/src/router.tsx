@@ -35,10 +35,20 @@ const soon = (title: string, phase: string, words: string): RouteComponent =>
     return <SoonPage title={title} phase={phase} words={words} />
   }
 
+/** "/tasks?list=today", or the id of a project. Without it the inbox is open. */
+const tasks = createRoute({
+  getParentRoute: () => root,
+  path: '/tasks',
+  component: lazyRouteComponent(() => import('./pages/TasksPage.tsx'), 'TasksPage'),
+  validateSearch: ({ list }: Record<string, unknown>): { list?: string | undefined } => ({
+    list: typeof list === 'string' && list !== 'inbox' ? list : undefined,
+  }),
+})
+
 const pages = [
   today,
   week,
-  page('/tasks', soon('Tasks', 'Phase 2', 'All your lists and projects, with due days, small steps and things that repeat.')),
+  tasks,
   page('/goals', soon('Goals', 'Phase 3', 'Your top 10 for the year, the life wheel, your habits and 365 dots, one for each day.')),
   page('/notes', soon('Notes', 'Phase 2', 'Write something down, find it again, or tie it to a day.')),
   page('/coaches', soon('Coaches', 'Phase 4', 'Four coaches for sleep, food, movement and planning. They look at your real numbers.')),
