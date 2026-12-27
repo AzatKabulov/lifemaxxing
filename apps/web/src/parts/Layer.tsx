@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyPress, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLessMotion } from '../look/look.ts'
 import { FADE, SPRING } from '../look/timing.ts'
@@ -113,9 +113,21 @@ function Panel({ kind, title, onClose, children, actions }: PanelProps) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [present, onClose])
 
+  /** Where Enter was pressed. */
+  const pressedIn = useRef<EventTarget | null>(null)
+  /**
+   * A held key presses again and again. The one that has opened this would send its form at once, and it would be gone
+   * before it was seen. Only in a long field a held Enter goes on, for more new lines, and only when it was pressed there.
+   */
+  const onKeyDownCapture = (event: KeyPress) => {
+    if (event.key !== 'Enter') return
+    if (!event.repeat) pressedIn.current = event.target
+    else if (event.target !== pressedIn.current || !(event.target instanceof HTMLTextAreaElement)) event.preventDefault()
+  }
+
   const away = less ? { opacity: 0 } : kind === 'side' ? { opacity: 0, x: 80 } : { opacity: 0, y: 16, scale: 0.97 }
   return (
-    <div ref={root} className={`fixed inset-0 z-40 grid ${ROOT[kind]}`}>
+    <div ref={root} className={`fixed inset-0 z-40 grid ${ROOT[kind]}`} onKeyDownCapture={onKeyDownCapture}>
       <motion.div
         className="shade"
         initial={{ opacity: 0 }}

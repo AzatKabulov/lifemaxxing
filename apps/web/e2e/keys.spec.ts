@@ -1,7 +1,13 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { openDay, sheet, words } from './day.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
+
+/** The first one is the press, all others are the key that repeats. */
+async function holdEnter(page: Page) {
+  for (let i = 0; i < 6; i++) await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+}
 
 test('pages open with the keyboard, and the new page gets the keys', async ({ page }) => {
   await page.goto('/')
@@ -79,6 +85,35 @@ test.describe('on Today', () => {
     await page.keyboard.press('Escape')
     await expect(sheet(page)).toHaveCount(0)
     await expect(second).toBeFocused()
+  })
+
+  for (const [card, name] of [
+    ['Habits', 'New habit'],
+    ['People I love', 'Your own'],
+  ] as const) {
+    test(`a held Enter on "${name}" only opens the sheet`, async ({ page }) => {
+      await openDay(page, { empty: true })
+      const opener = page.getByRole('region', { name: card, exact: true }).getByRole('button', { name })
+      await opener.focus()
+      await holdEnter(page)
+      await expect(sheet(page)).toBeVisible()
+      await page.waitForTimeout(300)
+      await expect(sheet(page)).toBeVisible()
+      // The next press is meant for the sheet. Held as well, it closes it and doesn't open it again.
+      await page.keyboard.type('Dance')
+      await holdEnter(page)
+      await expect(sheet(page)).toHaveCount(0)
+      await expect(page.getByRole('region', { name: card, exact: true }).getByRole('checkbox', { name: 'Dance' })).toBeVisible()
+    })
+  }
+
+  test('in a long field a held Enter makes new lines', async ({ page }) => {
+    await openDay(page)
+    await page.getByRole('region', { name: 'Quote' }).getByRole('button', { name: 'Your quotes' }).click()
+    const list = sheet(page).getByRole('textbox')
+    await list.fill('')
+    await holdEnter(page)
+    await expect(list).toHaveValue('\n'.repeat(6))
   })
 })
 
