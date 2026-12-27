@@ -53,7 +53,7 @@ export function QuitCard({ world, day, today }: CardProps) {
         </>
       }
     >
-      {!habit && <p className="card-hint">Something you want to stay away from. The days without it add up here.</p>}
+      {welcome.shows && <p className="card-hint">Something you want to stay away from. The days without it add up here.</p>}
       <div {...welcome.box}>
         {welcome.shows && (
           <div className="mt-3">

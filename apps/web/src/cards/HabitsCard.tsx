@@ -54,7 +54,7 @@ export function HabitsCard(props: CardProps) {
         </RoundButton>
       }
     >
-      {all.length === 0 && <p className="card-hint">Small things you want to do again and again.</p>}
+      {welcome.shows && <p className="card-hint">Small things you want to do again and again.</p>}
       <div className="list-body" {...welcome.box}>
         {welcome.shows && <Suggestions world={world} offers={ideasOf(world, 'habits', day)} />}
         <HabitLines {...props} label="Habits" habits={all} onOpen={(id) => setOpen({ id })} look={look} />

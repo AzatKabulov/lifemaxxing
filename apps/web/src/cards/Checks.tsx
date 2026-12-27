@@ -10,19 +10,22 @@ import { useOpened } from './useOpened.ts'
 
 interface ChecksProps extends CardProps {
   card: NonNullable<Habit['card']>
+  /** What it is for. It stands above the suggestions, as long as they are there. */
+  hint?: string
 }
 
 /**
  * The habits of one card as lines to tick, with a way to add one at the end. While there are none, it offers a few.
  * It doesn't know on which page it is.
  */
-export function Checks({ world, day, today, card }: ChecksProps) {
+export function Checks({ world, day, today, card, hint }: ChecksProps) {
   const { open, setOpen, onClose, plus } = useOpened()
   const all = useHabitsOn({ world, day, today }, card)
   const welcome = useWelcome(all.length === 0)
 
   return (
     <>
+      {hint && welcome.shows && <p className="card-hint">{hint}</p>}
       <div className="checks" {...welcome.box}>
         {welcome.shows && <Suggestions world={world} offers={ideasOf(world, card, day)} />}
         <HabitLines world={world} day={day} today={today} label="Checks" habits={all} onOpen={(id) => setOpen({ id })} />
