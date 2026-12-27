@@ -8,7 +8,7 @@ import { useWorld } from '../planner/useWorld.ts'
 import { Waiting } from '../planner/Waiting.tsx'
 import { PageHead } from '../shell/PageHead.tsx'
 import { useOpenWeek } from '../week/useOpenWeek.ts'
-import { WeekCard } from '../week/WeekCard.tsx'
+import { WeekBoard } from '../week/WeekBoard.tsx'
 
 /** The week as a calendar. What is planned comes from the same rows as Today. */
 export function WeekPage() {
@@ -33,9 +33,7 @@ export function WeekPage() {
         </div>
       </PageHead>
       {isThere ? (
-        <div className="cards cards-week">
-          <WeekCard world={world} days={days} today={today} />
-        </div>
+        <WeekBoard world={world} days={days} today={today} onGoTo={open} />
       ) : (
         <Waiting>
           <div className="cards cards-week">

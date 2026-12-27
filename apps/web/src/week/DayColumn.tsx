@@ -2,14 +2,12 @@ import { areaOf, clockTime, clockWords, formatDay, lengthOf, lifeMinutes, type B
 import { Check } from 'lucide-react'
 import { createElement, memo } from 'react'
 import { iconNamed } from '../parts/icons.ts'
-
-/** The same thing can stand on several days, so its day belongs to its name. */
-export const blockKey = (day: Day, id: string) => `${day}/${id}`
+import { blockKey, type DayView } from './views.ts'
 
 /** Below this height there is only room for one row of words. (min) */
-const LOW = 45
+export const LOW = 45
 /** How many rows a name can have above the time: an hour is 5 rem high, a row 1.35, and the time with the edges 1.9. */
-const rowsFor = (long: number) => Math.max(1, Math.floor(((long * 5) / 60 - 1.9) / 1.35))
+export const rowsFor = (long: number) => Math.max(1, Math.floor(((long * 5) / 60 - 1.9) / 1.35))
 
 /** "14:00 to 15:00". */
 export function timeWords(rows: Tables, line: Line): string {
@@ -26,73 +24,119 @@ function fullWords(rows: Tables, line: Line): string {
     .join(', ')
 }
 
+/** What is in the hand: its original is a ghost, and gone as soon as the copy flies to its place. */
+export interface Ghost {
+  key: string
+  leaves: string
+}
+
 interface LineBoxProps {
   rows: Tables
   day: Day
   line: Line
+  ghost: Ghost | undefined
+  /** The one that can be reached with Tab. */
+  stop: string | undefined
   onOpen: (line: Line, day: Day) => void
 }
 
 /** What both kinds have in common: how the line looks, and that it opens. */
-const boxOf = ({ rows, day, line, onOpen }: LineBoxProps) => ({
-  type: 'button' as const,
-  'data-block': blockKey(day, line.id),
+const boxProps = ({ rows, day, line, ghost, stop, onOpen }: LineBoxProps) => {
+  const key = blockKey(day, line.id)
+  return {
+    ...lookOf(line),
+    type: 'button' as const,
+    'data-block': key,
+    'data-ghost': ghost?.key === key ? ghost.leaves : undefined,
+    'aria-label': fullWords(rows, line),
+    tabIndex: key === stop ? 0 : -1,
+    onClick: () => onOpen(line, day),
+  }
+}
+
+export const lookOf = (line: Line) => ({
   'data-done': line.status === 'done' ? '' : undefined,
   'data-stays': line.item ? undefined : '',
   'data-loose': line.timing === 'flexible' ? '' : undefined,
-  'aria-label': fullWords(rows, line),
-  onClick: () => onOpen(line, day),
 })
 
-function Mark({ rows, line }: Pick<LineBoxProps, 'rows' | 'line'>) {
+interface FaceProps {
+  rows: Tables
+  line: Line
+  /** There is only room for one row of words. */
+  isLow?: boolean
+}
+
+function Mark({ rows, line }: FaceProps) {
   if (line.status === 'done') return <Check className="week-mark" />
   const area = areaOf(rows, line)
   if (!area) return null
   return createElement(iconNamed(area.icon), { className: 'week-mark' })
 }
 
+/** The words of a block, also of the copy in the hand. */
+export function Face({ rows, line, isLow }: FaceProps) {
+  const isShort = isLow && line.start_min !== null
+  return (
+    <>
+      <b>{line.title}</b>
+      <Mark rows={rows} line={line} />
+      <time>{isShort ? clockWords(rows, line.start_min!) : timeWords(rows, line)}</time>
+    </>
+  )
+}
+
+const placeOf = ({ from, to, lane, lanes }: Block) => ({
+  '--from': from,
+  '--long': to - from,
+  '--lane': lane,
+  '--lanes': lanes,
+  '--rows': rowsFor(to - from),
+})
+
 /** Something of a day without a time. */
 export function AnytimeChip(props: LineBoxProps) {
   return (
-    <button {...boxOf(props)} className="week-chip">
+    <button {...boxProps(props)} className="week-chip">
       <span>{props.line.title}</span>
       <Mark {...props} />
     </button>
   )
 }
 
-function BlockBox({ block, ...props }: Omit<LineBoxProps, 'line'> & { block: Block }) {
-  const { line, from, to, lane, lanes } = block
-  const { rows } = props
+function BlockBox({ block, isPulled, ...props }: Omit<LineBoxProps, 'line'> & { block: Block; isPulled: boolean }) {
+  const { line, from, to } = block
+  const isLow = to - from < LOW
   return (
     <button
-      {...boxOf({ ...props, line })}
+      {...boxProps({ ...props, line })}
       className="week-block"
-      data-low={to - from < LOW ? '' : undefined}
-      style={{ '--from': from, '--long': to - from, '--lane': lane, '--lanes': lanes, '--rows': rowsFor(to - from) }}
+      data-low={isLow ? '' : undefined}
+      data-pulled={isPulled ? '' : undefined}
+      style={placeOf(block)}
     >
-      <b>{line.title}</b>
-      <Mark rows={rows} line={line} />
-      <time>{to - from < LOW ? clockWords(rows, line.start_min!) : timeWords(rows, line)}</time>
+      <Face rows={props.rows} line={line} isLow={isLow} />
+      {line.item && line.status === 'open' && <i className="week-edge" data-edge="" />}
     </button>
   )
 }
 
-interface DayColumnProps {
-  rows: Tables
-  day: Day
+interface DayColumnProps extends Omit<LineBoxProps, 'line' | 'day'> {
+  view: DayView
   isToday: boolean
-  blocks: readonly Block[]
-  onOpen: (line: Line, day: Day) => void
+  /** The block whose lower edge is held. */
+  pulled: string | undefined
 }
 
 /** The hours of one day. It is only drawn again when something in this day is new. */
-export const DayColumn = memo(function DayColumn({ rows, day, isToday, blocks, onOpen }: DayColumnProps) {
+export const DayColumn = memo(function DayColumn({ view, isToday, pulled, ...props }: DayColumnProps) {
+  const { day, blocks, slot } = view
   return (
-    <div role="group" aria-label={formatDay(day)} className="week-column" data-day={day} data-today={isToday ? '' : undefined}>
+    <div role="group" aria-label={formatDay(day)} className="week-column" data-today={isToday ? '' : undefined}>
       {blocks.map((block) => (
-        <BlockBox key={block.line.id} rows={rows} day={day} block={block} onOpen={onOpen} />
+        <BlockBox key={block.line.id} {...props} day={day} block={block} isPulled={pulled === blockKey(day, block.line.id)} />
       ))}
+      {slot && <i className="week-slot" style={placeOf(slot)} />}
     </div>
   )
 })

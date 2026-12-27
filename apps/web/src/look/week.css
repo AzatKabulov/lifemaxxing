@@ -27,9 +27,13 @@
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     padding: 1rem 0.75rem 0.25rem 1rem;
     overflow: hidden;
+    user-select: none;
+  }
+  .week-wide,
+  .week-hand {
+    --hour: 5rem;
   }
   .week-wide {
-    --hour: 5rem;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -136,7 +140,6 @@
   .week-grid {
     position: relative;
     height: calc(24 * var(--hour));
-    user-select: none;
   }
   .week-clock {
     position: relative;
@@ -287,6 +290,110 @@
   :is(.week-block, .week-chip):focus-visible {
     z-index: 2;
     outline-offset: -0.1875rem;
+  }
+
+  /* What stays open can be moved: the mouse shows it, and at its lower edge that it can be pulled. */
+  .week-edge {
+    position: absolute;
+    inset: auto 0 0;
+    height: 0.6rem;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .week-edge::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 0.9rem);
+    bottom: 0.2rem;
+    width: 1.8rem;
+    height: 0.1875rem;
+    border-radius: 99rem;
+    background: rgb(255 255 255 / 0.6);
+    opacity: 0;
+    transition: opacity var(--quick) var(--ease);
+  }
+  .week-block[data-low] > .week-edge {
+    height: 0.4rem;
+  }
+  .week-block[data-low] > .week-edge::after {
+    bottom: 0.0625rem;
+  }
+  @media (hover: hover) {
+    .week-block:hover > .week-edge::after {
+      opacity: 1;
+    }
+  }
+  .week-block[data-pulled] > .week-edge::after {
+    opacity: 1;
+  }
+
+  /* In the hand ------------------------------------------------------------- */
+  .cards-week[data-hand] * {
+    cursor: inherit;
+  }
+  .cards-week[data-hand='drags'] {
+    cursor: grabbing;
+  }
+  .cards-week[data-hand='pulls'] {
+    cursor: ns-resize;
+  }
+  /* The others make room. */
+  .week-block {
+    transition:
+      left var(--quick) var(--ease),
+      width var(--quick) var(--ease);
+  }
+  .week-block[data-pulled] {
+    z-index: 2;
+    border-color: #fff;
+    transition: height var(--tap) var(--ease);
+  }
+  /* The original stays as a ghost, and is gone while the copy flies to its place. */
+  :is(.week-block, .week-chip)[data-ghost] {
+    opacity: 0.35;
+    transition: none;
+  }
+  :is(.week-block, .week-chip)[data-ghost]:not([data-ghost='no']) {
+    opacity: 0;
+  }
+  /* Here it would land. */
+  .week-slot {
+    border: 1.4px dashed rgb(255 255 255 / 0.75);
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 0.1);
+  }
+  .week-column > .week-slot {
+    position: absolute;
+    top: calc((var(--from) - var(--start)) / 60 * var(--hour) + 1px);
+    left: calc(var(--lane) / var(--lanes) * 100% + 0.1875rem);
+    width: calc(100% / var(--lanes) - 0.25rem);
+    height: calc(var(--long) / 60 * var(--hour) - 2px);
+  }
+  .week-anytime .week-slot {
+    height: 1.9rem;
+  }
+  .week-hand {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .week-hand > .week-block {
+    position: relative;
+    top: 0;
+    left: 0;
+    border-color: #fff;
+    box-shadow: 0 1rem 2.25rem rgb(0 0 0 / 0.42);
+    transition:
+      width var(--quick) var(--ease),
+      height var(--quick) var(--ease),
+      translate var(--quick) var(--ease),
+      border-color var(--quick) var(--ease);
+  }
+  .week-hand > .week-block[data-row] {
+    height: 2rem;
+  }
+  .week-hand:not([data-leaves='no']) > .week-block {
+    border-color: var(--line-strong);
   }
 
   /* Seven days need some room. Where there is less, the card scrolls to the side. */
