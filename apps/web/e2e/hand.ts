@@ -1,10 +1,17 @@
 import type { Locator, Page } from '@playwright/test'
 
-/** The middle of something, or a place inside it. Playwright's own clicks would wait until nothing moves. */
+/**
+ * The middle of something, or a place inside it. Playwright's own clicks would wait until nothing moves.
+ * They also scroll the page: when a line still slides, each new try puts it at another edge of the window.
+ * So after such a click things can be anywhere, and a hand can't reach what is outside the window.
+ */
 export async function spot(target: Locator, across = 0.5, down = 0.5) {
   const box = await target.boundingBox()
   if (!box) throw new Error('Not on the page')
-  return [box.x + box.width * across, box.y + box.height * down] as const
+  const [x, y] = [box.x + box.width * across, box.y + box.height * down]
+  const { width, height } = target.page().viewportSize()!
+  if (x < 0 || y < 0 || x > width || y > height) throw new Error(`Outside the window, at ${Math.round(x)}, ${Math.round(y)}. Scroll there first`)
+  return [x, y] as const
 }
 
 type Place = readonly [number, number]

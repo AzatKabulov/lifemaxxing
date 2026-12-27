@@ -45,6 +45,7 @@ test('a day is planned and finished with the mouse only', async ({ page }) => {
   })
 
   // The block of deep work goes in after the gym.
+  await words(page, 'Gym').scrollIntoViewIfNeeded()
   await still(page)
   await carry(page, await spot(words(page, 'Deep work')), await spot(words(page, 'Gym'), 0.5, 1.3))
   await page.mouse.up()
