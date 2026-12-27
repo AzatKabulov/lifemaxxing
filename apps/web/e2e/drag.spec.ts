@@ -222,11 +222,10 @@ for (const [where, find] of Object.entries({
 
 test('a quick click that slips a little is still a click', async ({ page }) => {
   await openStill(page)
+  // A quick one: pressed for 80 ms. A busy computer would take longer than the 150 ms that make it a drag.
   const slip = async ([x, y]: readonly [number, number], [across, down]: readonly [number, number]) => {
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(x + across, y + down, { steps: 2 })
-    await page.mouse.up()
+    await flick(page, [[x, y, 0], [x + across, y + down, 80]])
+    await page.clock.resume()
   }
   await slip(await spot(check(page, 'Read 20 pages')), [9, 6])
   await expect(check(page, 'Read 20 pages')).toBeChecked()
