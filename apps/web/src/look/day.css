@@ -25,7 +25,9 @@
 }
 
 /* When something above the hand gets higher, the browser scrolls so that what it holds on to stays where it is. While the
-   hand is on the cards that has to be one of them, and always a whole one: it lets go of things that change inside. */
+   hand is on the cards that has to be one of them, and always a whole one: it lets go of things that change inside.
+   For the cards right below the list, day/keepBelow.ts does it. */
+.page:has(.cards-today > .stack:is(:hover, :focus-within)),
 .page:has(.card-grid:is(:hover, :focus-within)) :is(.page-head, .cards-today),
 .card-grid .card > * {
   overflow-anchor: none;
