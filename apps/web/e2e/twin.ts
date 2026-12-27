@@ -51,7 +51,7 @@ export async function forgetCopy(page: Page): Promise<void> {
         db.close()
         if (isWaiting) return false
       }
-      for (const name of Object.keys(localStorage)) if (name.startsWith('look')) localStorage.removeItem(name)
+      for (const name of Object.keys(localStorage)) if (/^(?:look|lifemaxxing-)/.test(name)) localStorage.removeItem(name)
       return true
     })
   await expect.poll(forget, { message: 'The last changes did not reach the server' }).toBe(true)
