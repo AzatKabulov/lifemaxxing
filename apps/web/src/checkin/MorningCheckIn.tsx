@@ -1,4 +1,4 @@
-import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn, MOST_BIG, type Day } from '@lifemaxxing/core'
+import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn, MOST_BIG, profileOf, type Day } from '@lifemaxxing/core'
 import { useState } from 'react'
 import { useAct } from '../planner/useAct.ts'
 import { BigThingsStep } from './BigThingsStep.tsx'
@@ -78,5 +78,6 @@ export function MorningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
     leave()
     act('Morning check-in done', (now) => finishCheckIn(now, { which, day }))
   }
-  return <CheckInLayer title="Good morning" steps={steps} step={step} onStep={go} onEnd={onEnd} onLeave={leave} />
+  const name = profileOf(world.rows)?.name
+  return <CheckInLayer title={name ? `Good morning, ${name}` : 'Good morning'} steps={steps} step={step} onStep={go} onEnd={onEnd} onLeave={leave} />
 }

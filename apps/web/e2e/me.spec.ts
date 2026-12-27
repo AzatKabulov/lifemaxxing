@@ -22,18 +22,19 @@ const start = (page: Page) => page.getByRole('textbox', { name: 'A new day start
 const evening = (page: Page) => page.getByRole('textbox', { name: 'Evening check-in from' })
 const color = (page: Page, name: string) => page.getByRole('radiogroup', { name: 'Color' }).getByRole('radio', { name })
 const profile = async (page: Page) => (await onTwin(page, 'profiles'))[0]
-const greeting = (page: Page) => page.getByRole('heading', { level: 1, name: /^Good/ })
+const greeting = (page: Page) => page.getByRole('heading', { level: 2, name: /^Good morning/ })
+const title = (page: Page) => page.getByRole('main').last().getByRole('heading', { level: 1 })
 const go = (page: Page, to: string) => page.getByRole('link', { name: to, exact: true }).click()
 
-test('the name is kept when the field is left, and Today greets with it', async ({ page }) => {
+test('the name is kept when the field is left, and Undo takes it back', async ({ page }) => {
   await openMe(page)
   await name(page).fill('  Robin   Example ')
   await expect(message(page)).toBeEmpty()
   await go(page, 'Today')
-  await expect(greeting(page)).toHaveText('Good afternoon, Robin Example')
   await expect(message(page)).toContainText('Name changed')
+  await expect.poll(() => profile(page)).toMatchObject({ name: 'Robin Example' })
   await undo(page)
-  await expect(greeting(page)).toHaveText('Good afternoon')
+  await expect.poll(() => profile(page)).toMatchObject({ name: '' })
 })
 
 test('Enter keeps the name too, and an empty field takes it away', async ({ page }) => {
@@ -45,32 +46,19 @@ test('Enter keeps the name too, and an empty field takes it away', async ({ page
   await name(page).fill('')
   await name(page).blur()
   await expect.poll(() => profile(page)).toMatchObject({ name: '' })
-  await go(page, 'Today')
-  await expect(greeting(page)).toHaveText('Good afternoon')
 })
 
-test('with a name of usual length, the head of Today stays one row on a small laptop', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await openMe(page)
-  await name(page).fill('Maximiliana')
-  await go(page, 'Today')
-  const title = (await greeting(page).boundingBox())!
-  const colors = page.getByRole('main').last().getByRole('radiogroup', { name: 'Color' })
-  expect((await colors.boundingBox())!.y).toBeLessThan(title.y + title.height)
-})
-
-test('a very long name breaks nothing', async ({ page }) => {
-  await openMe(page)
+test('the morning check-in greets with the name, and a very long one breaks nothing', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('twin-fresh-morning', ''))
+  await openMe(page, '08:00')
   await name(page).fill('W'.repeat(120))
   await expect(name(page)).toHaveValue('W'.repeat(80))
   await go(page, 'Today')
-  await expect(greeting(page)).toContainText('WWW')
-  await expect(page.getByRole('main')).toHaveCount(1)
+  await expect(greeting(page)).toHaveText(`Good morning, ${'W'.repeat(80)}`)
   for (const width of [1920, 1280, 1024, 390]) {
     await page.setViewportSize({ width, height: 850 })
-    const wide = await page.getByRole('main').evaluate((main) => main.scrollWidth - main.clientWidth)
-    expect(wide, `at ${width}`).toBe(0)
     const box = (await greeting(page).boundingBox())!
+    expect(box.x, `at ${width}`).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width, `at ${width}`).toBeLessThanOrEqual(width)
   }
 })
@@ -105,7 +93,7 @@ test('a day starts later: a log stays on its day, and before that time it is sti
   expect(before.logs!.length).toBeGreaterThan(100)
   expect(before.days!.length).toBeGreaterThan(14)
   await go(page, 'Today')
-  await expect(greeting(page)).toHaveText('Good morning')
+  await expect(title(page)).toHaveText('Friday, 10 September')
   const today = page.getByRole('radiogroup', { name: 'Open day' }).getByRole('radio', { name: /^Friday, 10/ })
   await expect(today).toBeChecked()
   await go(page, 'Me')
