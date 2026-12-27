@@ -3,6 +3,7 @@ import { byText, lifeMinutes, todayOf } from './day.ts'
 import { byDay, changeDay, dayRowOf, type CheckIn } from './days.ts'
 import { feelingOf, type Feeling } from './feelings.ts'
 import { amountOn, daysWith, hasLogs, lastLogOn, logsOn, targetOn } from './logged.ts'
+import { itemsOfDay } from './repeat.ts'
 import { ringsOf, scoreOf, type Ring } from './rings.ts'
 import type { Item, Rows } from './rows.ts'
 import { METRICS, type MetricKey } from './start.ts'
@@ -63,7 +64,7 @@ export function movedOnFrom(rows: Tables, day: Day): { moved: number; dropped: n
 
 /** Everything there was to do on a day. */
 const tasksOf = (rows: Tables, day: Day): Item[] => [
-  ...(byDay(rows.items).get(day) ?? []).filter((item) => !item.parent_id && item.status !== 'dropped'),
+  ...itemsOfDay(rows, day).filter((item) => !item.parent_id && item.status !== 'dropped'),
   ...goneOpen(rows, day),
 ]
 

@@ -3,6 +3,7 @@ import type { Action, Tables, World } from './changes.ts'
 import { lifeMinutes, nowOf, todayOf } from './day.ts'
 import { takesLines } from './habits.ts'
 import { linesOf } from './lines.ts'
+import { occurrenceOf } from './repeat.ts'
 import type { Item } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
 import { addDays, type Day } from './time.ts'
@@ -50,7 +51,9 @@ const habitFor = (rows: Tables, title: string, last: Item | undefined): string |
 export function usualOf(rows: Tables, title: string): Usual {
   let last: Item | undefined
   for (const item of rows.items.values()) {
-    if (!item.deleted_at && sameTitle(item.title, title) && !(last && last.created_at > item.created_at)) last = item
+    if (item.deleted_at || !sameTitle(item.title, title) || (last && last.created_at > item.created_at)) continue
+    // One day of what repeats can be different. How it usually is stands in its rule.
+    if (!occurrenceOf(rows, item.id)) last = item
   }
   const habit_id = habitFor(rows, title, last)
   if (last && (last.length_min ?? last.metric_id ?? last.area_id)) {

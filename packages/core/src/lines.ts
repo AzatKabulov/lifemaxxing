@@ -16,11 +16,12 @@ import {
   type Window,
 } from './day.ts'
 import { habitDay, habitOfItem, habitsOf, ruleOn, type Habit } from './habits.ts'
+import { itemsOfDay } from './repeat.ts'
 import type { Item } from './rows.ts'
 import type { Day } from './time.ts'
 import { isAbout } from './titles.ts'
 
-// The lines of a day: something to do, or habits with a time. Which there are, in which order, and what comes next.
+// The lines of a day: something to do, one day of what repeats, or habits with a time. Which there are, in which order, and what comes next.
 
 export interface Line extends Pick<Item, 'title' | 'start_min' | 'length_min' | 'timing' | 'window_from' | 'window_to' | 'status'> {
   /** The one of the item, or of the first habit. */
@@ -71,7 +72,7 @@ function habitLines(rows: Tables, day: Day, items: readonly Item[]): Line[] {
 
 /** Everything on the list of a day in reading order, done or not. At the same time, habits come first. */
 export function linesOf(rows: Tables, day: Day): Line[] {
-  const items = [...rows.items.values()].filter((item) => item.day === day && isThere(item)).toSorted(byPlace)
+  const items = itemsOfDay(rows, day).filter(isThere).toSorted(byPlace)
   const part = (line: Line) => GROUPS.indexOf(groupOf(rows, line))
   const start = (line: Line) => (line.start_min === null ? 0 : lifeMinutes(rows, line.start_min))
   return [...habitLines(rows, day, items), ...items.map(itemLine)]

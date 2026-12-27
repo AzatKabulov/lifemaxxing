@@ -1,9 +1,11 @@
-import { add, set, type Action, type Change, type Tables, type World } from './changes.ts'
+import { add, apply, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { dayStartOf, isInside, profileOf, todayOf, windowOf } from './day.ts'
 import { habitOfItem, ruleOn } from './habits.ts'
+import { changeNote } from './days.ts'
 import { fixedId } from './ids.ts'
 import { freeStart } from './lines.ts'
 import { logsOn, tidySum } from './logged.ts'
+import { firstDayOf, isSeries, itemOf, itemsOfDay, occurrenceOf, readRepeat, type Repeat } from './repeat.ts'
 import { BLANK, type Item, type Log, type Profile, type Rows } from './rows.ts'
 import { findMetric, type MetricKey } from './start.ts'
 import { addDays, MINUTES_PER_DAY, momentOf, type Day } from './time.ts'
@@ -26,15 +28,17 @@ export const oneLine = (text: string, most = LONGEST.title): string => cut(text.
 // ---------------------------------------------------------------------------
 // Items
 // ---------------------------------------------------------------------------
+/** Something to do, or one day of what repeats. The row with a rule is neither, `changeFromHere` is for that one. */
 const findItem = (world: World, id: string): Item | undefined => {
-  const item = world.rows.items.get(id)
-  return item?.deleted_at ? undefined : item
+  const item = itemOf(world.rows, id)
+  return item && isSeries(item) ? undefined : item
 }
 
 /** The place after everything else on that day, or after all items without a day. */
 function lastPlace(rows: Tables, day: Day | null): number {
   let last = 0
-  for (const item of rows.items.values()) if (item.day === day && !item.deleted_at) last = Math.max(last, item.sort)
+  const all = day === null ? [...rows.items.values()].filter((item) => item.day === null && !item.deleted_at) : itemsOfDay(rows, day)
+  for (const item of all) last = Math.max(last, item.sort)
   return last + 1
 }
 
@@ -63,7 +67,7 @@ function timeOf(world: World, old: Item | null, fields: Partial<Item>): Pick<Ite
 }
 
 /** Everything that is given for an item, in a form the database takes. */
-function tidy(world: World, old: Item | null, fields: Partial<Item>): Partial<Item> {
+export function tidyItem(world: World, old: Item | null, fields: Partial<Item>): Partial<Item> {
   const next = { ...fields }
   for (const name of ['amount', 'length_min', 'start_min', 'window_from', 'window_to'] as const) {
     if (typeof next[name] === 'number' && !Number.isFinite(next[name])) next[name] = null
@@ -140,26 +144,47 @@ function logsOf(world: World, old: Item, item: Item): Change[] {
   ]
 }
 
-const update = (world: World, item: Item, fields: Partial<Item>): Change[] => [
-  ...set('items', item, fields),
-  ...logsOf(world, item, { ...item, ...fields }),
-]
+/** One day of what repeats becomes a row of its own. After Undo it can be there already, but hidden. */
+function rowFor(world: World, item: Item): Change[] {
+  const old = world.rows.items.get(item.id)
+  if (!old) return [add(world, 'items', item)]
+  const { created_at: _created, updated_at: _updated, ...fields } = item
+  return old.deleted_at ? set('items', old, fields) : []
+}
+
+function update(world: World, item: Item, fields: Partial<Item>): Change[] {
+  const row = rowFor(world, item)
+  const here = { ...world, rows: apply(world.rows, row) }
+  const changes = [...set('items', item, fields), ...logsOf(here, item, { ...item, ...fields })]
+  return changes.length > 0 ? [...row, ...changes] : []
+}
 
 type Kept = 'id' | 'user_id' | 'created_at' | 'updated_at'
 
 /** What can be said about an item. Ticking, "later" and removing have their own actions. */
-export type ItemFields = Partial<Omit<Item, Kept | 'status' | 'done_at' | 'snoozed_until' | 'deleted_at'>>
+export type ItemFields = Partial<Omit<Item, Kept | 'status' | 'done_at' | 'snoozed_until' | 'deleted_at' | 'repeat'>>
 
-/** Something to do. With a day it is a line of that day, without one it is a quick task. */
-export const addItem: Action<ItemFields & { title: string }> = (world, fields) => {
-  const item = tidy(world, null, fields)
-  return item.title ? [add(world, 'items', item)] : []
+/** The same with a rule. Then it is about all days of it. */
+export type RepeatingFields = ItemFields & { repeat?: Repeat | null }
+
+/**
+ * Something to do. With a day it is a line of that day, without one it is a quick task. With a rule it begins on the
+ * first day of it, from the given day or today on.
+ */
+export const addItem: Action<RepeatingFields & { title: string }> = (world, { repeat = null, ...fields }) => {
+  const day = fields.day ?? todayOf(world)
+  const rule = fields.parent_id ? null : readRepeat(repeat, day)
+  const first = rule && firstDayOf(rule, day)
+  if (first && rule.until !== null && rule.until < first) return []
+  const item = tidyItem(world, null, { ...fields, ...(first && { day: first }) })
+  return item.title ? [add(world, 'items', { ...item, repeat: rule })] : []
 }
 
+/** Changes it, and of something that repeats only this one day. */
 export const changeItem: Action<ItemFields & { id: string }> = (world, { id, ...fields }) => {
   const item = findItem(world, id)
   if (!item) return []
-  const next = tidy(world, item, fields)
+  const next = tidyItem(world, item, fields)
   if (item.status === 'done' && next.day && next.day !== item.day) {
     next.done_at = momentOn(world, next.day, next.start_min ?? null)
   }
@@ -180,9 +205,20 @@ export const reopenItem: Action<{ id: string }> = (world, { id }) => {
   return item?.status === 'done' ? update(world, item, { status: 'open', done_at: null }) : []
 }
 
+/** Removes it, and of something that repeats only this one day. */
 export const removeItem: Action<{ id: string }> = (world, { id }) => {
   const item = findItem(world, id)
-  return item ? update(world, item, { deleted_at: world.now.toISOString() }) : []
+  if (!item) return []
+  const one = occurrenceOf(world.rows, id)
+  const row = world.rows.items.has(id) && !world.rows.items.get(id)!.deleted_at ? hideItem(world, item) : []
+  return [...row, ...(one ? changeNote(world, one.series.id, one.day, { status: 'skipped' }) : [])]
+}
+export const hideItem = (world: World, item: Item): Change[] => update(world, item, { deleted_at: world.now.toISOString() })
+
+/** Gives one day of what repeats a row, without changing it. Whatever points to an item from another table needs one. */
+export const pinItem: Action<{ id: string }> = (world, { id }) => {
+  const item = findItem(world, id)
+  return item ? rowFor(world, item) : []
 }
 
 /** "Later" for a quick task: it comes back tomorrow. */

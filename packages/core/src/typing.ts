@@ -6,6 +6,7 @@ import { tickHabit } from './habit-actions.ts'
 import { habitOfItem, habitsOf, reachedOn, type Habit } from './habits.ts'
 import { usualOf } from './known.ts'
 import { itemsOn, linesOf } from './lines.ts'
+import { itemOf } from './repeat.ts'
 import type { Item } from './rows.ts'
 import type { MetricKey } from './start.ts'
 import { formatLength, type Day } from './time.ts'
@@ -196,7 +197,7 @@ function readMove(world: World, part: string, open: Day): Thing | null {
   const { item } = found
   const day = days[0] ?? open
   const changes = changeItem(world, { id: item.id, day, ...fieldsOf(when), ...(anytime && { timing: 'anytime' }) })
-  const moved = apply(world.rows, changes).items.get(item.id)!
+  const moved = itemOf(apply(world.rows, changes), item.id)!
   return { lines: [together(`${item.title} moves to ${whenWords(world, moved)}`, moved.timing === 'flexible' && 'flexible')], changes }
 }
 

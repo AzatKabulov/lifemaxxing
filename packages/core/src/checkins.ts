@@ -1,12 +1,12 @@
-import { addItem, changeItem, cut } from './actions.ts'
-import { add, apply, set, type Action, type Change, type Tables, type World } from './changes.ts'
+import { addItem, changeItem, cut, pinItem } from './actions.ts'
+import { apply, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { dayStartOf, isStep, lengthOf, lifeMinutes, nowOf, profileOf, quickTasksOf, todayOf, windowOf } from './day.ts'
-import { changeDay, dayRowOf, type CheckIn } from './days.ts'
-import { fixedId } from './ids.ts'
+import { changeDay, changeNote, dayRowOf, noteId, type CheckIn } from './days.ts'
 import { usualOf } from './known.ts'
 import { freeStart, itemsOn } from './lines.ts'
 import { projectsOf } from './projects.ts'
-import { BLANK, type Item, type Rows } from './rows.ts'
+import { fallsOn, isSeries, itemOf, occurrenceOf } from './repeat.ts'
+import type { Item, Rows } from './rows.ts'
 import { sealDay } from './sealing.ts'
 import { addDays, lifeDay, type Day } from './time.ts'
 import { understand } from './typing.ts'
@@ -70,17 +70,23 @@ const FARTHEST = 7
 
 /**
  * What is still open, the newest day first. It goes back to the last check-in that was finished, because everything
- * before that was asked already. In the evening what is still to come today is no leftover.
+ * before that was asked already. In the evening what is still to come today is no leftover. Neither is something that
+ * repeats and comes again on the day it would go to, or it would stand there twice.
  */
 export function leftoversOf(world: World, { which, day }: Which): Item[] {
   const { rows } = world
   const [isEvening, isToday, now] = [which === 'evening', day === todayOf(world), nowOf(world)]
+  const goal = isEvening ? addDays(day, 1) : day
+  const comesAgain = ({ id }: Item) => {
+    const series = occurrenceOf(rows, id)?.series
+    return series !== undefined && fallsOn(series, goal)
+  }
   const isOver = (item: Item) => !isToday || item.start_min === null || lifeMinutes(rows, item.start_min) + lengthOf(item) <= now
 
   const open: Item[] = []
   for (let ago = isEvening ? 0 : 1; ago <= FARTHEST; ago++) {
     const at = addDays(day, -ago)
-    open.push(...itemsOn(rows, at).filter((item) => item.status === 'open' && (ago > 0 || isOver(item))))
+    open.push(...itemsOn(rows, at).filter((item) => item.status === 'open' && (ago > 0 || isOver(item)) && !comesAgain(item)))
     const row = dayRowOf(rows, at)
     if (isFinished(row, 'morning') || (ago > 0 && isFinished(row, 'evening'))) break
   }
@@ -96,18 +102,6 @@ export interface Placed {
   to: LeftoverPlace
 }
 
-/**
- * The note that a line leaves on its old day. Without it, moving the rest away would make that day look finished.
- * It is added blank and then changed, for the same reasons as the row of a day.
- */
-function changeNote(world: World, item_id: string, day: Day, fields: Partial<Rows['item_days']>): Change[] {
-  const id = fixedId(world.userId, `item_day:${item_id}:${day}`)
-  const old = world.rows.item_days.get(id)
-  if (old) return set('item_days', old, fields)
-  const changes = set('item_days', { ...BLANK.item_days, id, item_id, day }, fields)
-  return changes.length > 0 ? [add(world, 'item_days', { id, item_id, day }), ...changes] : []
-}
-
 /** The time it gets on another day. A time that has passed by then would be missed from the start, so it gets none. */
 function timeOn(world: World, item: Item, day: Day): Pick<Item, 'timing' | 'start_min'> {
   const window = item.timing === 'flexible' ? windowOf(world.rows, item) : null
@@ -118,8 +112,10 @@ function timeOn(world: World, item: Item, day: Day): Pick<Item, 'timing' | 'star
 
 function placeLeftover(world: World, { id, day, to }: Placed): Change[] {
   const { rows } = world
+  const pinned = pinItem(world, { id })
+  if (pinned.length > 0) return [...pinned, ...placeLeftover({ ...world, rows: apply(rows, pinned) }, { id, day, to })]
   const item = rows.items.get(id)
-  const note = rows.item_days.get(fixedId(world.userId, `item_day:${id}:${day}`))
+  const note = rows.item_days.get(noteId(world, id, day))
   const isAway = item?.day !== day
   if (!item || item.deleted_at || (isAway ? note?.status !== 'skipped' || item.status !== 'open' : item.status === 'done')) return []
 
@@ -164,14 +160,14 @@ const MOST_IDEAS = 6
 const isWanted = (item: Item | undefined): item is Item => item !== undefined && !item.deleted_at && item.status !== 'dropped'
 
 export const bigThingsOf = (rows: Tables, day: Day): Item[] =>
-  (dayRowOf(rows, day)?.top3 ?? []).map((id) => rows.items.get(id)).filter(isWanted)
+  (dayRowOf(rows, day)?.top3 ?? []).map((id) => itemOf(rows, id)).filter(isWanted)
 
 /** The big things of a day in this order. They are for that day, so they go onto its list. */
 export const setBigThings: Action<{ day: Day; ids: readonly string[] }> = (world, { day, ids }) => {
-  const picks = [...new Set(ids)].filter((id) => isWanted(world.rows.items.get(id))).slice(0, MOST_BIG)
+  const picks = [...new Set(ids)].filter((id) => isWanted(itemOf(world.rows, id))).slice(0, MOST_BIG)
   const moved = inTurn(world, picks, (now, id) => {
-    const item = now.rows.items.get(id)!
-    if (item.day === day || item.status === 'done') return []
+    const item = itemOf(now.rows, id)!
+    if (item.day === day || item.status === 'done') return pinItem(now, { id })
     return item.day && item.day < day ? placeLeftover(now, { id, day: item.day, to: { day } }) : changeItem(now, { id, day })
   })
   return [...moved, ...changeDay(world, day, { top3: picks })]
@@ -200,7 +196,7 @@ export function bigThingIdeas(world: World, day: Day): Item[] {
   const lines = itemsOn(rows, day)
   const movedHere = new Set([...rows.item_days.values()].filter(({ moved_to }) => moved_to === day).map(({ item_id }) => item_id))
   const ideas = [
-    ...[...rows.items.values()].filter(({ due_day, parent_id }) => due_day !== null && due_day <= day && !parent_id),
+    ...[...rows.items.values()].filter((item) => item.due_day !== null && item.due_day <= day && !item.parent_id && !isSeries(item)),
     ...lines.filter(({ id }) => movedHere.has(id)),
     ...leftoversOf(world, { which: 'morning', day }),
     ...lines.toSorted((a, b) => lengthOf(b) - lengthOf(a)),

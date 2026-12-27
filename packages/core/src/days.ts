@@ -27,6 +27,19 @@ export function changeDay(world: World, day: Day, fields: Partial<DayRow>): Chan
   return changes.length > 0 ? [add(world, 'days', { id, day }), ...changes] : []
 }
 
+/**
+ * The note that something to do leaves on one day: moved on from there, or taken out of a rule. It is added blank and
+ * then changed, for the same reasons as the row of a day.
+ */
+export function changeNote(world: World, item_id: string, day: Day, fields: Partial<Rows['item_days']>): Change[] {
+  const id = noteId(world, item_id, day)
+  const old = world.rows.item_days.get(id)
+  if (old) return set('item_days', old, fields)
+  const changes = set('item_days', { ...BLANK.item_days, id, item_id, day }, fields)
+  return changes.length > 0 ? [add(world, 'item_days', { id, item_id, day }), ...changes] : []
+}
+export const noteId = (world: World, item_id: string, day: Day): string => fixedId(world.userId, `item_day:${item_id}:${day}`)
+
 interface OfDay {
   day: Day | null
   deleted_at?: string | null
