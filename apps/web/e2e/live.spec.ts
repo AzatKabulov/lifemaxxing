@@ -86,6 +86,22 @@ test('without a connection the planner opens at once, even when the login is fro
   await shows(page, 'gold')
 })
 
+test('the link from the email signs in, and leaves a clean address', { tag: '@safari' }, async ({ page }) => {
+  await openPlanner(page)
+  await page.evaluate(() => localStorage.removeItem('login'))
+  await page.route('**/pretend/auth/v1/user**', (route) => {
+    const isOwner = route.request().headers().authorization === `Bearer ${KEY}`
+    const user = { id: OWNER, aud: 'authenticated', email: 'owner@example.com', app_metadata: {}, user_metadata: {}, created_at: '' }
+    return route.fulfill(isOwner ? { json: user } : { status: 401, json: { code: 401, msg: 'no' } })
+  })
+  await page.goto(`/#access_token=${KEY}&refresh_token=made-up-too&expires_in=${HOUR}&token_type=bearer&type=magiclink`)
+  await expect(page.getByRole('region', { name: 'Rings' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`^${LOGIN}/#?$`))
+  // The next visit still knows who it is.
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Rings' })).toBeVisible()
+})
+
 test('signing out leaves nothing on the laptop', async ({ page }) => {
   const db = await openPlanner(page)
   await color(page, 'Gold').click()
