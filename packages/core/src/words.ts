@@ -72,5 +72,6 @@ export function changeWords(world: World, before: Item, now: Item): string {
   const time = isTimeNew && now.start_min !== null && clockWords(world.rows, now.start_min)
   if (now.day && now.day !== before.day) return `${now.title} moved to ${[dayWords(world, now.day), time].filter(Boolean).join(' ')}`
   if (isTimeNew) return `${now.title} moved to ${time || 'Anytime'}`
+  if (now.due_day && now.due_day !== before.due_day) return `${now.title} is due ${dayWords(world, now.due_day)}`
   return `${now.title} ${before.sort === now.sort ? 'changed' : 'moved'}`
 }

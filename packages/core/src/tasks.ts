@@ -226,7 +226,8 @@ export function understandTask(world: World, { text, list, project_id = null }: 
   const length_min = hasLength ? row!.length_min : usualOf(world.rows, title).length_min
   return {
     words: isShort ? [title, hasLength && lengthWords(length_min!), due].filter(Boolean).join(', ') : null,
-    changes: addItem(world, { ...usualOf(world.rows, title), title, length_min, day: listDay, ...more }),
+    // With a due day it is something that comes, also without a plan.
+    changes: addItem(world, { ...usualOf(world.rows, title), title, length_min, day: list === 'ahead' && due_day ? null : listDay, ...more }),
   }
 }
 

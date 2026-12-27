@@ -276,6 +276,7 @@ describe('typing into a list', () => {
     expect(read(type('Buy milk', 'inbox'), 'inbox')).toEqual([['all', 'Buy milk']])
     expect(read(type('Buy milk', 'today'), 'today')).toEqual([['today', 'Buy milk']])
     expect(read(type('Buy milk', 'ahead'), 'ahead')).toEqual([[TOMORROW, 'Buy milk']])
+    expect(read(type('Buy milk by Friday', 'ahead'), 'ahead')).toEqual([[FRIDAY, 'Buy milk']])
     expect(quickTasksOf(type('Buy milk', 'inbox').rows, TODAY)).toHaveLength(1)
   })
 

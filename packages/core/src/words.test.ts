@@ -59,6 +59,13 @@ describe('what a message says after a change', () => {
     expect(changed({}, { day: '2027-03-11', title: 'Swim' })).toBe('Swim moved to tomorrow')
   })
 
+  test('until when it is due, if nothing was moved', () => {
+    expect(changed({}, { due_day: '2027-03-12' })).toBe('Gym is due Fri 12 Mar')
+    expect(changed({}, { due_day: '2027-03-11', title: 'Swim' })).toBe('Swim is due tomorrow')
+    expect(changed({}, { due_day: '2027-03-12', day: '2027-03-11' })).toBe('Gym moved to tomorrow')
+    expect(changed({ due_day: '2027-03-12' }, { due_day: null })).toBe('Gym changed')
+  })
+
   test('a step of a project without a day is back with its project', () => {
     const world = startedWorld()
     const inProject = after(world, [add(world, 'projects', { id: 'my-project', name: 'Paint' })])
