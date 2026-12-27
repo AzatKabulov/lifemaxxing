@@ -391,6 +391,7 @@
 
 /* The rings ----------------------------------------------------------------- */
 .rings-card {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 1.875rem;
@@ -427,10 +428,24 @@
   line-height: 1.3rem;
   color: rgb(255 255 255 / 0.8);
 }
-@media (width < 700px) {
-  .rings-card {
-    gap: 1rem;
+/* In a narrow card the rings are smaller, so "4 of 6 glasses" stays in one line. */
+@container (width < 24rem) {
+  .rings-card > .rings {
+    width: 7rem;
+    height: 7rem;
+    margin-right: -0.875rem;
   }
+  .rings-card .legend li {
+    gap: 0.6rem;
+  }
+}
+@container (width < 19rem) {
+  .rings-card > .rings {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+}
+@media (width < 700px) {
   .rings {
     width: 7rem;
     height: 7rem;

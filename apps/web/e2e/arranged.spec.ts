@@ -83,6 +83,17 @@ for (const size of ['small', 'wide'] as const) {
   })
 }
 
+test('the words beside the rings stay in one line, on every width', async ({ page }) => {
+  await openDay(page)
+  for (const width of [1920, 1280, 1200, 1100, 1099, 1024, 950, 900, 899, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 })
+    const lines = await rings(page)
+      .locator('.legend small')
+      .evaluateAll((all: HTMLElement[]) => all.map((words) => Math.round(words.offsetHeight / Number.parseFloat(getComputedStyle(words).lineHeight))))
+    expect(lines, `at ${width}`).toEqual([1, 1, 1])
+  }
+})
+
 /** Only this card shows, or none. */
 const only = (key: string | null) => byChance(1).map((card) => ({ key: card.key, size: card.size, visible: card.key === key }))
 
