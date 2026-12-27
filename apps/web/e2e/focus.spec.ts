@@ -62,7 +62,7 @@ test('a round starts, waits, goes on and is stopped, and Undo takes it back', as
   await expect.poll(() => minutes(page)).toEqual([12])
 })
 
-test('a round that ends while the laptop is closed is counted once, with the right minutes', async ({ page, context }) => {
+test('a round that ends while the laptop is closed is counted once, with the right minutes', { tag: '@safari' }, async ({ page, context }) => {
   await openDay(page)
   await times(page, 'Deep 50/10').click()
   await button(page, 'Start').click()
