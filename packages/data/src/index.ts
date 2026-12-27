@@ -1,5 +1,6 @@
 export * from './auth.ts'
 export * from './client.ts'
+export { isInPocket } from './pocket.ts'
 export * from './server.ts'
 export * from './store.ts'
 export * from './supabase.ts'

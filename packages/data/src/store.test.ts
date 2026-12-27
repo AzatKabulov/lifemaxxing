@@ -14,9 +14,10 @@ import {
 import { openDB } from 'idb'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Step } from './disk.ts'
+import { openPocket } from './pocket.ts'
 import { NoAnswer, Refused, type Server } from './server.ts'
 import { waitAfter, type Store, type StoreOptions } from './store.ts'
-import { add, find, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, titles, until, type Laptop } from './testing.ts'
+import { add, find, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, titles, until, whileClosing, type Laptop } from './testing.ts'
 
 const LAPTOP = { timezone: 'UTC', color: 'phthalo', sound: true, less_motion: false } as const
 
@@ -41,6 +42,11 @@ const worldOf = (rows: World['rows']): World => ({
   newId: () => crypto.randomUUID(),
 })
 const withSave = (save: Server['save']): Server => ({ load: laptop.twin.load, save })
+const closeBefore = (store: Store, act: () => void) =>
+  whileClosing(() => {
+    act()
+    laptop.close(store)
+  })
 
 describe('a visit', () => {
   test('the very first one waits for the server, and begins with the start values', async () => {
@@ -206,6 +212,89 @@ describe('without a connection', () => {
     store.wake()
     await settled(store)
     expect(await serverTitles()).toEqual(['Gym'])
+  })
+})
+
+describe('a page that is closed in the middle of something', () => {
+  test('loses nothing: the next one goes on with every step, in their order', async () => {
+    const store = await opened()
+    closeBefore(store, () => {
+      store.act(add('Gym'))
+      tick(store, 'Gym')
+    })
+    const next = await settled(laptop.open())
+    expect(find(next, 'Gym').status).toBe('done')
+    expect(itemsOf(await onServer(laptop))).toMatchObject([{ title: 'Gym', status: 'done' }])
+    expect(laptop.storage).toHaveLength(0)
+  })
+
+  test('also not without a connection, however often it happens', async () => {
+    laptop.close(await opened())
+    laptop.online = false
+    for (const title of ['One', 'Two', 'Three']) {
+      const store = await ready(laptop.open())
+      closeBefore(store, () => store.act(add(title)))
+    }
+    const store = await ready(laptop.open())
+    expect(titles(store)).toEqual(['One', 'Two', 'Three'])
+    laptop.online = true
+    store.wake()
+    await settled(store)
+    expect(await serverTitles()).toEqual(['One', 'Two', 'Three'])
+  })
+
+  test('leaves its last step to a tab that is still open', async () => {
+    const [store, other] = [await opened(), await opened()]
+    closeBefore(store, () => store.act(add('Gym')))
+    expect(titles(other)).toEqual([])
+    other.takeOver()
+    await until(() => titles(other).includes('Gym'))
+    await settled(other)
+    expect(await serverTitles()).toEqual(['Gym'])
+    expect(laptop.storage).toHaveLength(0)
+  })
+
+  test('and a step that was written down in time is not sent a second time, over something newer', async () => {
+    const store = await opened()
+    laptop.online = false
+    const step = store.act(add('Gym'))!
+    await until(() => laptop.storage.length === 0)
+    // The page was closed before it heard that its step is safe.
+    openPocket(laptop.userId, laptop.storage).put(step)
+    laptop.close(store)
+    const save = vi.fn<Server['save']>(laptop.twin.save)
+    const next = await ready(laptop.open({ server: withSave(save) }))
+    expect(titles(next)).toEqual(['Gym'])
+    laptop.online = true
+    next.wake()
+    await settled(next)
+    expect(save.mock.calls.filter(([changes]) => changes === step.changes || JSON.stringify(changes) === JSON.stringify(step.changes))).toHaveLength(1)
+    expect(laptop.storage).toHaveLength(0)
+  })
+
+  test('when the browser has no database, a step stays in the pocket until the server has it', async () => {
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new DOMException('Not allowed here', 'SecurityError')
+    })
+    const store = await opened()
+    laptop.online = false
+    store.act(add('Gym'))
+    await moment()
+    laptop.close(store)
+    expect(laptop.storage).toHaveLength(1)
+    laptop.online = true
+    expect(titles(await opened())).toEqual(['Gym'])
+    expect(await serverTitles()).toEqual(['Gym'])
+    expect(laptop.storage).toHaveLength(0)
+  })
+
+  test('signing out empties the pocket too', async () => {
+    const store = await opened()
+    laptop.online = false
+    store.act(add('Gym'))
+    expect(laptop.storage).toHaveLength(1)
+    await store.forget()
+    expect(laptop.storage).toHaveLength(0)
   })
 })
 

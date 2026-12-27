@@ -24,6 +24,8 @@ export interface Kept {
 export interface Disk {
   read: () => Promise<Kept>
   add: (step: Step) => Promise<void>
+  /** Adds steps that a closed page could not write down any more. What is in the queue already is not added again. */
+  rescue: (steps: readonly Step[]) => Promise<void>
   next: () => Promise<Step | undefined>
   /** The server has this step now, and gave these rows back. */
   saved: (step: Step, news: readonly Found[]) => Promise<void>
@@ -96,6 +98,14 @@ export async function openDisk(userId: string): Promise<Disk> {
       await Promise.all([adding, tx.done])
     },
 
+    async rescue(steps) {
+      const tx = db.transaction('queue', 'readwrite')
+      const known = new Set((await tx.store.getAll()).map(({ id }) => id))
+      const adding = steps.filter(({ id }) => !known.has(id)).map((step) => tx.store.add(step))
+      tx.commit()
+      await Promise.all([...adding, tx.done])
+    },
+
     async next() {
       const cursor = await db.transaction('queue').store.openCursor()
       return cursor?.value
@@ -165,6 +175,10 @@ export function memoryDisk({ rows, queue, marks }: Kept = { rows: [], queue: [],
     read: async () => ({ rows: [...shelf.values()], queue: steps, marks: known }),
     add: async (step) => {
       steps = [...steps, step]
+    },
+    rescue: async (lost) => {
+      const known = new Set(steps.map(({ id }) => id))
+      steps = [...steps, ...lost.filter(({ id }) => !known.has(id))]
     },
     next: async () => steps[0],
     saved: async (step, news) => {

@@ -9,6 +9,37 @@ export { dice } from '@lifemaxxing/core/testing'
 
 const LAPTOP = { timezone: 'UTC', color: 'phthalo', sound: true, less_motion: false } as const
 
+/** A `localStorage` of its own for each test. */
+export function makeStorage(): Storage {
+  const kept = new Map<string, string>()
+  return {
+    get length() {
+      return kept.size
+    },
+    key: (index) => [...kept.keys()][index] ?? null,
+    getItem: (name) => kept.get(name) ?? null,
+    setItem: (name, text) => void kept.set(name, text),
+    removeItem: (name) => void kept.delete(name),
+    clear: () => kept.clear(),
+  }
+}
+
+/** What a page does while it is being closed in Safari: it begins to write into its database, but that is never finished. */
+export function whileClosing(act: () => void): void {
+  const commit = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'commit')!
+  Object.defineProperty(IDBTransaction.prototype, 'commit', {
+    ...commit,
+    value(this: IDBTransaction) {
+      this.abort()
+    },
+  })
+  try {
+    act()
+  } finally {
+    Object.defineProperty(IDBTransaction.prototype, 'commit', commit)
+  }
+}
+
 /** One browser with any number of tabs, its clock, its connection, and a server behind it. */
 export interface Laptop {
   readonly userId: string
@@ -16,6 +47,7 @@ export interface Laptop {
   /** Milliseconds, like `Date.now()`. */
   time: number
   online: boolean
+  readonly storage: Storage
   /** What the stores said about failed tries. */
   readonly troubles: unknown[]
   open: (options?: Partial<StoreOptions>) => Store
@@ -31,6 +63,7 @@ export function makeLaptop(): Laptop {
     twin: makeTwin({ userId, isOnline: () => laptop.online, now: () => new Date(laptop.time) }),
     time: Date.parse('2027-03-10T09:00:00Z'),
     online: true,
+    storage: makeStorage(),
     troubles: [],
     open(options) {
       const store = openStore({
@@ -40,6 +73,7 @@ export function makeLaptop(): Laptop {
         now: () => new Date(laptop.time),
         begin: (world) => firstStart(world, LAPTOP),
         pause: () => 5,
+        storage: laptop.storage,
         onTrouble: (error) => laptop.troubles.push(error),
         ...options,
       })

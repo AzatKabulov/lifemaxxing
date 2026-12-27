@@ -13,6 +13,7 @@ import {
   type World,
 } from '@lifemaxxing/core'
 import { memoryDisk, openDisk, type Disk, type Kept, type Marks, type Step } from './disk.ts'
+import { openPocket } from './pocket.ts'
 import { Refused, type Found, type Server, type Since } from './server.ts'
 
 export interface State {
@@ -42,6 +43,8 @@ export interface Store {
   undo: (step?: Step) => string | null
   /** The owner is back, or the connection is. */
   wake: () => void
+  /** Another tab may have been closed in the middle of something. What it left in the pocket goes on here. */
+  takeOver: () => void
   /** For signing out: nothing stays on this laptop. */
   forget: () => Promise<void>
   close: () => void
@@ -61,6 +64,8 @@ export interface StoreOptions {
   pause?: (failed: number) => number
   isHidden?: () => boolean
   now?: () => Date
+  /** The browser's `localStorage`. With it, not even a step of the last moment before a page is closed gets lost. */
+  storage?: Storage
 }
 
 /** 1, 2, 4, 8, 16 and then always 30 seconds. */
@@ -143,8 +148,10 @@ export function openStore({
   pause = waitAfter,
   isHidden = () => false,
   now = () => new Date(),
+  storage,
 }: StoreOptions): Store {
   const name = `lifemaxxing-${userId}`
+  const pocket = openPocket(userId, storage)
   const listeners = new Set<() => void>()
   let state: State = { rows: null, waiting: 0, failed: 0, kept: true, loadedAt: null }
   let done: { step: Step; words: string }[] = []
@@ -210,6 +217,26 @@ export function openStore({
     await onDisk(job)
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- this never leaves the site
     if (!isClosed) others.postMessage('changed')
+  }
+
+  /** The database of the browser has these steps now. When it is broken, they stay in the pocket until the server has them. */
+  const isWritten = (steps: readonly Step[]) => {
+    if (state.kept) for (const { id } of steps) pocket.drop(id)
+  }
+
+  /** Puts steps into the queue that a page left in the pocket when it was closed. Says whether there were any. */
+  async function rescue(): Promise<boolean> {
+    const lost = pocket.read()
+    if (lost.length === 0) return false
+    await write((to) => to.rescue(lost))
+    isWritten(lost)
+    return true
+  }
+
+  async function takeOver() {
+    if (!isOpen || isClosed || !(await rescue())) return
+    await catchUp()
+    await run()
   }
 
   /** Takes over what the copy says. Other tabs may have changed it. */
@@ -295,7 +322,9 @@ export function openStore({
     if (!rows || isClosed || changes.length === 0) return null
     const step: Step = { id: crypto.randomUUID(), changes }
     queue = [...queue, step]
-    inBackground(write((to) => to.add(step)))
+    // First the database and then the pocket. So when another tab finds it there, it is on its way into the queue already.
+    inBackground(write((to) => to.add(step)).then(() => isWritten([step])))
+    pocket.put(step)
     publish({ rows: apply(rows, changes), waiting: queue.length })
     shouldSend = true
     inBackground(run())
@@ -341,6 +370,8 @@ export function openStore({
         refusal = error
       }
       if (isClosed) return
+      // It must not come back, over newer changes, if the page that made it was closed.
+      pocket.drop(step.id)
       await write((to) => (refusal ? to.aside(step, refusal.message) : to.saved(step, found)))
       // If it lies there too, it has to leave. The next visit would send it again, over newer changes.
       await broken?.saved(step, []).catch(() => undefined)
@@ -407,6 +438,7 @@ export function openStore({
     }
     if (isClosed) return disk.close()
     isOpen = true
+    await rescue()
     await catchUp()
     await run()
   }
@@ -453,9 +485,12 @@ export function openStore({
       if (isBehind || away) inBackground(catchUp())
       shouldLoad ||= away
       inBackground(run())
+      inBackground(takeOver())
     },
+    takeOver: () => inBackground(takeOver()),
     async forget() {
       isClosed = true
+      pocket.clear()
       try {
         await Promise.all([disk.clear(), broken?.clear()])
       } finally {

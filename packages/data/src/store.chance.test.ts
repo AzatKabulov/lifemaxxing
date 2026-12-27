@@ -14,7 +14,7 @@ import { afterEach, expect, test } from 'vitest'
 import type { Step } from './disk.ts'
 import { NoAnswer, type Server } from './server.ts'
 import type { Store } from './store.ts'
-import { add, dice, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, until, type Laptop } from './testing.ts'
+import { add, dice, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, until, whileClosing, type Laptop } from './testing.ts'
 
 // Two tabs, clicks, reloads, a connection that comes and goes and answers that get lost, all mixed by chance.
 // In the end, everything has to be there exactly once, in every tab and on the server.
@@ -75,7 +75,12 @@ test.each(Array.from({ length: 8 }, (_, i) => i + 1))('whatever happens, nothing
     const what = roll(20)
     if (what === 0) laptop.online = !laptop.online
     else if (what === 1) {
-      laptop.close(store)
+      if (roll(2) === 0) {
+        whileClosing(() => {
+          model = apply(model, something(roll, store, `Task ${i}`)?.changes ?? [])
+          laptop.close(store)
+        })
+      } else laptop.close(store)
       open[at] = await ready(laptop.open({ server: shaky }))
     } else if (what === 2) await moment(roll(8))
     else if (what === 3) store.wake()
