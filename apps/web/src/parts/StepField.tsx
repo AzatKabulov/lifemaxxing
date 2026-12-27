@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { useId, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { RoundButton } from './Button.tsx'
 import { useHold } from './useHold.ts'
 
@@ -34,6 +34,8 @@ export function StepField(props: StepFieldProps) {
   const [typed, setTyped] = useState<string | null>(null)
   const [isAsked, setAsked] = useState(false)
   const field = useId()
+  /** The mouse or a finger is just coming into the field. */
+  const comes = useRef(false)
 
   const isEmpty = typed !== null && typed.trim() === ''
   const isWrong = typed !== null && (isEmpty ? empty === undefined : read(typed) === null)
@@ -88,7 +90,12 @@ export function StepField(props: StepFieldProps) {
           aria-invalid={isWrong && isAsked}
           aria-describedby={`${field}-words`}
           onChange={(event) => change(event.target.value)}
-          onFocus={(event) => event.target.select()}
+          onPointerDown={({ currentTarget }) => {
+            comes.current = currentTarget !== document.activeElement
+          }}
+          onFocus={({ target }) => target.select()}
+          // In Safari nothing is marked any more when that click is over. A second click goes to a place in the text.
+          onClick={({ currentTarget }) => comes.current && currentTarget.select()}
           onBlur={onBlur}
           onKeyDown={onKeyDown}
         />

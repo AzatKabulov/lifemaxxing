@@ -3,7 +3,7 @@ import { BLANK, TABLES, type Row, type Table } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { enter, goTo, step } from './checkin.ts'
 import { dayList, field, message, openDay, sheet, undo } from './day.ts'
-import { spot } from './hand.ts'
+import { likeSafari, spot } from './hand.ts'
 import { test } from './test.ts'
 import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
@@ -228,6 +228,20 @@ test('typed text counts when the field is left', async ({ page }) => {
   await page.keyboard.type('6')
   await name(page).click()
   await expect(message(page)).toContainText('A new day starts at 06:00 now')
+})
+
+test('a click into a time marks it, so typing takes its place, in Safari too', async ({ page }) => {
+  await likeSafari(page)
+  await openMe(page)
+  await start(page).click()
+  await page.keyboard.type('6')
+  await expect(start(page)).toHaveValue('6')
+  // A second click goes to a place in it.
+  await start(page).click()
+  await page.keyboard.type(':30')
+  await expect(start(page)).toHaveValue('6:30')
+  await page.keyboard.press('Enter')
+  await expect(message(page)).toContainText('A new day starts at 06:30 now')
 })
 
 test('when the page is hidden, a whole time is kept and the beginning of one is not', async ({ page }) => {
