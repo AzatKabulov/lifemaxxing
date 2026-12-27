@@ -18,22 +18,18 @@ type Place = readonly [number, number]
 
 /** Clicks like a hand: at a steady pace, without waiting until the page has answered the click before. Or it drags. */
 export async function clickFast(page: Page, spots: (Place | { from: Place; to: Place })[], pace: number) {
-  const hand = await page.context().newCDPSession(page)
-  const sent: Promise<unknown>[] = []
-  const move = (type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', x: number, y: number) =>
-    sent.push(hand.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }))
+  const sent: Promise<void>[] = []
   for (const spot of spots) {
     const { from, to } = 'from' in spot ? spot : { from: spot, to: spot }
-    move('mouseMoved', ...from)
-    move('mousePressed', ...from)
+    sent.push(page.mouse.move(...from), page.mouse.down())
     await page.waitForTimeout(pace / 2)
     if (from !== to) {
-      move('mouseMoved', (from[0] + to[0]) / 2, (from[1] + to[1]) / 2)
+      sent.push(page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2))
       await page.waitForTimeout(20)
-      move('mouseMoved', ...to)
+      sent.push(page.mouse.move(...to))
       await page.waitForTimeout(20)
     }
-    move('mouseReleased', ...to)
+    sent.push(page.mouse.up())
     await page.waitForTimeout(pace / 2)
   }
   await Promise.all(sent)
@@ -95,7 +91,7 @@ export const likeSafari = (page: Page) =>
     })
   })
 
-/** A finger. The browser itself hears it, so the page scrolls below it like on a real phone. */
+/** A finger. The browser itself hears it, so the page scrolls below it like on a real phone. Only in Chrome. */
 export async function finger(page: Page) {
   const hand = await page.context().newCDPSession(page)
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', place?: Place, id = 0) =>
