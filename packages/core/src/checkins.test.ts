@@ -274,6 +274,13 @@ describe('placing a leftover', () => {
     expect(placeLeftovers(world, [{ id: find(world, 'Gym').id, day: YESTERDAY, to: { day: YESTERDAY } }])).toEqual([])
   })
 
+  test('does nothing any more when the line was finished on its new day', () => {
+    // Another laptop did it, while the question was still open here.
+    const world = finish(place(usual(), 'Gym', { day: TODAY }), 'Gym')
+    const { id } = find(world, 'Gym')
+    for (const to of ANSWERS) expect(placeLeftovers(world, [{ id, day: YESTERDAY, to }])).toEqual([])
+  })
+
   test('an old day keeps its seal, whatever happens to the line on its new day', () => {
     const start = usual()
     const sealed = close(start, 'evening', YESTERDAY)
@@ -301,6 +308,15 @@ describe('3 big things', () => {
     expect(dayRingsOf(world.rows, YESTERDAY)[0]).toMatchObject({ key: 'plan', have: 0, of: 1 })
   })
 
+  test('leave what is done on the day on which it was done', () => {
+    const done = finish(finish(plan(plan(old(), 'Done'), 'Early', { day: TOMORROW }), 'Done'), 'Early')
+    const world = pick(plan(done, 'Read'), 'Done', 'Early', 'Read')
+    expect(big(world)).toEqual(['Done', 'Early', 'Read'])
+    expect(find(world, 'Done')).toMatchObject({ day: YESTERDAY, status: 'done' })
+    expect(find(world, 'Early')).toEqual(find(done, 'Early'))
+    expect(find(world, 'Read')).toMatchObject({ day: TODAY })
+  })
+
   test('leave out what was removed, and Undo brings back the ones before', () => {
     const world = pick(plan(plan(old(), 'A', { day: TODAY }), 'B', { day: TODAY }), 'A')
     const step = setBigThings(world, { day: TODAY, ids: [find(world, 'A').id, find(world, 'B').id] })
@@ -319,6 +335,10 @@ describe('3 big things', () => {
     world = type(world, '2 glasses')
     expect(big(world).at(-1)).toBe('2 glasses')
     expect(world.rows.logs.size).toBe(0)
+    // One field is one big thing, also when the text box would make two lines of it.
+    const two = type(old(), 'report, slides')
+    expect(big(two)).toEqual(['report, slides'])
+    expect(lines(two)).toHaveLength(1)
     // The words are not lost when three are there already.
     world = type(world, 'One more')
     expect(big(world)).toEqual(['Report', 'Call the bank and the landlord', '2 glasses'])
