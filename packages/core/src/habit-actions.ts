@@ -1,4 +1,4 @@
-import { BIGGEST_VALUE, changeItem, finishItem, momentOn, oneLine, onClock, reopenItem } from './actions.ts'
+import { BIGGEST_VALUE, finishItem, momentOn, oneLine, onClock, reopenItem } from './actions.ts'
 import { add, apply, same, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { todayOf } from './day.ts'
 import { setGoal } from './goals.ts'
@@ -19,6 +19,8 @@ import {
 import { fixedId } from './ids.ts'
 import { linesOf, type Line } from './lines.ts'
 import { logsOn, targetOn, tidySum } from './logged.ts'
+import { changeFromHere } from './repeat-actions.ts'
+import { isSeries } from './repeat.ts'
 import { BLANK, type Item, type JsonObject } from './rows.ts'
 import { findArea, findMetric, type AreaKey, type MetricKey } from './start.ts'
 import { addDays, isDay, type Day, type Weekday } from './time.ts'
@@ -180,9 +182,9 @@ export const addHabit: Action<NewHabit> = (world, { kind = 'build', day = todayO
   return [...changes, ...takeLines({ ...world, rows: apply(world.rows, changes) }, id)]
 }
 
-/** The lines with its name belong to it from its first day on, and what waits without a day too. */
-const isMeant = (rows: Tables, habit: Habit | undefined, { title, day }: Item): habit is Habit =>
-  takesLines(rows, habit) && sameTitle(title, habit.name) && (day === null || day >= habit.start_day)
+/** The lines with its name belong to it from its first day on, and what waits without a day or repeats does too. */
+const isMeant = (rows: Tables, habit: Habit | undefined, item: Item): habit is Habit =>
+  takesLines(rows, habit) && sameTitle(item.title, habit.name) && (item.day === null || isSeries(item) || item.day >= habit.start_day)
 
 /** Nobody has it. A habit that has ended keeps the lines of its own days, because its old ticks are in them. */
 const isFree = (rows: Tables, item: Item): boolean =>
@@ -197,7 +199,7 @@ function takeLines(world: World, id: string, before?: Habit): Change[] {
   const habit = rows.habits.get(id)
   return [...rows.items.values()]
     .filter((item) => isMeant(rows, habit, item) && !isMeant(rows, before, item) && isFree(rows, item))
-    .flatMap((item) => changeItem(world, { id: item.id, habit_id: id }))
+    .flatMap((item) => changeFromHere(world, { id: item.id, habit_id: id }))
 }
 
 /**

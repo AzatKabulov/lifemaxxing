@@ -1,7 +1,9 @@
-import { addItem, changeItem, finishItem, oneLine, removeItem } from './actions.ts'
+import { addItem, changeItem, finishItem, oneLine } from './actions.ts'
 import { add, apply, set, type Action, type Tables } from './changes.ts'
 import { todayOf } from './day.ts'
 import { usualOf } from './known.ts'
+import { removeFromHere } from './repeat-actions.ts'
+import { isSeries, occurrenceOf } from './repeat.ts'
 import type { Item, Project } from './rows.ts'
 import type { Day } from './time.ts'
 
@@ -28,6 +30,8 @@ function withSteps(rows: Tables, isWanted: (project: Project) => boolean): Proje
   const projects = [...rows.projects.values()].filter((project) => !project.deleted_at && isWanted(project)).toSorted(byPlace)
   const all = new Map(projects.map(({ id }): [string, Item[]] => [id, []]))
   for (const item of rows.items.values()) {
+    // What repeats is never finished, so it is no step on the way to the end.
+    if (isSeries(item) || occurrenceOf(rows, item.id)) continue
     if (item.project_id && !item.deleted_at && !item.parent_id && item.status !== 'dropped') all.get(item.project_id)?.push(item)
   }
   return projects.map((project) => {
@@ -74,7 +78,7 @@ export const removeProject: Action<{ id: string }> = (world, { id }) => {
   const open = [...world.rows.items.values()].filter((item) => item.project_id === id && item.status === 'open')
   return [
     ...set('projects', project, { deleted_at: world.now.toISOString() }),
-    ...open.flatMap((item) => removeItem(world, { id: item.id })),
+    ...open.flatMap((item) => removeFromHere(world, { id: item.id })),
   ]
 }
 

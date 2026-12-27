@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { addItem, changeItem, changeProfile, finishItem, logMetric, removeItem, removeLog, reopenItem, type ItemFields, type NewLog } from './actions.ts'
+import { addItem, changeItem, changeProfile, finishItem, logMetric, removeItem, removeLog, reopenItem, type NewLog, type RepeatingFields } from './actions.ts'
 import { changeSettings } from './cards.ts'
 import { add, set, undo, type Change, type World } from './changes.ts'
 import { changeDay, dayRowOf } from './days.ts'
 import { saveFeeling } from './feelings.ts'
 import { setGoal } from './goals.ts'
 import { addHabit, changeHabit, removeHabit, tickHabit } from './habit-actions.ts'
+import { itemsOn } from './lines.ts'
+import { changeFromHere } from './repeat-actions.ts'
 import { ringsOf, scoreOf } from './rings.ts'
 import type { Item } from './rows.ts'
 import { dayRingsOf, dayScoreOf, daysToSeal, factsOf, movedOnFrom, sealDay, sealDays } from './sealing.ts'
@@ -20,7 +22,7 @@ const TOMORROW = '2027-03-11'
 const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
 const log = (world: World, ...logs: NewLog[]) => logs.reduce((now, one) => after(now, logMetric(now, one)), world)
-const plan = (world: World, title: string, fields: ItemFields = {}) => after(world, addItem(world, { title, day: YESTERDAY, ...fields }))
+const plan = (world: World, title: string, fields: RepeatingFields = {}) => after(world, addItem(world, { title, day: YESTERDAY, ...fields }))
 const find = (world: World, title: string): Item => [...world.rows.items.values()].find((item) => item.title === title)!
 const finish = (world: World, title: string) => after(world, finishItem(world, { id: find(world, title).id }))
 const seal = (world: World, day: Day = YESTERDAY) => after(world, sealDay(world, { day }))
@@ -180,10 +182,17 @@ describe('what a check-in has moved on', () => {
     expect(dayRingsOf(removed.rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 1 })
   })
 
-  test('has nothing to do with things that repeat, they get such notes for other reasons', () => {
+  test('stays the same when it repeats from now on', () => {
     const left = leave(usual(), 'Read', TODAY)
-    const { rows } = after(left, changeItem(left, { id: find(left, 'Read').id, repeat: { every: 'day' } }))
-    expect(dayRingsOf(rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 1 })
+    const { rows } = after(left, changeFromHere(left, { id: find(left, 'Read').id, repeat: { every: 'day', step: 1, until: null } }))
+    expect(dayRingsOf(rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 2 })
+  })
+
+  test('counts a day of something that repeats, but not when it was taken out', () => {
+    const tea = plan(usual(), 'Tea', { repeat: { every: 'day', step: 1, until: null } })
+    expect(dayRingsOf(tea.rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 3 })
+    const { id } = itemsOn(tea.rows, YESTERDAY).find(({ title }) => title === 'Tea')!
+    expect(dayRingsOf(after(tea, removeItem(tea, { id })).rows, YESTERDAY)[0]).toMatchObject({ have: 1, of: 2 })
   })
 
   test('is the plain rings when nothing was moved', () => {

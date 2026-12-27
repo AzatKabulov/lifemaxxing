@@ -94,7 +94,7 @@ Every table has `user_id`, `created_at` and `updated_at`, and row level security
 | `logs` | **the source of truth.** metric, life day, time, value, `meta` (bed and wake time for sleep), `source` (tap, check-in, timer, item, ai), `source_id`, `deleted_at` |
 | `habits` | name, icon, area, metric, kind (`build` or `quit`), card (sleep, food, move, supplements, people, calm), weekdays or times per week, time of day, dose, look (pill shape and color), start day |
 | `items` | tasks, appointments and routines in one table: title, note, area, project, goal, habit, parent, day, start, length, timing (`fixed`, `flexible` with a window, `anytime`), due day, snoozed until, repeat rule, order, status, done at |
-| `item_days` | one row per repeat that differs from the rule: moved, done or skipped on that date |
+| `item_days` | notes about one day of an item: moved on from there by a check-in, or `skipped`, which takes one day out of a rule |
 | `projects` | name, icon, area, goal |
 | `days` | one row per life day: top 3, one good thing, journal, check-in times, final score, `facts` (the day's numbers, frozen). Mood and energy are logs like everything else |
 | `focus_presets`, `focus_sessions` | the timer. A running session stores when it ends, so a reload doesn't stop it |
@@ -109,7 +109,7 @@ Every table has `user_id`, `created_at` and `updated_at`, and row level security
 
 An item with a habit or metric writes a log when it is ticked (Gym, 60 min, becomes `workout_min` 60) and hides that log when it is unticked. A finished focus round writes `focus_min` the same way. That is all "tap once" needs.
 
-A repeat rule is small JSON: `{every: "week", step: 1, weekdays: [1,3,5], until: null}`. It can be turned into a calendar rule if Google Calendar is added.
+A repeat rule is small JSON: `{every: "week", step: 1, weekdays: [1,3,5], until: null}`. It can be turned into a calendar rule if Google Calendar is added. The row with the rule is never a line itself. Its days are worked out, each with an id that follows from that row and the day. When something happens to one day, that day becomes a row of its own with this id. When the rule changes, the old one is kept under `past` for the days before.
 
 ## 6. Rules and maths
 

@@ -1,6 +1,7 @@
 import { changeProfile, oneLine } from './actions.ts'
 import { set, type Action } from './changes.ts'
 import { dayStartOf } from './day.ts'
+import { isSeries } from './repeat.ts'
 import { addDays, lifeDay, minutesOfDay, type Day } from './time.ts'
 
 export const LONGEST_NAME = 80
@@ -23,7 +24,7 @@ export const changeDayStart: Action<{ day_start: number }> = (world, { day_start
   const isAhead = (day: Day, minutes: number) => day > date || (day === date && minutes >= clock)
 
   const moved = [...world.rows.items.values()].flatMap((item) => {
-    if (item.day === null || item.start_min === null || item.status !== 'open' || item.deleted_at) return []
+    if (item.day === null || item.start_min === null || item.status !== 'open' || item.deleted_at || isSeries(item)) return []
     const real = item.start_min < old ? addDays(item.day, 1) : item.day
     if (!isAhead(real, item.start_min)) return []
     return set('items', item, { day: item.start_min < day_start ? addDays(real, -1) : real })
