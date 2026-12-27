@@ -14,8 +14,11 @@ export function useSteady<Box extends HTMLElement>(count: number, isTrying: bool
 
   const fit = useCallback((again: boolean) => {
     if (!box.current) return
-    const height = Array.from(box.current.children).reduce((sum, child) => sum + (child as HTMLElement).offsetHeight, 0)
-    most.current = again ? height : Math.max(most.current, height)
+    // Not `offsetHeight`: it is rounded, and then the cards below still move by half a pixel.
+    const height = Array.from(box.current.children).reduce((sum, child) => sum + Number.parseFloat(getComputedStyle(child).height), 0)
+    // The browser counts in 64ths of a pixel, and the text of a height leaves out the last digits.
+    const whole = Math.ceil(height * 64) / 64
+    most.current = again ? whole : Math.max(most.current, whole)
     box.current.style.minHeight = `${most.current}px`
   }, [])
 
