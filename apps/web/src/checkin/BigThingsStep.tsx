@@ -3,6 +3,7 @@ import {
   bigThingIdeas,
   bigThingsOf,
   changeItem,
+  dueWords,
   itemOf,
   MOST_BIG,
   placeLeftovers,
@@ -102,6 +103,7 @@ export function BigThingsStep({ world, day, text, onText, before }: BigThingsSte
         <div role="group" aria-label="Ideas" className="ideas">
           {ideas.map((item) => {
             const isPicked = ids.includes(item!.id)
+            const due = item!.status === 'open' ? dueWords(world, item!) : null
             return (
               <button
                 key={item!.id}
@@ -112,6 +114,7 @@ export function BigThingsStep({ world, day, text, onText, before }: BigThingsSte
                 onClick={() => pick(item!.id, item!.title)}
               >
                 {item!.title}
+                {due && <small className={due.isLate && !isPicked ? 'text-warm' : ''}> {due.words}</small>}
               </button>
             )
           })}
