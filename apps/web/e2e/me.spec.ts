@@ -5,7 +5,7 @@ import { enter, goTo, step } from './checkin.ts'
 import { dayList, field, message, openDay, sheet, undo } from './day.ts'
 import { spot } from './hand.ts'
 import { test } from './test.ts'
-import { forgetCopy, onTwin } from './twin.ts'
+import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 test.use({ timezoneId: 'UTC' })
 
@@ -289,6 +289,43 @@ test('everything is still there after the local copy was deleted', async ({ page
   await expect(color(page, 'Dark red')).toBeChecked()
   await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
 })
+
+for (const width of [1920, 1100, 1099, 390]) {
+  test(`nothing moves when the rows come, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await openMe(page)
+    const switches = ['Sounds', 'Less motion'].map((label) => page.getByRole('switch', { name: label }))
+    /** Where they stand in the page, without the moves of the first half second, and how high the page is. */
+    const places = async () => {
+      const [height, ...tops] = await Promise.all([
+        page.locator('.page').evaluate((one) => one.scrollHeight),
+        ...switches.map((one) =>
+          one.evaluate((element) => {
+            let top = 0
+            for (let up = element as HTMLElement | null; up; up = up.offsetParent as HTMLElement | null) top += up.offsetTop
+            return top
+          }),
+        ),
+      ])
+      return { height, tops }
+    }
+    // Without its own copy and without the server, the page has to wait for the rows.
+    await unplug(page)
+    await forgetCopy(page)
+    await page.reload()
+    await switches[0]!.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    await expect(name(page)).toHaveCount(0)
+    const before = await places()
+    // They work already, and nothing else can be clicked where the quiet glass is.
+    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
+    await plugIn(page)
+    await name(page).waitFor()
+    const after = await places()
+    for (const [i, top] of after.tops.entries()) expect(Math.abs(top - before.tops[i]!), `switch ${i}`).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.height - before.height), 'the whole page').toBeLessThanOrEqual(1)
+  })
+}
 
 test('what was typed is kept when the page is loaded again right away', async ({ page }) => {
   await openMe(page)

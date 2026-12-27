@@ -5,7 +5,7 @@ import { check, field, message, openDay, sheet } from './day.ts'
 import { carry, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
-import { forgetCopy, onTwin } from './twin.ts'
+import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 // Edit and Today belong together: whatever the owner arranges there has to stand here in the same way.
 
@@ -247,4 +247,16 @@ test('a tick that comes from a hidden card says where it can be changed', async 
   await circle.click()
   await expect(message(page)).toContainText('You can change that on the Reading card. It is hidden, you can show it again on Edit.')
   await expect(circle).toBeChecked()
+})
+
+test('before the rows are there, nothing on Edit can be clicked, so nothing can move away from under the mouse', async ({ page }) => {
+  await openDay(page)
+  await unplug(page)
+  await forgetCopy(page)
+  await page.goto('/edit')
+  const main = page.getByRole('main')
+  await main.getByRole('progressbar', { name: 'Loading' }).waitFor()
+  await expect(main.locator('button, input, a, [tabindex]')).toHaveCount(0)
+  await plugIn(page)
+  await main.getByRole('switch').first().waitFor()
 })

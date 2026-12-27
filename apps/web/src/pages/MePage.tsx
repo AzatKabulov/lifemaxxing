@@ -1,4 +1,5 @@
-import { profileOf } from '@lifemaxxing/core'
+import { BLANK, profileOf } from '@lifemaxxing/core'
+import type { ReactNode } from 'react'
 import { setLook, useLook } from '../look/look.ts'
 import { Download } from '../me/Download.tsx'
 import { Times } from '../me/Times.tsx'
@@ -13,11 +14,25 @@ import { PageHead } from '../shell/PageHead.tsx'
 
 const COLUMN = 'grid min-w-0 content-start gap-[1.375rem]'
 
+/**
+ * Until the rows are there, the same cards stand here as quiet glass, with nothing in them that can be seen or clicked.
+ * So they are exactly as high as later, and nothing below them moves away from under the mouse.
+ */
+function Held({ isThere, children }: { isThere: boolean; children: ReactNode }) {
+  return (
+    <div key={String(isThere)} className={`${COLUMN} ${isThere ? '' : 'quiet-cards'}`} inert={!isThere}>
+      {children}
+    </div>
+  )
+}
+
 /** Everything about the owner. The look and signing out work at once, the rest as soon as the rows are there. */
 export function MePage() {
   const look = useLook()
   const world = useWorld()
-  const profile = profileOf(world.rows)
+  const known = profileOf(world.rows)
+  const profile = known ?? BLANK.profiles
+  const isThere = known !== undefined
   return (
     <>
       <PageHead title="Me">
@@ -25,7 +40,9 @@ export function MePage() {
       </PageHead>
       <div className="cards max-w-[96rem] min-[1100px]:grid-cols-2">
         <div className={COLUMN}>
-          {profile ? <You world={world} profile={profile} /> : <div className="card quiet" />}
+          <Held isThere={isThere}>
+            <You world={world} profile={profile} />
+          </Held>
           <Card title="Look and sound">
             <Switch
               label="Sounds"
@@ -42,8 +59,10 @@ export function MePage() {
           </Card>
         </div>
         <div className={COLUMN}>
-          {profile ? <Times world={world} profile={profile} /> : <div className="card quiet" />}
-          {profile && <Download world={world} />}
+          <Held isThere={isThere}>
+            <Times world={world} profile={profile} />
+            <Download world={world} />
+          </Held>
           {auth && (
             <Card title="Your account">
               <SignOut auth={auth} />

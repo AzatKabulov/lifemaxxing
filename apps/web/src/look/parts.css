@@ -59,6 +59,13 @@
 /* Glass that waits for what belongs into it. */
 .quiet {
   min-height: 14rem;
+}
+/* The real cards, but only their glass can be seen. So it is as high as they are. */
+.quiet-cards > .card > * {
+  visibility: hidden;
+}
+.quiet,
+.quiet-cards > .card {
   animation: breathe 1.6s ease-in-out infinite alternate;
 }
 @keyframes breathe {
