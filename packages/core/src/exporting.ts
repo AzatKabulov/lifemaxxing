@@ -52,13 +52,19 @@ const saysSomething = (table: ExportedTable, row: Fields): boolean => {
   return Object.keys(row).some((name) => !KEPT.has(name) && row[name] !== blank[name])
 }
 
+const OWN = 'habit:'
+
 export function exportOf(world: World): Export {
   const { rows } = world
+
+  /** The tick of a habit is a metric with the name of the habit. It can't be removed by itself, so it goes with the habit. */
+  const isTickOfRemoved = (key: string): boolean => Boolean(key.startsWith(OWN) && rows.habits.get(key.slice(OWN.length))?.deleted_at)
 
   /** Not removed, and neither is what it is a part of. */
   const isThere = (table: Table, id: unknown): boolean => {
     const row = rows[table].get(id as string) as (Row & Fields) | undefined
-    if (!row || row.deleted_at) return false
+    if (!row || row.deleted_at || (table === 'metrics' && isTickOfRemoved(row.key as string))) return false
+    if (table === 'logs' && !isThere('metrics', row.metric_id)) return false
     return (!row.parent_id || isThere('items', row.parent_id)) && (row.item_id === undefined || isThere('items', row.item_id))
   }
 

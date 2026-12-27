@@ -5,7 +5,7 @@ import { finishCheckIn, placeLeftovers, saveGoodThing, setBigThings } from './ch
 import { exportName, exportOf, type ExportedTable } from './exporting.ts'
 import { saveFeeling } from './feelings.ts'
 import { setGoal } from './goals.ts'
-import { addHabit, removeHabit } from './habit-actions.ts'
+import { addHabit, removeHabit, tickHabit } from './habit-actions.ts'
 import { addProject, addStep, removeProject } from './projects.ts'
 import { BLANK } from './rows.ts'
 import { after, startedWorld } from './testing.ts'
@@ -127,6 +127,23 @@ test('a line whose habit was removed stays, without its habit', () => {
   expect(tables.habits).toEqual([])
   expect(tables.items).toHaveLength(1)
   expect(tables.items[0]).not.toHaveProperty('habit_id')
+})
+
+test('a habit that was removed takes its tick with it, and one that has ended keeps everything', () => {
+  const gym = doing(startedWorld(), (now) => addHabit(now, { name: 'Gym' }), (now) => tickHabit(now, { id: habitOf(now), done: true }))
+  expect(exportOf(gym).tables.logs).toHaveLength(1)
+  // It began today, so it is gone as if it had never been there.
+  const removed = doing(gym, (now) => removeHabit(now, { id: habitOf(now) }))
+  expect(JSON.stringify(exportOf(removed).tables)).not.toContain(habitOf(gym))
+  expect(JSON.stringify(exportOf(removed).tables)).not.toContain('Gym')
+  expect(exportOf(removed).tables.logs).toEqual([])
+
+  const old = doing(startedWorld(), (now) => addHabit(now, { name: 'Gym', day: YESTERDAY }), (now) => tickHabit(now, { id: habitOf(now), day: YESTERDAY, done: true }))
+  const { tables } = exportOf(doing(old, (now) => removeHabit(now, { id: habitOf(now) })))
+  expect(tables.habits).toMatchObject([{ name: 'Gym', end_day: TODAY }])
+  const metric = tables.metrics.find(({ name }) => name === 'Gym')
+  expect(metric).toBeDefined()
+  expect(tables.logs).toMatchObject([{ day: YESTERDAY, value: 1, metric_id: metric!.id }])
 })
 
 test('rows that Undo has emptied say nothing either', () => {
