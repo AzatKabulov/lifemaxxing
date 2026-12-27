@@ -288,6 +288,43 @@ describe('a page that is closed in the middle of something', () => {
     expect(laptop.storage).toHaveLength(0)
   })
 
+  test('and of two such tabs only one sends it, so nothing newer is lost', async () => {
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new DOMException('Not allowed here', 'SecurityError')
+    })
+    const store = await opened()
+    store.act(add('Gym'))
+    await settled(store)
+    laptop.online = false
+    store.act((world) => changeItem(world, { id: find(store, 'Gym').id, title: 'Swim' }))
+    // The second one is opened while the step still waits, so it goes on with it too.
+    let [isOnline, tries] = [false, 0]
+    const other = laptop.open({
+      server: {
+        load: laptop.twin.load,
+        async save(changes) {
+          tries += 1
+          if (!isOnline) throw new NoAnswer('Failed to fetch')
+          return laptop.twin.save(changes)
+        },
+      },
+    })
+    await until(() => tries > 0)
+    laptop.online = true
+    store.wake()
+    await settled(store)
+    store.act((world) => changeItem(world, { id: find(store, 'Swim').id, title: 'Run' }))
+    await settled(store)
+    expect(await serverTitles()).toEqual(['Run'])
+    isOnline = true
+    laptop.time += 60_000
+    other.wake()
+    await settled(other)
+    expect(await serverTitles()).toEqual(['Run'])
+    await until(() => titles(other).includes('Run'), () => titles(other))
+    expect(laptop.storage).toHaveLength(0)
+  })
+
   test('signing out empties the pocket too', async () => {
     const store = await opened()
     laptop.online = false

@@ -19,6 +19,21 @@ test('what is put in is there at once, in its order, also for the next page', ()
   expect(openPocket(USER, storage).read()).toEqual(steps.filter((_, i) => i !== 3))
 })
 
+test('a tab hears that another one has taken a step out', () => {
+  const storage = makeStorage()
+  const [mine, other] = [openPocket(USER, storage), openPocket(USER, storage)]
+  const [one, two] = [step('one'), step('two')]
+  mine.put(one)
+  mine.put(two)
+  expect(mine.isTaken(one.id)).toBe(false)
+  other.read()
+  other.drop(one.id)
+  mine.drop(two.id)
+  expect([mine.isTaken(one.id), mine.isTaken(two.id)]).toEqual([true, false])
+  expect([other.isTaken(one.id), other.isTaken(two.id)]).toEqual([false, true])
+  expect(mine.isTaken(step('never seen').id)).toBe(false)
+})
+
 test('clearing it touches nothing else, and nobody else', () => {
   const storage = makeStorage()
   storage.setItem('look', '{}')

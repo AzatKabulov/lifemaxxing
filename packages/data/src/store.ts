@@ -361,6 +361,13 @@ export function openStore({
     for (;;) {
       const step = await onDisk((from) => from.next())
       if (!step || isClosed) return
+      // Without the browser's database every tab has a queue of its own. Sent twice, it could go over something newer.
+      if (!state.kept && pocket.isTaken(step.id)) {
+        await write((to) => to.saved(step, []))
+        settle([], step)
+        shouldLoad = true
+        continue
+      }
       let found: Found[] = []
       let refusal: Refused | null = null
       try {

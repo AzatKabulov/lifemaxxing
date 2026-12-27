@@ -22,13 +22,13 @@ import {
   type World,
 } from '@lifemaxxing/core'
 import { NoAnswer, type Server, type Store } from '@lifemaxxing/data'
-import { DAY, dice, itemsOf, makeLaptop, moment, onServer, plain, ready, settled, until, type Laptop } from '@lifemaxxing/data/testing'
+import { DAY, dice, itemsOf, makeLaptop, makeStorage, moment, onServer, plain, ready, settled, until, type Laptop } from '@lifemaxxing/data/testing'
 import { afterEach, expect, test } from 'vitest'
 import { sealKeeper } from './seal.ts'
 
 // Two laptops with a connection of their own. Both change the same few days and both seal them, so their seals cross
 // all the time. In the end every seal has to say what the rows say, on both laptops and on the server.
-// There is no database of a browser here, so each one has a copy of its own, and a reload forgets what was not sent.
+// There is no database of a browser here, so each one has a copy of its own. What was not sent waits in its pocket.
 
 let shared: Laptop
 afterEach(() => shared.closeAll())
@@ -40,6 +40,7 @@ function makeOwn(roll: Roll) {
   const refused: unknown[] = []
   let stop: (() => void) | undefined
   let looks = 0
+  const storage = makeStorage()
   const own = {
     online: true,
     refused,
@@ -67,7 +68,7 @@ function makeOwn(roll: Roll) {
           return rows
         },
       }
-      own.store = shared.open({ server, onRefused: ({ changes }, error) => refused.push([error.message, changes]) })
+      own.store = shared.open({ server, storage, onRefused: ({ changes }, error) => refused.push([error.message, changes]) })
       await ready(own.store)
       stop = keeper.tieTo(own.store)
     },
