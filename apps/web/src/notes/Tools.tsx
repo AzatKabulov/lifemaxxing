@@ -23,7 +23,10 @@ export function Tools({ editor }: { editor: Editor }) {
           aria-pressed={on[i]}
           // The keys stay in the text.
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => run(editor.chain().focus()).run()}
+          onClick={() => {
+            run(editor.chain()).run()
+            editor.view.focus()
+          }}
         >
           <Icon className="size-5" />
         </RoundButton>

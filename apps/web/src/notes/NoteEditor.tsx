@@ -1,5 +1,6 @@
 import { dayWords, linkNote, noteName, pinNote, removeNote, type Day, type Note, type World } from '@lifemaxxing/core'
 import { Link } from '@tanstack/react-router'
+import { closeHistory } from '@tiptap/pm/history'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { CalendarDays, ChevronLeft, Pin, PinOff, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -42,6 +43,7 @@ export function NoteEditor({ world, id, note, day: dayOfNew, setDay }: NoteEdito
       // It can be taken back in the text with Ctrl+Z, so nothing that stood here is gone for good.
       editor
         .chain()
+        .command(({ tr }) => Boolean(closeHistory(tr)))
         .setContent(contentOf({ body, plain: note?.plain ?? '' }), { emitUpdate: false })
         .setTextSelection({ from, to })
         .run()
@@ -52,7 +54,6 @@ export function NoteEditor({ world, id, note, day: dayOfNew, setDay }: NoteEdito
     content: note ? contentOf(note) : START,
     editorProps: { attributes: { class: 'note-text', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Text' } },
     onUpdate: ({ editor }) => write({ text: editor.state.doc }),
-    onBlur: keep,
   })
 
   // A new note waits for its first word. The page itself takes the keys when it opens, so this comes right after it.
@@ -112,11 +113,12 @@ export function NoteEditor({ world, id, note, day: dayOfNew, setDay }: NoteEdito
           setTitle(text)
           write({ title: text })
         }}
-        onBlur={keep}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
           event.preventDefault()
-          editor?.commands.focus('start')
+          // At once. The editor's own `focus` waits for the next picture, and the first letters would still go into the title.
+          editor?.commands.setTextSelection(0)
+          editor?.view.focus()
         }}
       />
       <EditorContent editor={editor} className="note-scroll" />

@@ -6,7 +6,8 @@ import { StarterKit } from '@tiptap/starter-kit'
 
 /** What a note can have in it: words, headings, three kinds of lists, quotes, and links that open in a new tab. */
 export const EXTENSIONS = [
-  StarterKit.configure({ heading: { levels: [1, 2, 3] }, horizontalRule: false, dropcursor: false, gapcursor: false }),
+  // `trailingNode` would add an empty line below a list, and then a click alone would change the note.
+  StarterKit.configure({ heading: { levels: [1, 2, 3] }, horizontalRule: false, dropcursor: false, gapcursor: false, trailingNode: false }),
   TaskList,
   TaskItem.configure({ nested: true, a11y: { checkboxLabel: ({ textContent }) => textContent || 'Empty line' } }),
   Placeholder.configure({ placeholder: 'Write something down' }),

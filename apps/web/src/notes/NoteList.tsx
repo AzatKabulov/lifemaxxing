@@ -56,7 +56,7 @@ export function NoteList({ world, open, search, onSearch, onOpen }: NoteListProp
         />
       </label>
       <Rows world={world} notes={found} open={open} search={wanted} />
-      <p className="sr-only" role="status">
+      <p className="sr-only" aria-live="polite">
         {wanted.trim() && `${found.length} found`}
       </p>
     </Card>
