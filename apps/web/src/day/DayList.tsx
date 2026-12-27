@@ -4,6 +4,7 @@ import {
   clockWords,
   groupOf,
   itemLine,
+  itemOf,
   lineWords,
   linesOf,
   moveItem,
@@ -42,8 +43,8 @@ const onDay = (item: Item | undefined, by: 1 | -1): Place | null => (item?.day ?
 const BESIDE: Record<string, (world: World, id: string) => Place | null> = {
   ArrowUp: (world, id) => placeBeside(world, id, -1),
   ArrowDown: (world, id) => placeBeside(world, id, 1),
-  ArrowLeft: ({ rows }, id) => onDay(rows.items.get(id), -1),
-  ArrowRight: ({ rows }, id) => onDay(rows.items.get(id), 1),
+  ArrowLeft: ({ rows }, id) => onDay(itemOf(rows, id), -1),
+  ArrowRight: ({ rows }, id) => onDay(itemOf(rows, id), 1),
 }
 
 interface GroupPartProps {

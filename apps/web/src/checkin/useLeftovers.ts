@@ -1,5 +1,6 @@
 import {
   addDays,
+  itemOf,
   leftoversOf,
   placeLeftovers,
   type CheckIn,
@@ -50,8 +51,8 @@ export function useLeftovers(world: World, { which, day }: { which: CheckIn; day
     return there === next ? 'day' : null
   }
   const lines = [...all].flatMap(([id, from]): Leftover[] => {
-    const item = world.rows.items.get(id)
-    if (!item || item.deleted_at || item.status === 'done') return []
+    const item = itemOf(world.rows, id)
+    if (!item || item.status === 'done') return []
     const answer = answerOf(item)
     return answer || open.has(id) ? [{ item, from, answer }] : []
   })

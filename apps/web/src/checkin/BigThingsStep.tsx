@@ -3,6 +3,7 @@ import {
   bigThingIdeas,
   bigThingsOf,
   changeItem,
+  itemOf,
   MOST_BIG,
   placeLeftovers,
   setBigThings,
@@ -37,12 +38,12 @@ export function BigThingsStep({ world, day, text, onText, before }: BigThingsSte
   const [order, setOrder] = useState<readonly string[]>(() => [...ids, ...bigThingIdeas(world, day).map(({ id }) => id)])
   const typed = ids.filter((id) => !order.includes(id))
   if (typed.length > 0) setOrder([...order, ...typed])
-  const ideas = order.map((id) => rows.items.get(id)).filter((item) => item && !item.deleted_at && item.status !== 'dropped')
+  const ideas = order.map((id) => itemOf(rows, id)).filter((item) => item && item.status !== 'dropped')
 
   /** A second click puts a line back where it was, unless it was placed somewhere else since. */
   const putBack = (now: World, id: string) => {
     const old = before.get(id)
-    if (old === undefined || old === day || now.rows.items.get(id)?.day !== day) return []
+    if (old === undefined || old === day || itemOf(now.rows, id)?.day !== day) return []
     // Only what is left over from an earlier day has left a note there.
     if (old !== null && old < day) return placeLeftovers(now, [{ id, day: old, to: { day: old } }])
     return changeItem(now, { id, day: old })
@@ -51,7 +52,7 @@ export function BigThingsStep({ world, day, text, onText, before }: BigThingsSte
   const isFull = picked.length >= MOST_BIG
   const pick = (id: string, title: string) => {
     const isPicked = ids.includes(id)
-    if (!isPicked) before.set(id, rows.items.get(id)?.day ?? null)
+    if (!isPicked) before.set(id, itemOf(rows, id)?.day ?? null)
     act(isPicked ? `${title} is no big thing any more` : `${title} is a big thing`, (now) => {
       const there = bigThingsOf(now.rows, day).map((item) => item.id)
       if (!isPicked) return setBigThings(now, { day, ids: [...there, id] })

@@ -6,6 +6,7 @@ import {
   countWords,
   findMetric,
   habitsForLines,
+  itemOf,
   lengthFrom,
   lengthWords,
   otherTiming,
@@ -47,8 +48,8 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
   const { act } = useAct()
   const { change, remove } = useLineActs()
   const form = useId()
-  const item = id === null ? undefined : world.rows.items.get(id)
-  const isThere = item !== undefined && !item.deleted_at
+  const item = id === null ? undefined : itemOf(world.rows, id)
+  const isThere = item !== undefined
 
   const { fields, setFields, close, drop, onSubmit } = useDraft<ItemFields>({
     id,
@@ -128,7 +129,7 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
   const { rows } = world
   const set = (more: ItemFields) => onChange({ ...fields, ...more })
   /** The line as it would be saved with these changes, worked out by the same rules. */
-  const lineWith = (changes: ItemFields) => apply(rows, changeItem(world, { id: item.id, ...changes })).items.get(item.id) ?? item
+  const lineWith = (changes: ItemFields) => itemOf(apply(rows, changeItem(world, { id: item.id, ...changes })), item.id) ?? item
   const shown = lineWith(fields)
   const day = shown.day ?? todayOf(world)
 

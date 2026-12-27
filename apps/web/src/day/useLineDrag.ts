@@ -1,4 +1,4 @@
-import { apply, linesOf, moveItem, same, type Day, type Group, type Item, type Place, type World } from '@lifemaxxing/core'
+import { apply, itemOf, linesOf, moveItem, same, type Day, type Group, type Item, type Place, type World } from '@lifemaxxing/core'
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { restOf, useDrag, type Spot } from '../parts/useDrag.ts'
 import { lineOf } from './useWalk.ts'
@@ -103,7 +103,7 @@ export function useLineDrag(world: World, day: Day, onDrop: (item: Item, to: Pla
       const goal = spot && goalAt(id, spot)
       slots.current = null
       show(null)
-      if (goal) onDrop(rows.items.get(id)!, goal)
+      if (goal) onDrop(itemOf(rows, id)!, goal)
       return goal && 'day' in goal ? buttonOf(lists.current, goal.day) : null
     },
     find: (id) => lists.current?.querySelector(`[data-line="${CSS.escape(id)}"]:not([inert])`) ?? null,
@@ -125,11 +125,11 @@ export function useLineDrag(world: World, day: Day, onDrop: (item: Item, to: Pla
     lists,
     isDay,
     seen: isDay ? rows : moved,
-    inHand: id === undefined ? undefined : moved.items.get(id),
+    inHand: id === undefined ? undefined : itemOf(moved, id),
     onPointerDown: ({ nativeEvent: press }: PointerEvent<HTMLElement>) => {
       const line = lineOf(press.target!)
       const thing = (press.target as Element).closest<HTMLElement>('[data-line]')
-      if (line && thing && rows.items.get(line)?.status === 'open') start(press, line, thing)
+      if (line && thing && itemOf(rows, line)?.status === 'open') start(press, line, thing)
     },
   }
 }

@@ -1,4 +1,4 @@
-import { changeWords, finishItem, removeItem, reopenItem, type Item } from '@lifemaxxing/core'
+import { changeWords, finishItem, itemOf, removeItem, reopenItem, type Item } from '@lifemaxxing/core'
 import { useMemo } from 'react'
 import { useAct, type Make } from '../planner/useAct.ts'
 
@@ -12,7 +12,7 @@ export function useLineActs() {
       /** Changes or moves it, and says what came out of it. */
       change: ({ id }: Item, make: Make) =>
         tell((before, after) => {
-          const [old, item] = [before.rows.items.get(id), after.rows.items.get(id)]
+          const [old, item] = [itemOf(before.rows, id), itemOf(after.rows, id)]
           return old && item ? changeWords(after, old, item) : ''
         }, make),
       remove: ({ id, title }: Item) => tell(`${title} removed`, (now) => removeItem(now, { id })),
