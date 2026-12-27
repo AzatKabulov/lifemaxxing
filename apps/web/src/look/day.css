@@ -331,8 +331,8 @@
   background: rgb(255 255 255 / 0.12);
 }
 .tell:has(textarea:focus-visible) {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+  outline: 0.1875rem solid #fff;
+  outline-offset: 0.1875rem;
 }
 .tell textarea {
   flex: 1;

@@ -267,8 +267,8 @@ textarea.field {
   background: rgb(255 255 255 / 0.12);
 }
 .step-field:has(input:focus-visible) {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+  outline: 0.1875rem solid #fff;
+  outline-offset: 0.1875rem;
 }
 .step-field:has([aria-invalid='true']) {
   border-color: var(--w);

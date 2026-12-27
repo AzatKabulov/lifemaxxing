@@ -102,7 +102,7 @@ function TimeField({ world, label, value, help, fits, problem, words, make }: Ti
         onChange={(minutes) => minutes !== null && setFields({ minutes })}
         problem={problem}
       />
-      <p className="mt-1 text-base text-soft">{help}</p>
+      <p className="mt-1.5 text-base text-soft">{help}</p>
     </div>
   )
 }
