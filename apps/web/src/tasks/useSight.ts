@@ -2,11 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { flushSync } from 'react-dom'
 
 /** So much more than the window shows is drawn above and below it. A quick wheel never gets ahead of that. (rem) */
-const EXTRA = 45
+const EXTRA = 30
 /** The rows in sight change in steps, so not every little move draws them again. (rem) */
 const STEP = 15
 /** Before anything was measured: more than any window shows. (rem) */
-const FIRST = 120
+const FIRST = 75
 
 interface Tall {
   key: string

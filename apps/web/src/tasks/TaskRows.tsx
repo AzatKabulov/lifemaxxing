@@ -29,6 +29,9 @@ const rowsOf = (groups: readonly TaskGroup[]): Row[] =>
     ...items.map((item): Row => ({ key: item.id, height: TASK, group: key, item })),
   ])
 
+/** Over the days a whole row would hide too many of them. So its copy gets short there, with the hand in its middle. */
+const smallAt = (grip: string) => ({ width: '18rem', marginLeft: `calc(${Number.parseFloat(grip)}px - 9rem)`, transformOrigin: '9rem 50%' })
+
 interface TaskRowsProps {
   world: World
   /** What is open: a list, or the id of a project. */
@@ -96,6 +99,7 @@ export function TaskRows({ world, list, label, groups, inProject, acts, drag, on
   }
 
   const inHand = held && rows.find(({ key }) => key === held.id)
+  const isSmall = over !== null || held?.leaves === 'into something'
   return (
     <div ref={box} className="task-scroll">
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the buttons inside it hear */}
@@ -135,12 +139,12 @@ export function TaskRows({ world, list, label, groups, inProject, acts, drag, on
           <motion.div
             className="in-hand task-in-hand"
             data-leaves={held.leaves}
-            data-small={over ? '' : undefined}
+            data-small={isSmall ? '' : undefined}
             style={{ x, y, left: held.left, top: held.top, width: held.width }}
             aria-hidden="true"
             inert
           >
-            <div style={{ transformOrigin: held.grip }}>{words(inHand.item, inHand.group)}</div>
+            <div style={isSmall ? smallAt(held.grip) : { transformOrigin: held.grip }}>{words(inHand.item, inHand.group)}</div>
           </motion.div>,
           document.body,
         )}
