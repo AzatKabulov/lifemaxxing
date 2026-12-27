@@ -37,7 +37,10 @@ function useKeptOrder(all: readonly HabitDay[], isInside: boolean): readonly Hab
   }, [all, kept])
 }
 
-/** What an empty card shows stays until the mouse and the keys have left it. So a second click can take the first one back. */
+/**
+ * What an empty card shows stays until the mouse and the keys have left it: the words and the suggestions together. So the
+ * suggestions never move under a quick hand, and a second click can take the first one back.
+ */
 export function useWelcome(isEmpty: boolean) {
   const { isInside, box } = useVisit()
   const [shows, setShows] = useState(isEmpty)

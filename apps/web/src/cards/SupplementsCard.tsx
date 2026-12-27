@@ -52,7 +52,7 @@ export function SupplementsCard(props: CardProps) {
         </>
       }
     >
-      {all.length === 0 && <p className="card-hint">What you take every day. Tick it when you took it.</p>}
+      {welcome.shows && <p className="card-hint">What you take every day. Tick it when you took it.</p>}
       <div className="list-body" {...welcome.box}>
         {welcome.shows && <Suggestions world={world} offers={ideasOf(world, 'supplements', day)} />}
         <HabitLines {...props} label="Supplements" habits={all} onOpen={(id) => setOpen({ id })} look={look} />
