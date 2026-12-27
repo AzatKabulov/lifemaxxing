@@ -19,11 +19,13 @@ export interface Export {
 const HELP =
   'Everything you planned and logged. Times like start_min are minutes since midnight, so 540 is 09:00. ' +
   'Lengths are minutes. A name that ends with _id points to the row with that id. ' +
+  'The source_id of a log is the line or the focus round it came from. ' +
   'Only the source_id of a log can point to a line that was removed. What is empty is left out.'
 
 /** What belongs together stands together, and the biggest tables come last. */
 const ORDER: readonly ExportedTable[] = [
   'profiles', 'areas', 'metrics', 'metric_targets', 'cards', 'projects', 'habits', 'days', 'item_days', 'notes', 'items', 'logs',
+  'focus_presets', 'focus_sessions',
 ]
 
 type Fields = Record<string, unknown>
@@ -66,7 +68,8 @@ export function exportOf(world: World): Export {
     const row = rows[table].get(id as string) as (Row & Fields) | undefined
     if (!row || row.deleted_at || (table === 'metrics' && isTickOfRemoved(row.key as string))) return false
     if (table === 'logs' && !isThere('metrics', row.metric_id)) return false
-    return (!row.parent_id || isThere('items', row.parent_id)) && (row.item_id === undefined || isThere('items', row.item_id))
+    // A day of a line is nothing without the line. A round of focus is, it only loses its name.
+    return (!row.parent_id || isThere('items', row.parent_id)) && (table !== 'item_days' || isThere('items', row.item_id))
   }
 
   const valueOf = (name: string, value: unknown): unknown => {
