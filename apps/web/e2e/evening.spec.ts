@@ -1,6 +1,6 @@
 import type { Item, Rows } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
-import { enter, goTo, layer, main, question, step, steps } from './checkin.ts'
+import { countingHand, enter, goTo, layer, main, MOST, onOtherLaptop, question, staysAway, step, steps } from './checkin.ts'
 import { field, openDay } from './day.ts'
 import { spot } from './hand.ts'
 import { test } from './test.ts'
@@ -39,15 +39,173 @@ test('from what got done to "Good night"', async ({ page }) => {
   await page.keyboard.press('Enter')
 
   await expect(question(page)).toHaveText('Your day')
-  await expect.poll(async () => (await dayRow(page))?.good_thing).toBe('A long walk in the sun')
+  // The words and the end of the check-in are two steps, and the server gets one after the other.
+  await expect.poll(() => dayRow(page)).toMatchObject({ good_thing: 'A long walk in the sun', evening_skipped: false, sealed_at: null })
   const row = (await dayRow(page))!
-  expect(row).toMatchObject({ evening_skipped: false, sealed_at: null })
   await expect(layer(page).locator('.score-number > span').first()).toHaveText(String(row.score))
   await main(page).click()
   await expect(layer(page)).toHaveCount(0)
   await expect(page.getByText('Day closed')).toBeVisible()
   await expect(headScore(page)).toHaveAccessibleName(`Day score ${row.score} of 100`)
   await expect(page.getByText('1 moved on')).toBeVisible()
+})
+
+/** The score as the rings say it, from their words: the average of what is done of each. */
+async function averageOfRings(page: Page) {
+  const words = await page.getByRole('region', { name: 'Rings' }).locator('.legend small').allTextContents()
+  const parts = words.map((text) => {
+    const [have, of] = text.split(' of ').map(Number.parseFloat)
+    return Math.min(1, have! / of!)
+  })
+  expect(parts).toHaveLength(3)
+  return Math.round((parts.reduce((sum, part) => sum + part, 0) / parts.length) * 100)
+}
+/** One number, wherever the score of the day stands. */
+async function expectOneScore(page: Page) {
+  const { score } = (await dayRow(page))!
+  expect(score).toBeGreaterThan(0)
+  await expect(headScore(page)).toHaveAccessibleName(`Day score ${score} of 100`)
+  expect(await averageOfRings(page)).toBe(score)
+  return score!
+}
+/** What was answered about the mood today, by the names of the check-ins. */
+async function moods(page: Page) {
+  const metric = ((await onTwin(page, 'metrics')) as Rows['metrics'][]).find(({ key }) => key === 'mood')
+  const logs = ((await onTwin(page, 'logs')) as Rows['logs'][]).filter((log) => log.metric_id === metric?.id && log.day === TODAY && !log.deleted_at)
+  return logs.map(({ value }) => value)
+}
+
+test('with the mouse only, everything is answered in a few clicks', async ({ page }) => {
+  await openDay(page, { at: '21:30' })
+  const { click, count } = countingHand(page)
+  await click(page.getByRole('button', { name: 'Close my day' }))
+  await expect(question(page)).toHaveText('What got done?')
+  const open = await step(page).getByRole('checkbox', { checked: false }).all()
+  for (const box of open.toReversed()) if (!(await box.innerText()).includes('Read 20 pages')) await click(box)
+  await click(main(page))
+  await click(answer(page, 'Read 20 pages', 'Tomorrow'))
+  await click(main(page))
+  await click(step(page).getByRole('radio', { name: 'Great' }))
+  await click(main(page))
+  // Without the keys there is nothing to write, so this one is skipped.
+  await expect(main(page)).toHaveText('Skip')
+  await click(main(page))
+  await expect(question(page)).toHaveText('Your day')
+  const shown = layer(page).locator('.score-number > span').first()
+  await expect.poll(async () => (await dayRow(page))?.score).toBeTruthy()
+  await expect(shown).toHaveText(String((await dayRow(page))!.score))
+  await click(main(page))
+
+  await expect(layer(page)).toHaveCount(0)
+  expect(count()).toBeLessThan(MOST)
+  await expectOneScore(page)
+  expect(await dayRow(page)).toMatchObject({ evening_skipped: false })
+  expect(await lineOn(page, 'Read 20 pages')).toMatchObject({ day: TOMORROW, status: 'open' })
+})
+
+test('with the keys only, everything is answered in a few keys', async ({ page }) => {
+  await openDay(page, { at: '21:30' })
+  const { press, count } = countingHand(page)
+  await page.getByRole('button', { name: 'Close my day' }).focus()
+  await press('Enter')
+  await expect(question(page)).toHaveText('What got done?')
+  const boxes = await step(page).getByRole('checkbox').all()
+  for (const [i, box] of boxes.entries()) {
+    await expect(box).toBeFocused()
+    if (!(await box.innerText()).includes('Read 20 pages')) await press('Space')
+    if (i < boxes.length - 1) await press('Tab')
+  }
+  await press('Enter')
+  await expect(question(page)).toHaveText('What about the rest?')
+  await press('Tab', 'Space', 'Enter')
+  await expect(question(page)).toHaveText('How was your day?')
+  await press('ArrowLeft', 'Enter')
+  await expect(question(page)).toHaveText('One good thing')
+  await press('S', 'u', 'n', 'Enter')
+  await expect(question(page)).toHaveText('Your day')
+  await page.waitForTimeout(700)
+  await press('Enter')
+
+  await expect(layer(page)).toHaveCount(0)
+  expect(count()).toBeLessThan(MOST)
+  await expectOneScore(page)
+  expect(await dayRow(page)).toMatchObject({ evening_skipped: false, good_thing: 'Sun' })
+  expect(await lineOn(page, 'Read 20 pages')).toMatchObject({ day: TOMORROW, status: 'open' })
+  expect(await moods(page)).toContain(5)
+})
+
+test('after a reload every step goes on with its answers, and in the end it never opens again', async ({ page, context, browser }) => {
+  // It loads the page about ten times.
+  test.setTimeout(40_000)
+  await openEvening(page)
+  const reload = async (name: string) => {
+    await page.reload()
+    await expect(question(page)).toHaveText(name)
+  }
+  await tick(page, 'Evening close').click()
+  await expect(tick(page, 'Evening close')).toBeChecked()
+  await reload('What got done?')
+  await expect(tick(page, 'Evening close')).toHaveCount(0)
+  await expect.poll(async () => (await lineOn(page, 'Evening close'))?.status).toBe('done')
+  await main(page).click()
+
+  await answer(page, 'Read 20 pages', 'Later').click()
+  await reload('What about the rest?')
+  await expect(layer(page)).toContainText('All of it has its place now.')
+  await expect(main(page)).toHaveText('Next')
+  await main(page).click()
+
+  await step(page).getByRole('radio', { name: 'Low' }).click()
+  await reload('How was your day?')
+  await expect(step(page).getByRole('radio', { name: 'Low' })).toBeChecked()
+  await main(page).click()
+
+  await layer(page).getByRole('textbox').fill('A long walk')
+  await reload('One good thing')
+  await expect(layer(page).getByRole('textbox')).toHaveValue('A long walk')
+  await main(page).click()
+
+  await expect(question(page)).toHaveText('Your day')
+  await expect.poll(async () => (await dayRow(page))?.evening_skipped).toBe(false)
+  const { score } = (await dayRow(page))!
+  await reload('Your day')
+  await expect(layer(page).locator('.score-number > span').first()).toHaveText(String(score))
+  await main(page).click()
+  await expect(layer(page)).toHaveCount(0)
+  expect(await dayRow(page)).toMatchObject({ evening_skipped: false, good_thing: 'A long walk', score })
+
+  await page.reload()
+  await staysAway(page)
+  const tab = await context.newPage()
+  await openDay(tab, { at: '21:35' })
+  await staysAway(tab)
+  const laptop = await onOtherLaptop(page, browser)
+  await staysAway(laptop)
+  for (const one of [page, tab, laptop]) {
+    await expect(one.getByText('Day closed')).toBeVisible()
+    await expect(one.getByRole('button', { name: 'Close my day' })).toHaveCount(0)
+  }
+})
+
+test('the mood of the morning and the one of the evening are both there at the end of the day', async ({ page }) => {
+  await openDay(page, { at: '08:00', morning: true })
+  await goTo(page, 'How do you feel?')
+  await layer(page).getByRole('radiogroup', { name: 'Mood' }).getByRole('radio', { name: 'Low' }).click()
+  await goTo(page, 'Your 3 big things today')
+  await main(page).click()
+  await expect(layer(page)).toHaveCount(0)
+
+  await page.clock.setFixedTime(new Date(`${TODAY}T21:30:00Z`))
+  await page.reload()
+  await enter(page)
+  await goTo(page, 'How was your day?')
+  await expect(step(page).getByRole('radio', { checked: true })).toHaveCount(0)
+  await step(page).getByRole('radio', { name: 'Great' }).click()
+  await goTo(page, 'Your day')
+  await main(page).click()
+  await expect.poll(() => moods(page)).toEqual([2, 5])
+  expect((await dayRow(page))?.facts).toMatchObject({ felt: { morning_mood: 2, evening_mood: 5 } })
+  await expectOneScore(page)
 })
 
 test('quick clicks end at the score, and one more click says good night', async ({ page }) => {
