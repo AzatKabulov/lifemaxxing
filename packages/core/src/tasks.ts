@@ -216,7 +216,7 @@ export function understandTask(world: World, { text, list, project_id = null }: 
   if (isPlanned) {
     return {
       words: [lines.join(' and '), due].filter(Boolean).join(', '),
-      changes: rows.flatMap((row) => addItem(world, { ...row, ...more })),
+      changes: rows.flatMap((row) => addItem(world, { ...row, ...more, repeat: null })),
     }
   }
   const [row] = rows
