@@ -17,6 +17,8 @@ import {
   shareColumn,
   spanWords,
   startFrom,
+  stepLonger,
+  stepPlace,
   stretchItem,
   stretchTo,
   type Block,
@@ -228,6 +230,55 @@ describe('stretching', () => {
     const gym = { title: 'Gym', timing: 'flexible', start_min: h(16), length_min: 60, window_from: h(12), window_to: h(18) } as const
     expect(itemOf(stretch(planned(gym), 'Gym', 120), 'Gym')).toMatchObject({ start_min: h(16), length_min: 120, timing: 'flexible' })
     expect(itemOf(stretch(planned(gym), 'Gym', 150), 'Gym')).toMatchObject({ start_min: h(16), length_min: 150, timing: 'fixed' })
+  })
+})
+
+describe('with the keys', () => {
+  const step = (world: World, title: string, by: Parameters<typeof stepPlace>[2]) => stepPlace(world, idOf(world, title), by)
+
+  test('a block goes to the next quarter of an hour, or to the day beside it', () => {
+    const world = planned({ title: 'Pilates', start_min: h(18), length_min: 60 }, { title: 'Bus', start_min: h(8, 10) })
+    expect(step(world, 'Pilates', 'later')).toEqual({ day: WED, start_min: h(18, 15) })
+    expect(step(world, 'Pilates', 'earlier')).toEqual({ day: WED, start_min: h(17, 45) })
+    expect(step(world, 'Bus', 'later')).toEqual({ day: WED, start_min: h(8, 15) })
+    expect(step(world, 'Bus', 'earlier')).toEqual({ day: WED, start_min: h(8) })
+    expect(step(world, 'Bus', 'day after')).toEqual({ day: '2027-03-11', start_min: h(8, 10) })
+    expect(step(world, 'Bus', 'day before')).toEqual({ day: '2027-03-09', start_min: h(8, 10) })
+  })
+
+  test('it stays inside of the day, also after midnight', () => {
+    const world = planned({ title: 'Early', start_min: h(4) }, { title: 'Late', start_min: h(3), length_min: 60 }, { title: 'Party', start_min: h(23, 45) })
+    expect(step(world, 'Early', 'earlier')).toBeUndefined()
+    expect(step(world, 'Late', 'later')).toBeUndefined()
+    expect(step(world, 'Party', 'later')).toEqual({ day: WED, start_min: 0 })
+  })
+
+  test('above the hours and back to a time that is free', () => {
+    const world = planned({ title: 'Read', timing: 'anytime' }, { title: 'Work', start_min: h(9), length_min: 120, day: FRI })
+    expect(step(world, 'Work', 'anytime')).toEqual({ day: FRI, start_min: null })
+    expect(step(world, 'Read', 'earlier')).toBeUndefined()
+    const friday = place(world, 'Read', { day: FRI, start_min: null })
+    expect(step(friday, 'Read', 'later')).toEqual({ day: FRI, start_min: h(11) })
+    expect(step(friday, 'Read', 'day after')).toEqual({ day: '2027-03-13', start_min: null })
+  })
+
+  test('what is done, and what has no day, does not move', () => {
+    const world = planned({ title: 'Gym', start_min: h(9) }, { title: 'Milk', day: null })
+    expect(step(after(world, finishItem(world, { id: idOf(world, 'Gym') })), 'Gym', 'later')).toBeUndefined()
+    expect(step(world, 'Milk', 'later')).toBeUndefined()
+  })
+
+  test('the end goes to the next quarter of an hour too', () => {
+    const { rows } = planned()
+    const longer = (start_min: number, length_min: number | null, by: 1 | -1) => stepLonger(rows, { start_min, length_min }, by)
+    expect(longer(h(9), 60, 1)).toBe(75)
+    expect(longer(h(9), 60, -1)).toBe(45)
+    expect(longer(h(9), 50, 1)).toBe(60)
+    expect(longer(h(9), 50, -1)).toBe(45)
+    expect(longer(h(9), 15, -1)).toBe(15)
+    expect(longer(h(9), 10, -1)).toBe(10)
+    expect(longer(h(9), null, 1)).toBe(45)
+    expect(longer(h(3), 60, 1)).toBe(60)
   })
 })
 

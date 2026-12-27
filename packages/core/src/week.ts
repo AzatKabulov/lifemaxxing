@@ -1,9 +1,9 @@
 import { changeItem } from './actions.ts'
 import type { Action, Tables, World } from './changes.ts'
-import { clockTime, dayStartOf, lengthOf, lifeMinutes, profileOf, QUARTER, roundDown, todayOf } from './day.ts'
-import type { Line } from './lines.ts'
+import { clockTime, dayStartOf, lengthOf, lifeMinutes, profileOf, QUARTER, roundDown, roundUp, todayOf } from './day.ts'
+import { freeStart, type Line } from './lines.ts'
 import type { Item, Rows } from './rows.ts'
-import { formatDay, MINUTES_PER_DAY, weekOf, type Day } from './time.ts'
+import { addDays, formatDay, MINUTES_PER_DAY, weekOf, type Day } from './time.ts'
 import { changeWords, clockWords, lengthWords } from './words.ts'
 
 // The week as a calendar: which blocks a day has, how they share the column, and what it means to move or stretch one.
@@ -129,6 +129,38 @@ export const placeItem: Action<{ id: string; to: WeekPlace }> = (world, { id, to
 export const stretchItem: Action<{ id: string; length_min: number }> = (world, { id, length_min }) => {
   const item = openItem(world, id)
   return item ? changeItem(world, { id, length_min, start_min: item.start_min }) : []
+}
+
+/** For what gets a time without a hand that says which. */
+const DAYTIME = { window_from: 9 * 60, window_to: 22 * 60 }
+
+/** This day, at the first time in it that is free. */
+export const freePlace = (world: World, item: Item, day: Day): WeekPlace => ({ day, start_min: freeStart(world, day, item, DAYTIME) })
+
+export type WeekStep = 'earlier' | 'later' | 'day before' | 'day after' | 'anytime'
+
+/** Where a block goes with the keys. Nowhere, when it can't go further. */
+export function stepPlace(world: World, id: string, step: WeekStep): WeekPlace | undefined {
+  const { rows } = world
+  const item = openItem(world, id)
+  if (!item?.day) return undefined
+  const { day, start_min } = item
+  if (step === 'anytime') return { day, start_min: null }
+  if (step === 'day before' || step === 'day after') return { day: addDays(day, step === 'day after' ? 1 : -1), start_min }
+  if (start_min === null) return step === 'later' ? freePlace(world, item, day) : undefined
+  const start = lifeMinutes(rows, start_min)
+  const next = step === 'later' ? roundDown(start, QUARTER) + QUARTER : roundUp(start, QUARTER) - QUARTER
+  const fits = step === 'later' ? next + lengthOf(item) <= dayEndOf(rows) : next >= dayStartOf(rows)
+  return fits ? { day, start_min: clockTime(next) } : undefined
+}
+
+/** How long it takes when the keys pull at its lower edge. */
+export function stepLonger(rows: Tables, line: Pick<Item, 'start_min' | 'length_min'>, by: 1 | -1): number {
+  const start = lifeMinutes(rows, line.start_min ?? 0)
+  const length = lengthOf(line)
+  const end = by === 1 ? roundDown(start + length, QUARTER) + QUARTER : roundUp(start + length, QUARTER) - QUARTER
+  if (by === 1) return Math.max(length, Math.min(end, dayEndOf(rows)) - start)
+  return Math.min(length, Math.max(QUARTER, end - start))
 }
 
 /** What a move did, in a few words: "Pilates: Wed to Fri". */
