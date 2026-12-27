@@ -142,6 +142,8 @@ Left menu, as high as the window: Today, My week, Tasks, Goals, Notes, Coaches, 
 
 **Today.** Top: the date and the day score. The color circles are on the page Me, and the greeting is in the morning check-in. Then the day list with "next up", the "Tell me your day" box, and the rings. Then cards: my mind today, food and water, sleep, move my body, supplements, habits and habit of the week, quitting, quick tasks, reading, focus timer, people I love, calm mind with breathing, my projects (each active project with its next steps), medals, how was your week, quote (a list the owner can edit), small year view. Past days open from the week strip and can still be changed.
 
+**Ctrl+K, on every page.** One box to add, find, or go to a page or a day. The round button at the top of each page opens it too. What is there already comes first, then "Add" with what it understood. It finds lines, quick tasks, steps, projects and habits, and later notes.
+
 **Morning check-in.** Opens on the first visit of a life day. Sleep dial, energy and mood, leftovers, 3 big things (suggested from due tasks, goals and leftovers), start. Can be skipped at every step.
 
 **Evening check-in.** From the evening time on, a card at the top invites you. Tick what got done, place the leftovers, mood, one good thing, then the score is revealed and the dot flies to the year.
