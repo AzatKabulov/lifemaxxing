@@ -26,8 +26,12 @@ function sameStart() {
 export const test = plain.extend<{ noErrors: undefined }>({
   noErrors: [
     async ({ context }, run) => {
-      const errors: (string | undefined)[] = []
-      context.on('weberror', (event) => errors.push(event.error().stack))
+      const errors: string[] = []
+      context.on('weberror', (event) => {
+        const { message, stack } = event.error()
+        // Harmless: something changed its size twice within one frame. Only Safari reports it as an error.
+        if (!message.includes('ResizeObserver loop')) errors.push(stack || message)
+      })
       await context.addInitScript(sameStart)
       await run(undefined)
       expect(errors).toEqual([])
