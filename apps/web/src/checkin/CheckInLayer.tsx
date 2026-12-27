@@ -78,12 +78,11 @@ function StepBox({ question, content, says, place, isBack, ref }: StepBoxProps) 
 
 const isTouched = () => matchMedia('(pointer: coarse)').matches
 
-/**
- * Buttons do their own thing with Enter. For what is only picked or ticked there is Space, so Enter can go on.
- * On a phone, Enter is the only way to a new line.
- */
+/** For these there is Space, so Enter can go on. An answer that was just given would be taken back by it. */
+const ANSWERS = '[role="radio"], [role="checkbox"], [aria-pressed="true"]'
+/** All other buttons do their own thing with Enter. On a phone it is the only way to a new line. */
 const hasOwnEnter = (target: Element) =>
-  target.matches('textarea') ? isTouched() : target.matches('button, a') && !target.matches('[role="radio"], [role="checkbox"]')
+  target.matches('textarea') ? isTouched() : target.matches('button, a') && !target.matches(ANSWERS)
 
 interface CheckInLayerProps {
   title: string
