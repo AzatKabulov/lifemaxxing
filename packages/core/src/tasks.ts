@@ -78,11 +78,11 @@ function nextOnes(rows: Tables, from: Day): Map<Item, Item> {
     if (one) take(one.series, item)
   }
   for (const series of seriesIn(rows)) {
-    for (const day of nextDays(series, from, MOST_TRIES)) {
+    let [day] = nextDays(series, from, 1)
+    for (let left = MOST_TRIES; day && left > 0; left--) {
       const item = untouchedOn(rows, series, day)
-      if (!item) continue
-      take(series, item)
-      break
+      if (item) take(series, item)
+      ;[day] = item ? [] : nextDays(series, addDays(day, 1), 1)
     }
   }
   return next

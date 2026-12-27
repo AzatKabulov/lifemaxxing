@@ -195,6 +195,59 @@ test('a due day and a project are set in the sheet', async ({ page }) => {
   await expect(row(page, 'Buy milk')).toBeVisible()
 })
 
+test('what repeats stands under today, is coming up once, and each day of it goes its own way', async ({ page }) => {
+  await openTasks(page)
+  await newTask(page).fill('water the balcony every friday and saturday 10 min')
+  await expect(page.locator('.task-add p')).toHaveText('Water the balcony, every Fri and Sat, 10 min')
+  await page.keyboard.press('Enter')
+  expect(await listed(page)).toEqual(INBOX)
+  const balcony = async () => (await listed(page)).filter((line) => line.startsWith('Water the balcony') || /^\w+ \d+ \w+$|^(Today|Tomorrow)$/.test(line))
+
+  await pill(page, 'Coming up').click()
+  const EVERY = 'Water the balcony, 10 min, every Fri and Sat'
+  await expect.poll(balcony).toEqual(['Tomorrow', EVERY, 'Mon 13 Sep', 'Tue 14 Sep'])
+  await expect(planDay(page, '2027-09-17')).toHaveAccessibleName('Friday, 17 September, 1 to do')
+  await still(page)
+  await carry(page, await spot(row(page, 'Water the balcony'), 0.3), await spot(planDay(page, '2027-09-12')))
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Water the balcony moved to Sun 12 Sep')
+  await expect.poll(balcony).toEqual(['Sun 12 Sep', EVERY, 'Mon 13 Sep', 'Tue 14 Sep'])
+  await expect(planDay(page, '2027-09-11')).toHaveAccessibleName('Saturday, 11 September')
+  await expect(planDay(page, '2027-09-18')).toHaveAccessibleName('Saturday, 18 September, 1 to do')
+
+  await pill(page, 'Today').click()
+  await expect.poll(balcony).toEqual(['Today', EVERY])
+  await check(row(page, 'Water the balcony')).click()
+  await expect.poll(balcony).toEqual(['Today'])
+  await pill(page, 'Coming up').click()
+  await expect.poll(balcony).toEqual(['Sun 12 Sep', EVERY, 'Mon 13 Sep', 'Tue 14 Sep'])
+})
+
+test('a small step belongs to one day of what repeats', async ({ page }) => {
+  await openTasks(page, { path: '/tasks?list=today' })
+  await add(page, 'Water the balcony every day')
+  await row(page, 'Water the balcony').getByRole('button').click()
+  await sheet(page).getByRole('textbox', { name: 'New small step' }).fill('Fill the can')
+  await page.keyboard.press('Enter')
+  await expect(sheet(page).getByRole('checkbox', { name: 'Fill the can' })).toBeVisible()
+  // About all of its days there is no small step, and no due day.
+  await sheet(page).getByRole('radio', { name: 'From here on' }).click()
+  await expect(sheet(page).getByRole('group', { name: 'Small steps' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => listed(page)).toContain('Water the balcony, every day, 0 of 1 steps')
+  await pill(page, 'Coming up').click()
+  await expect.poll(() => listed(page)).toContain('Water the balcony, every day')
+})
+
+test('a project shows what repeats in it, and it is no step to the end', async ({ page }) => {
+  await openTasks(page)
+  await page.getByRole('region', { name: 'Projects' }).getByRole('button', { name: /^Learn the guitar/ }).first().click()
+  await page.getByRole('textbox', { name: 'New step for Learn the guitar' }).fill('Practice every day 15 min')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => listed(page)).toEqual(['Tune it', 'Learn three chords', 'Repeats', 'Practice, today, 15 min, every day'])
+  await expect(lists(page).locator('.task-project')).toContainText('0 of 2')
+})
+
 test('the steps of a project have a list of their own, and the project is changed there', async ({ page }) => {
   await openTasks(page)
   await page.getByRole('button', { name: /^Paint the kitchen/ }).click()
