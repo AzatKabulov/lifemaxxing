@@ -11,7 +11,8 @@ const press = async (page: Page, ...keys: string[]) => {
 
 test('the week is one stop for Tab, and the arrows go from block to block', async ({ page }) => {
   await openWeek(page)
-  await expect(page.locator('[data-block][tabindex="0"]')).toHaveCount(1)
+  // And the tray beside it is another one.
+  for (const card of ['.week-card', '.week-tray']) await expect(page.locator(`${card} [data-block][tabindex="0"]`)).toHaveCount(1)
   await block(page, 'Gym').focus()
   await press(page, 'ArrowDown')
   await expect(block(page, 'Call Mum')).toBeFocused()
@@ -26,7 +27,7 @@ test('the week is one stop for Tab, and the arrows go from block to block', asyn
   await expect(block(page, 'Film night')).toBeFocused()
   await press(page, 'Home')
   await expect(block(page, 'Read 20 pages')).toBeFocused()
-  await expect(page.locator('[data-block][tabindex="0"]')).toHaveCount(1)
+  await expect(page.locator('.week-card [data-block][tabindex="0"]')).toHaveCount(1)
   await press(page, 'Tab', 'Shift+Tab')
   await expect(block(page, 'Read 20 pages')).toBeFocused()
 })

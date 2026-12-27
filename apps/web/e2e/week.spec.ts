@@ -19,7 +19,7 @@ test('the week shows everything that is planned', { tag: '@safari' }, async ({ p
   expect(await heads(page)).toEqual(['Mon 6', 'Tue 7', 'Wed 8', 'Thu 9', 'Fri 10', 'Sat 11', 'Sun 12'])
   // 30 things to do, and the two supplements that are taken together on each day.
   await expect(page.locator('.week-block')).toHaveCount(30 + 7)
-  await expect(page.locator('.week-chip')).toHaveCount(3)
+  await expect(page.locator('.week-card .week-chip')).toHaveCount(3)
   await expect(column(page, 'Friday, 10 September').getByRole('button')).toHaveText([/Vitamin D/, /Deep work/, /Gym/, /Call Mum/, /Tidy up/, /Film night/])
   await expect(page.getByRole('group', { name: 'Friday, 10 September, anytime' }).getByRole('button')).toHaveText(['Read 20 pages'])
   await expect(block(page, 'Gym')).toHaveAccessibleName('Gym, 14:00 to 15:00, flexible, Body')
