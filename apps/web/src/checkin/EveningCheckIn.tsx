@@ -9,7 +9,7 @@ import { GoodThingStep } from './GoodThingStep.tsx'
 import { LeftoverStep } from './LeftoverStep.tsx'
 import { ScoreStep } from './ScoreStep.tsx'
 import { LAST } from './useCheckIn.ts'
-import { useLeftovers } from './useLeftovers.ts'
+import { isPlaced, useLeftovers } from './useLeftovers.ts'
 
 const which = 'evening'
 
@@ -40,7 +40,7 @@ export function EveningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
     steps.push({
       key: 'left',
       question: 'What about the rest?',
-      isAnswered: leftovers.lines.some(({ answer }) => answer !== null),
+      isAnswered: isPlaced(leftovers),
       content: <LeftoverStep {...leftovers} which={which} day={day} />,
     })
   }

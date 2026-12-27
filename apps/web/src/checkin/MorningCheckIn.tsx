@@ -8,7 +8,7 @@ import { FeelStep } from './FeelStep.tsx'
 import { LeftoverStep } from './LeftoverStep.tsx'
 import { SleepStep } from './SleepStep.tsx'
 import { WORDS } from './useCheckIn.ts'
-import { useLeftovers } from './useLeftovers.ts'
+import { isPlaced, useLeftovers } from './useLeftovers.ts'
 
 const which = 'morning'
 
@@ -53,7 +53,7 @@ export function MorningCheckIn({ world, day, step, onStep, onLeave }: CheckInPro
     steps.push({
       key: 'left',
       question: 'Still open from before',
-      isAnswered: leftovers.lines.some(({ answer }) => answer !== null),
+      isAnswered: isPlaced(leftovers),
       content: <LeftoverStep {...leftovers} which={which} day={day} />,
     })
   }

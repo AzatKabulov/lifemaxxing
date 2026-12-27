@@ -27,6 +27,9 @@ export interface Leftovers {
   place: (lines: readonly Leftover[], answer: Answer | null) => void
 }
 
+/** One line got its answer, or all of them had one before a reload. */
+export const isPlaced = ({ lines }: Leftovers): boolean => lines.length === 0 || lines.some(({ answer }) => answer !== null)
+
 /** What is still open. A line that got its answer here stays in its place, so nothing jumps and it can be changed. */
 export function useLeftovers(world: World, { which, day }: { which: CheckIn; day: Day }): Leftovers {
   const { act } = useAct()
