@@ -71,7 +71,7 @@ You are building phase 2 of Lifemaxxing, a planner for one person. This session 
 The same as in `docs/phases/1-start.md`, and these on top:
 - Everything that is changed goes through an action, with Undo.
 - What repeats, overlaps or is due is worked out in `packages/core`, with the test first. The phone app will need the same rules.
-- The most important browser tests also run in Safari's engine, which Playwright brings along as `webkit`. The first try with it, at the end of phase 1, found four mistakes that Chrome doesn't show. What the tests need for it is in `docs/handoffs/1.6.md`.
+- The most important browser tests also run in Safari's engine, which Playwright brings along as `webkit`. The first try with it, at the end of phase 1, found five mistakes that Chrome doesn't show. One of them is still open: text in a field is lost when Safari loads the page again. That one, and what the tests need, is in `docs/handoffs/1.6.md`.
 - The first page stays below the limit of `pnpm size`. The new pages come as files of their own.
 
 **Skills that help here:** gestures, animate, animation-performance, supabase, test-driven-development, webapp-testing.
