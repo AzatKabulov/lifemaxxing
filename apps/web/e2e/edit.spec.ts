@@ -203,8 +203,10 @@ test('every fast click counts, also while the boxes still slide', async ({ page 
 
 test('everything works with the keys', async ({ page }) => {
   await openEdit(page)
-  // The list is one stop for Tab.
   await page.getByRole('main').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Find or add' })).toBeFocused()
+  // The list is one stop for Tab.
   await page.keyboard.press('Tab')
   await expect(toggle(page, 'Quick tasks')).toBeFocused()
   await expect(toggle(page, 'Quick tasks')).toHaveAccessibleName('Quick tasks, 1 of 12')

@@ -159,7 +159,9 @@ test.describe('hidden, sized and moved, and still there after the local copy was
 
   test('with the keys', async ({ page }) => {
     await openEdit(page)
+    // Past the button of Ctrl+K, into the list.
     await page.getByRole('main').focus()
+    await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
     for (const key of ['ArrowDown', 'ArrowRight', 'ArrowDown', 'Space', 'ArrowDown']) await page.keyboard.press(key)
     for (let i = 0; i < 3; i += 1) await page.keyboard.press('Control+ArrowUp')
@@ -249,14 +251,20 @@ test('a tick that comes from a hidden card says where it can be changed', async 
   await expect(circle).toBeChecked()
 })
 
-test('before the rows are there, nothing on Edit can be clicked, so nothing can move away from under the mouse', async ({ page }) => {
+test('before the rows are there, only the button of Ctrl+K can be clicked on Edit, and it stays, so nothing can move away from under the mouse', async ({ page }) => {
   await openDay(page)
   await unplug(page)
   await forgetCopy(page)
   await page.goto('/edit')
   const main = page.getByRole('main')
   await main.getByRole('progressbar', { name: 'Loading' }).waitFor()
-  await expect(main.locator('button, input, a, [tabindex]')).toHaveCount(0)
+  const find = main.getByRole('button', { name: 'Find or add' })
+  await expect(find).toBeVisible()
+  await expect(main.locator('button, input, a, [tabindex]')).toHaveCount(1)
+  await still(page)
+  const place = await find.boundingBox()
   await plugIn(page)
   await main.getByRole('switch').first().waitFor()
+  await still(page)
+  expect(await find.boundingBox()).toEqual(place)
 })

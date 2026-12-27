@@ -296,7 +296,8 @@ for (const width of [1920, 1100, 1099, 390]) {
   test(`nothing moves when the rows come, at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await openMe(page)
-    const switches = ['Sounds', 'Less motion'].map((label) => page.getByRole('switch', { name: label }))
+    const find = page.getByRole('main').getByRole('button', { name: 'Find or add' })
+    const switches = [...['Sounds', 'Less motion'].map((label) => page.getByRole('switch', { name: label })), find]
     /** Where they stand in the page, without the moves of the first half second, and how high the page is. */
     const places = async () => {
       const [height, ...tops] = await Promise.all([
@@ -320,11 +321,12 @@ for (const width of [1920, 1100, 1099, 390]) {
     await expect(name(page)).toHaveCount(0)
     const before = await places()
     // They work already, and nothing else can be clicked where the quiet glass is.
-    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
+    await expect(find).toBeVisible()
+    await expect(page.getByRole('main').getByRole('button')).toHaveCount(1)
     await plugIn(page)
     await name(page).waitFor()
     const after = await places()
-    for (const [i, top] of after.tops.entries()) expect(Math.abs(top - before.tops[i]!), `switch ${i}`).toBeLessThanOrEqual(1)
+    for (const [i, top] of after.tops.entries()) expect(Math.abs(top - before.tops[i]!), `switch or button ${i}`).toBeLessThanOrEqual(1)
     expect(Math.abs(after.height - before.height), 'the whole page').toBeLessThanOrEqual(1)
   })
 }
