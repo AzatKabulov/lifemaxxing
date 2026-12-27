@@ -180,6 +180,8 @@ function newLine(world: World, day: Day, text: string): Change[] {
   const [change] = changes
   const isOne = changes.length === 1 && change?.op === 'add' && change.table === 'items'
   if (isOne && change.row.day === day && change.row.status === 'open') return changes
+  // "Report by Friday" only says until when. As a big thing it is for this day.
+  if (isOne && change.row.due_day && !change.row.day) return addItem(world, { ...change.row, day, repeat: null })
   return addItem(world, { ...usualOf(world.rows, text), title: text, day })
 }
 

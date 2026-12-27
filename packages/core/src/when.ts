@@ -122,6 +122,22 @@ export function readDays(typed: Typed, today: Day): Days {
   )
 }
 
+const DUE = /\b(?:due(?: on| by)?|by) /gi
+
+/** Takes "by Friday" or "due 12 March" out of the text. "By 6 pm" is a time, and "stand by me" is nothing. */
+export function readDue(text: string, today: Day): { rest: string; due_day: Day | null } {
+  for (const found of text.matchAll(DUE)) {
+    const behind = text.slice(found.index + found[0].length)
+    const typed: Typed = { text: behind }
+    const [due_day, ...others] = readDays(typed, today).days
+    // The day has to come right after it.
+    if (due_day && others.length === 0 && tidyText(behind).endsWith(typed.text)) {
+      return { rest: tidyText(`${text.slice(0, found.index)} ${typed.text}`), due_day }
+    }
+  }
+  return { rest: text, due_day: null }
+}
+
 // ---------------------------------------------------------------------------
 // Lengths
 // ---------------------------------------------------------------------------
@@ -224,7 +240,7 @@ export interface Time {
   window: Window | null
 }
 
-const NO_TIME: Time = { start: null, length: null, window: null }
+export const NO_TIME: Time = { start: null, length: null, window: null }
 
 /** What a time means together with the word in front of it. */
 function meant(word: string | undefined, at: number): Time {

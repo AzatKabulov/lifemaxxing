@@ -16,6 +16,8 @@ const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
 const read = (text: string, world: World = startedWorld(), day = TODAY) => understand(world, { text, day }).lines
 const problem = (text: string, world: World = startedWorld(), day = TODAY) => understand(world, { text, day }).problem
+/** Typed where things without a day have a place of their own. */
+const loose = (text: string) => understand(startedWorld(), { text, day: TODAY, loose: true })
 /** The world after this text was typed. */
 const typed = (text: string, world: World = startedWorld(), day = TODAY) => after(world, understand(world, { text, day }).changes)
 const items = (world: World) => [...world.rows.items.values()]
@@ -139,7 +141,6 @@ describe('a day', () => {
     ['call on Friday at 5', 'Call, Fri 12 Mar 17:00'],
     ['fri call 18:00', 'Call, Fri 12 Mar 18:00'],
     ['call next monday', 'Call, Mon 15 Mar'],
-    ['call by friday', 'Call, Fri 12 Mar'],
     ['call sun', 'Call, Sun 14 Mar'],
     ['call 12 april 10:00', 'Call, Mon 12 Apr 10:00'],
     ['call on April 12th', 'Call, Mon 12 Apr'],
@@ -170,6 +171,29 @@ describe('a day', () => {
     expect(read('call mon/wed/fri 18:00')).toEqual(lines)
     expect(read('call mon wed fri 18:00')).toEqual(lines)
     expect(read('mon, wed, fri call 18:00')).toEqual(lines)
+  })
+
+  test('after "by" or "due" is the day it has to be finished, not the one it is planned for', () => {
+    expect(read('pay the rent by friday')).toEqual(['Pay the rent, due Fri 12 Mar'])
+    expect(item('pay the rent by friday')).toMatchObject({ title: 'Pay the rent', day: null, due_day: FRIDAY })
+    expect(read('report 90 min due 12 march')).toEqual(['Report, 90 min, due Fri 12 Mar'])
+    expect(item('report tomorrow 10:00 by friday')).toMatchObject({ title: 'Report', day: '2027-03-11', start_min: h(10), due_day: FRIDAY })
+    // A time after it belongs to that day too. It stays where it can be read.
+    expect(item('hand in the form by friday 12:00')).toMatchObject({ title: 'Hand in the form 12:00', day: null, start_min: null, due_day: FRIDAY })
+    expect(item('2 glasses by friday')).toMatchObject({ title: '2 glasses', due_day: FRIDAY })
+    expect(read('call by 6 pm')).toEqual(read('call before 6 pm'))
+    expect(read('sing stand by me')).toEqual(['Sing stand by me, today'])
+  })
+
+  test('is left out where things without a day have a place of their own', () => {
+    expect(loose('buy milk, read 30 min').lines).toEqual(['Buy milk', 'Read, 30 min'])
+    const [milk] = loose('buy milk').changes
+    expect(milk).toMatchObject({ op: 'add', table: 'items', row: { title: 'Buy milk', day: null } })
+    // Whatever says when, or was counted, is about the open day as always.
+    expect(loose('call 18:00, stretch in the evening, call tomorrow').lines).toEqual(read('call 18:00, stretch in the evening, call tomorrow'))
+    expect(loose('2 glasses').lines).toEqual(['Water, 2 glasses'])
+    expect(loose('gym done').lines).toEqual(read('gym done'))
+    expect(loose('gym every mon').lines).toEqual(read('gym every mon'))
   })
 
   test('inside other words is not a day', () => {

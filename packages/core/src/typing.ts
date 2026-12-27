@@ -2,6 +2,7 @@ import { addItem, changeItem, finishItem, logMetric, type ItemFields } from './a
 import { settingsOf } from './cards.ts'
 import { apply, rowId, type Change, type Tables, type World } from './changes.ts'
 import { lifeMinutes, nowOf, profileOf, quickTasksOf, todayOf } from './day.ts'
+import { dueWords } from './due.ts'
 import { isOnlyHowOften, readRepeating, UNTIL_WHEN, type Repeating } from './every.ts'
 import { tickHabit } from './habit-actions.ts'
 import { habitOfItem, habitsOf, reachedOn, type Habit } from './habits.ts'
@@ -11,7 +12,7 @@ import { isSeries, itemOf, repeatOf } from './repeat.ts'
 import type { Item } from './rows.ts'
 import type { MetricKey } from './start.ts'
 import { addDays, formatLength, type Day } from './time.ts'
-import { partsOf, readDays, readLength, readTime, tidyText, toNumber, type Time, type Typed } from './when.ts'
+import { NO_TIME, partsOf, readDays, readDue, readLength, readTime, tidyText, toNumber, type Time, type Typed } from './when.ts'
 import { clockWords, dayWords, lengthWords, repeatWords } from './words.ts'
 
 // "Tell me your day": simple typing that is understood without any AI. "gym 6pm 60 min", "2 glasses", "move gym to 6 pm".
@@ -42,15 +43,23 @@ const thingsIn = (text: string): string[] => {
   return things
 }
 
-/** What was typed. Without a word for the day, it is about the day that is open. */
-export function understand(world: World, { text, day }: { text: string; day: Day }): Typing {
+export interface ToUnderstand {
+  text: string
+  /** The day that is open. Without a word for the day, it is about this one. */
+  day: Day
+  /** Something to do goes without a day when nothing is said about it. For pages that have a place for such things. */
+  loose?: boolean
+}
+
+/** What was typed. */
+export function understand(world: World, { text, day, loose = false }: ToUnderstand): Typing {
   const lines: string[] = []
   const changes: Change[] = []
   const things = thingsIn(text)
   for (const part of things) {
     // Each part sees what the ones before it did, and happens a moment later than those.
     const here = { ...world, rows: apply(world.rows, changes), now: new Date(world.now.getTime() + lines.length) }
-    const thing = readThing(here, part, day)
+    const thing = readThing(here, part, day, loose)
     if (typeof thing === 'string') return { lines: [], changes: [], problem: thing, couldRepeat: false }
     lines.push(...thing.lines)
     changes.push(...thing.changes)
@@ -64,23 +73,27 @@ export type Thing = Pick<Understood, 'lines' | 'changes'> | string
 export const NOT_YET = 'That day has not come yet.'
 const ONLY_PLANS = 'Only something to do can repeat.'
 
-function readThing(world: World, part: string, open: Day): Thing {
+function readThing(world: World, part: string, open: Day, loose: boolean): Thing {
   const typed: Typed = { text: part }
   const repeating = readRepeating(typed, todayOf(world))
   if (typeof repeating === 'string') return repeating
   if (repeating) return readRepeated(world, part, typed, repeating, open)
-  return readMove(world, part, open) ?? readSleep(world, part, open) ?? readRest(world, part, open)
+  return readMove(world, part, open) ?? readSleep(world, part, open) ?? readRest(world, part, open, loose)
 }
 
 const casual = (world: World) => profileOf(world.rows)?.clock_24h === false
 
-function readRest(world: World, part: string, open: Day): Thing {
-  const typed: Typed = { text: part }
+function readRest(world: World, part: string, open: Day, loose: boolean): Thing {
+  const { rest, due_day } = readDue(part, todayOf(world))
+  const typed: Typed = { text: rest }
   const { days, part: said } = readDays(typed, todayOf(world))
   const length = readLength(typed)
-  const time = readTime(typed, said, casual(world))
+  // After "by Friday" a time belongs to that, and not to a plan.
+  const time = due_day && days.length === 0 ? NO_TIME : readTime(typed, said, casual(world))
   const when = { ...time, length: length ?? time.length }
   const day = days[0] ?? open
+  // What has to be finished some day is something to do, and never a tick or a glass of water.
+  if (due_day && typed.text) return planned(world, typed.text, days.length > 0 ? days : [null], when, { due_day })
 
   const log = readLog(world.rows, typed.text)
   if (log) return logged(world, day, log)
@@ -91,7 +104,8 @@ function readRest(world: World, part: string, open: Day): Thing {
   // "yoga to 6pm" without a yoga that could be moved.
   if (days.length > 0 || when.start !== null) typed.text = typed.text.replace(/ to$/i, '')
   if (!typed.text) return when.start === null ? 'What do you want to do?' : `What do you want to do at ${clockWords(world.rows, when.start)}?`
-  return planned(world, typed.text, days.length > 0 ? days : [open], when)
+  const isLoose = loose && when.start === null && when.window === null
+  return planned(world, typed.text, days.length > 0 ? days : [isLoose ? null : open], when)
 }
 
 /** "gym every mon 7am". The words for how often are out of it already. */
@@ -170,7 +184,7 @@ function itemWords(world: World, item: Item): string {
   const metric = item.metric_id ? world.rows.metrics.get(item.metric_id) : undefined
   const counts = metric?.unit === 'min' ? ` ${metric.name.toLowerCase()}` : ''
   const length = item.length_min !== null && lengthWords(item.length_min) + counts
-  return together(item.title, whenWords(world, item), length, item.timing === 'flexible' && 'flexible', item.status === 'done' && 'done', spanWords(world, item))
+  return together(item.title, whenWords(world, item), length, item.timing === 'flexible' && 'flexible', item.status === 'done' && 'done', spanWords(world, item), dueWords(world, item)?.words ?? null)
 }
 
 // ---------------------------------------------------------------------------
@@ -183,13 +197,18 @@ const fieldsOf = ({ start, length, window }: Time): ItemFields => ({
   ...(window && { timing: 'flexible', ...window }),
 })
 
-function planned(world: World, text: string, days: readonly Day[], when: Time, done = false): Thing {
+interface Extra {
+  due_day?: Day
+  done?: boolean
+}
+
+function planned(world: World, text: string, days: readonly (Day | null)[], when: Time, { due_day, done }: Extra = {}): Thing {
   const title = withCapital(text)
   const lines: string[] = []
   const changes: Change[] = []
   for (const day of days) {
     const here = { ...world, rows: apply(world.rows, changes) }
-    const step = addItem(here, { title, day, ...usualOf(world.rows, title), ...fieldsOf(when) })
+    const step = addItem(here, { title, day, ...usualOf(world.rows, title), ...fieldsOf(when), ...(due_day && { due_day }) })
     const id = rowId(step[0]!)
     if (done) step.push(...finishItem({ ...here, rows: apply(here.rows, step) }, { id }))
     changes.push(...step)
@@ -293,7 +312,7 @@ function readDone(world: World, text: string, day: Day, when: Time): Thing | nul
   const { habit, title = withCapital(text) } = found ?? {}
   const usual = usualOf(world.rows, title)
   const isTimed = usual.habit_id !== null && (when.start ?? when.length) !== null
-  if (usual.metric_id !== null || isTimed) return planned(world, title, [day], when, true)
+  if (usual.metric_id !== null || isTimed) return planned(world, title, [day], when, { done: true })
   if (!habit) return null
   if (day > todayOf(world)) return NOT_YET
   const changes = tickHabit(world, { id: habit.id, day, done: true })

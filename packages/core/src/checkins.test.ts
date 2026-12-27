@@ -326,6 +326,15 @@ describe('3 big things', () => {
     expect(big(after(both, removeItem(both, { id: find(both, 'A').id })))).toEqual(['B'])
   })
 
+  test('with "by Friday" is for this day, and due then', () => {
+    const world = old()
+    const next = after(world, addBigThing(world, { day: TODAY, text: 'report by friday' }))
+    expect(big(next)).toEqual(['Report'])
+    const [report] = bigThingsOf(next.rows, TODAY)
+    expect(report).toMatchObject({ day: TODAY })
+    expect(report!.due_day! > TODAY).toBe(true)
+  })
+
   test('can be something new, with a time when one is typed', () => {
     const type = (world: World, text: string) => after(world, addBigThing(world, { day: TODAY, text }))
     let world = type(type(old(), 'report 10:00'), 'call the bank and the landlord')

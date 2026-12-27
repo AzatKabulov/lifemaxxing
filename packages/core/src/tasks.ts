@@ -9,7 +9,7 @@ import { fallsOn, isSeries, itemOf, nextDays, occurrenceId, occurrenceOf, readRe
 import type { Item } from './rows.ts'
 import { addDays, type Day } from './time.ts'
 import { understand } from './typing.ts'
-import { partsOf, readDays, readTime, tidyText, type Typed } from './when.ts'
+import { partsOf, readDays, readDue, readTime, tidyText, type Typed } from './when.ts'
 import { lengthWords } from './words.ts'
 
 // The lists of the page "Tasks", and what can be done there. A task is an item like every line of a day.
@@ -225,22 +225,6 @@ export interface TypedTask {
   list: TaskList
   /** Then it is a step of this project. */
   project_id?: string | null
-}
-
-const DUE = /\b(?:due(?: on| by)?|by) /gi
-
-/** Takes "by Friday" or "due 12 March" out of the text. "By 6 pm" is a time, and "stand by me" is nothing. */
-function readDue(text: string, today: Day): { rest: string; due_day: Day | null } {
-  for (const found of text.matchAll(DUE)) {
-    const behind = text.slice(found.index + found[0].length)
-    const typed: Typed = { text: behind }
-    const [due_day, ...others] = readDays(typed, today).days
-    // The day has to come right after it.
-    if (due_day && others.length === 0 && tidyText(behind).endsWith(typed.text)) {
-      return { rest: tidyText(`${text.slice(0, found.index)} ${typed.text}`), due_day }
-    }
-  }
-  return { rest: text, due_day: null }
 }
 
 /** Was a day or a time typed? */
