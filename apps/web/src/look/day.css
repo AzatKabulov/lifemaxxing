@@ -59,7 +59,7 @@
 }
 .day small {
   display: block;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: rgb(255 255 255 / 0.85);
 }
 @media (hover: hover) {
@@ -376,7 +376,7 @@
   color: var(--p);
 }
 .suggestions small {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   opacity: 0.85;
 }
 .meant {

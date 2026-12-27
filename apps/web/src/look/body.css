@@ -53,7 +53,7 @@
   justify-content: center;
 }
 .moves small {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   opacity: 0.85;
 }
 /* On a very narrow card the word alone has to do. */
