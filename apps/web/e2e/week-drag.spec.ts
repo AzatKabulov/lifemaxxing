@@ -210,6 +210,8 @@ test.describe('with a finger', () => {
     const from = await grab(page, 'Bike ride')
     await hand.down(from)
     await expect(inHand(page)).toHaveCount(1)
+    // Chrome takes the finger away when a slow computer still draws this and doesn't answer to the first move.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     await hand.move([(await placeAt(page, 'Friday, 10 September', 15))[0], from[1] + 2])
     await hand.up()
     await expect(message(page)).toContainText('Bike ride: Sat to Fri')
