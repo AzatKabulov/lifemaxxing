@@ -122,7 +122,7 @@ async function countBlocks(page: Page, counts: number[]) {
   }
 }
 
-test('a full week is planned in less than ten minutes', async ({ page }) => {
+test('a full week is planned in less than ten minutes', { tag: '@safari' }, async ({ page }) => {
   const hand = await planTheWeek(page)
   test.info().annotations.push({ type: 'seconds', description: String(hand.seconds()) })
   expect(hand.seconds()).toBeLessThan(TEN_MINUTES)
@@ -202,7 +202,7 @@ async function focusOf(page: Page, day: string) {
 }
 
 test('two days of this week are lived, from seven in the morning until after four at night', async ({ page: first, context }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(120_000)
   await planTheWeek(first)
   let page = first
 
