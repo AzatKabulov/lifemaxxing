@@ -39,6 +39,8 @@ import { Pills } from '../parts/Pills.tsx'
 import { StepField } from '../parts/StepField.tsx'
 import { useDraft } from '../parts/useDraft.ts'
 import { useAct } from '../planner/useAct.ts'
+import { SmallSteps } from '../tasks/SmallSteps.tsx'
+import { DueField, ProjectPills } from '../tasks/TaskFields.tsx'
 import { RepeatFields } from './RepeatFields.tsx'
 import { useLineActs } from './useLineActs.ts'
 import { WeekStrip } from './WeekStrip.tsx'
@@ -252,6 +254,8 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
         value={fields.title ?? item.title}
         onChange={(event) => set({ title: event.target.value })}
       />
+      {/* "Start a focus round" has its place here, right below what it is about. */}
+      <SmallSteps world={world} task={item} />
       <div>
         <Caption aria-hidden="true">When</Caption>
         <Pills
@@ -295,6 +299,8 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
           onChange={pickRepeat}
         />
       )}
+      {!series && <DueField shown={shown} onChange={set} />}
+      <ProjectPills world={world} shown={shown} onChange={set} />
       <div>
         <Caption aria-hidden="true">Life area</Caption>
         <Pills

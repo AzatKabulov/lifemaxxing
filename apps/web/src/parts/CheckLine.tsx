@@ -4,7 +4,7 @@ import { burst, pop } from '../look/effects.ts'
 import { play } from '../look/sounds.ts'
 import { onePress } from './Button.tsx'
 
-const Tick = () => (
+export const Tick = () => (
   <span className="check-circle">
     <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12.5 10 17 19 7" />
