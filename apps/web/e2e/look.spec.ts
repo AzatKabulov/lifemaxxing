@@ -129,21 +129,40 @@ test.describe('on the Today page', () => {
 })
 
 for (const { key: color, name } of COLORS) {
-  test(`all text on Edit and Me can be read in ${name}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1920, height: 1500 })
+  test(`all text on Edit and Me can be read in ${name}, on a laptop and on a phone`, async ({ page }) => {
+    // High enough to have the whole page in one picture.
+    const read = async () => {
+      for (const [width, height] of [
+        [1920, 1500],
+        [390, 2400],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        await still(page)
+        expect(await page.getByRole('main').evaluate((main) => main.scrollHeight - main.clientHeight), `at ${width}`).toBe(0)
+        expect(await weakText(page), `at ${width}`).toEqual([])
+      }
+    }
     await openIn(page, color, '/edit')
     const cards = page.getByRole('list', { name: 'Cards of Today' }).getByRole('listitem')
     await cards.nth(0).getByRole('switch').click()
     await cards.last().getByRole('switch').click()
-    await still(page)
-    expect(await weakText(page)).toEqual([])
+    await read()
 
     await page.goto('/me')
     await page.getByRole('textbox', { name: 'A new day starts at' }).fill('13:00')
     await page.getByRole('textbox', { name: 'Name' }).focus()
     await expect(page.getByText('A day starts between midnight and noon')).toBeVisible()
+    await read()
+
+    // With every card hidden, Today has one line of its own.
+    await page.goto('/edit')
+    await cards.last().waitFor()
+    for (const toggle of await cards.getByRole('switch').all()) if (await toggle.isChecked()) await toggle.click()
+    await page.getByRole('link', { name: 'Today', exact: true }).click()
+    const line = page.getByText('Your other cards are hidden')
+    await expect(line).toBeVisible()
     await still(page)
-    expect(await weakText(page)).toEqual([])
+    expect(await weakText(page, line)).toEqual([])
   })
 }
 
