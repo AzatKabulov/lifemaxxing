@@ -3,15 +3,19 @@ import { addItem, finishItem, type ItemFields } from './actions.ts'
 import type { World } from './changes.ts'
 import { addHabit } from './habit-actions.ts'
 import { linesOf } from './lines.ts'
+import { addProject, addStep } from './projects.ts'
+import { findArea } from './start.ts'
 import { after, dice, startedWorld } from './testing.ts'
 import { formatClock } from './time.ts'
 import {
   anytimeOn,
+  areaOf,
   blocksOn,
   LEAST,
   placeItem,
   placeWords,
   shareColumn,
+  spanWords,
   startFrom,
   stretchItem,
   stretchTo,
@@ -34,10 +38,10 @@ const place = (world: World, title: string, to: WeekPlace) => after(world, place
 const stretch = (world: World, title: string, length_min: number) =>
   after(world, stretchItem(world, { id: idOf(world, title), length_min }))
 
-describe('sharing a column', () => {
-  const lanes = (...spans: [from: number, to: number][]) =>
-    shareColumn(spans.map(([from, to]) => ({ from, to }))).map(({ lane, lanes }) => `${lane + 1}/${lanes}`)
+const lanes = (...spans: [from: number, to: number][]) =>
+  shareColumn(spans.map(([from, to]) => ({ from, to }))).map(({ lane, lanes }) => `${lane + 1}/${lanes}`)
 
+describe('sharing a column', () => {
   test('alone, a block has all of it', () => {
     expect(lanes([0, 60])).toEqual(['1/1'])
     expect(lanes()).toEqual([])
@@ -70,7 +74,7 @@ describe('sharing a column', () => {
         const from = roll(40) * 15
         return { from, to: from + 15 * (1 + roll(12)) }
       })
-      const shared = shareColumn(spans).map((share, i) => ({ ...share, ...spans[i]! }))
+      const shared = shareColumn(spans).map((share, i) => Object.assign(share, spans[i]!))
       // At one moment so many blocks really run at the same time.
       const most = Math.max(...shared.map((one) => shared.filter((other) => other.from <= one.from && one.from < other.to).length))
       for (const [i, a] of shared.entries()) {
@@ -86,10 +90,10 @@ describe('sharing a column', () => {
   })
 })
 
-describe('the blocks of a day', () => {
-  const words = ({ line, from, to, lane, lanes }: Block) =>
-    `${line.title} ${formatClock(from % 1440)}-${formatClock(to % 1440)} ${lane + 1}/${lanes}`
+const words = ({ line, from, to, lane, lanes }: Block) =>
+  `${line.title} ${formatClock(from % 1440)}-${formatClock(to % 1440)} ${lane + 1}/${lanes}`
 
+describe('the blocks of a day', () => {
   test('are its lines with a time, and the others stand above', () => {
     const world = planned(
       { title: 'Gym', start_min: h(14), length_min: 60 },
@@ -260,5 +264,41 @@ describe('the words of a move', () => {
     const world = { ...start, rows: { ...start.rows, profiles: new Map([[profile!.id, { ...profile!, clock_24h: false }]]) } }
     const now = place(world, 'Pilates', { day: WED, start_min: h(17) })
     expect(placeWords(now, itemOf(world, 'Pilates'), itemOf(now, 'Pilates'))).toBe('Pilates: 6:00 pm to 5:00 pm')
+  })
+})
+
+const areaIn = (world: World) => areaOf(world.rows, linesOf(world.rows, WED)[0]!)?.key
+
+describe('the area of a line', () => {
+  test('is its own, else the one of its project', () => {
+    const start = startedWorld()
+    const work = findArea(start.rows, 'work')!.id
+    expect(areaIn(planned({ title: 'Gym', area_id: work }))).toBe('work')
+    expect(areaIn(planned({ title: 'Gym' }))).toBeUndefined()
+
+    let world = after(start, addProject(start, { name: 'Website', area_id: work }))
+    const [project] = world.rows.projects.values()
+    world = after(world, addStep(world, { project_id: project!.id, title: 'Draw a logo' }))
+    world = place(world, 'Draw a logo', { day: WED, start_min: h(9) })
+    const { rows } = world
+    const items = new Map([...rows.items].map(([id, item]) => [id, { ...item, area_id: null }]))
+    expect(areaIn({ ...world, rows: { ...rows, items } })).toBe('work')
+  })
+
+  test('is the one of the habit for a habit', () => {
+    let world = startedWorld()
+    world = after(world, addHabit(world, { name: 'Stretch', at_min: h(7), area_id: findArea(world.rows, 'body')!.id }))
+    expect(areaIn(world)).toBe('body')
+  })
+})
+
+const spanned = (from: string, to: string) => spanWords(startedWorld(), from, to)
+
+describe('the words for some days', () => {
+  test('name the month once, and the year only when it is another one', () => {
+    expect(spanned('2027-03-08', '2027-03-14')).toBe('8 to 14 March')
+    expect(spanned('2027-03-29', '2027-04-04')).toBe('29 March to 4 April')
+    expect(spanned('2028-03-06', '2028-03-12')).toBe('6 to 12 March 2028')
+    expect(spanned('2027-12-27', '2028-01-02')).toBe('27 December 2027 to 2 January 2028')
   })
 })

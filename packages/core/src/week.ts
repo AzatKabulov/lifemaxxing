@@ -2,7 +2,7 @@ import { changeItem } from './actions.ts'
 import type { Action, Tables, World } from './changes.ts'
 import { clockTime, dayStartOf, lengthOf, lifeMinutes, profileOf, QUARTER, roundDown, todayOf } from './day.ts'
 import type { Line } from './lines.ts'
-import type { Item } from './rows.ts'
+import type { Item, Rows } from './rows.ts'
 import { formatDay, MINUTES_PER_DAY, weekOf, type Day } from './time.ts'
 import { changeWords, clockWords, lengthWords } from './words.ts'
 
@@ -23,7 +23,7 @@ export interface Share {
 
 /** Blocks that overlap stand side by side. Only those that hang together share, the others keep the whole column. */
 export function shareColumn(spans: readonly Span[]): Share[] {
-  const order = spans.map((span, i) => ({ ...span, i })).toSorted((a, b) => a.from - b.from || b.to - a.to || a.i - b.i)
+  const order = spans.map(({ from, to }, i) => ({ from, to, i })).toSorted((a, b) => a.from - b.from || b.to - a.to || a.i - b.i)
   const shares: Share[] = spans.map(() => ({ lane: 0, lanes: 1 }))
   /** Those that hang together so far, and when each of their lanes gets free. */
   let bundle: number[] = []
@@ -63,12 +63,28 @@ export function blocksOn(rows: Tables, lines: readonly Line[]): Block[] {
     const from = Math.min(lifeMinutes(rows, line.start_min), end - LEAST)
     return [{ line, from, to: Math.min(end, from + Math.max(LEAST, lengthOf(line))) }]
   })
-  const shares = shareColumn(spans)
-  return spans.map((span, i) => ({ ...span, ...shares[i]! }))
+  return shareColumn(spans).map((share, i) => Object.assign(share, spans[i]!))
 }
 
 /** The lines of a day that stand above the hours. */
 export const anytimeOn = (lines: readonly Line[]): Line[] => lines.filter(({ start_min }) => start_min === null)
+
+/** The life area of a line: its own, or the one of its project or habit. */
+export function areaOf(rows: Tables, { item, habits }: Line): Rows['areas'] | undefined {
+  const id = item ? (item.area_id ?? rows.projects.get(item.project_id ?? '')?.area_id) : habits[0]?.area_id
+  return rows.areas.get(id ?? '')
+}
+
+/** "14 March". */
+const dateOf = (day: Day) => formatDay(day).split(', ')[1]!
+
+/** "8 to 14 March", with the year when it is another one. */
+export function spanWords(world: World, from: Day, to: Day): string {
+  const [year, other] = [from.slice(0, 4), to.slice(0, 4)]
+  if (year !== other) return `${dateOf(from)} ${year} to ${dateOf(to)} ${other}`
+  const first = from.slice(0, 7) === to.slice(0, 7) ? Number(from.slice(8)) : dateOf(from)
+  return `${first} to ${dateOf(to)}${year === todayOf(world).slice(0, 4) ? '' : ` ${year}`}`
+}
 
 // ---------------------------------------------------------------------------
 // Moving and stretching
