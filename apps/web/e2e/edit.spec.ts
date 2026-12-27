@@ -277,7 +277,6 @@ for (const [width, height] of [
       for (let i = 1; i < START.length; i += 1) {
         await page.keyboard.press(`Control+${key}`)
         await still(page)
-        await page.waitForTimeout(350)
         await inSight(`${key} ${i}`)
       }
     expect(await names(page)).toEqual(START)
