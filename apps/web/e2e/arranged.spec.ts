@@ -86,6 +86,20 @@ for (const size of ['small', 'wide'] as const) {
 /** Only this card shows, or none. */
 const only = (key: string | null) => byChance(1).map((card) => ({ key: card.key, size: card.size, visible: card.key === key }))
 
+test('in a row of its own, the dial of the sleep card keeps the size of a dial and stands in the middle', async ({ page }) => {
+  await openDay(page)
+  await arrange(page, only('sleep'))
+  await page.reload()
+  await waitForToday(page)
+  await still(page)
+  const dial = (await page.getByRole('slider', { name: 'Sleep' }).boundingBox())!
+  const card = (await page.locator('[data-card="sleep"]').boundingBox())!
+  expect(card.width).toBeGreaterThan(1400)
+  expect(dial.width).toBeLessThan(600)
+  expect(dial.width).toBeGreaterThan(450)
+  expect(dial.x + dial.width / 2).toBeCloseTo(card.x + card.width / 2, 0)
+})
+
 const list = (page: Page) => page.getByRole('list', { name: 'Cards of Today' })
 const row = (page: Page, name: string) => list(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
 const toggle = (page: Page, name: string) => row(page, name).getByRole('switch')
