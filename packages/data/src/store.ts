@@ -343,7 +343,8 @@ export function openStore({
     const found = (await server.load(since)).filter(isKept)
     if (isClosed) return
     const loadedAt = now().getTime()
-    const fresh = found.filter(({ table, row }) => onServer[table].get(row.id)?.updated_at !== row.updated_at)
+    // The first time the copy needs all of them, also what this tab has just sent.
+    const fresh = marks ? found.filter(({ table, row }) => onServer[table].get(row.id)?.updated_at !== row.updated_at) : found
     const newer = newest(marks ?? {}, found)
     const what = marks ? 'news' : 'all'
     if (fresh.length > 0 || !same(marks, newer)) await write((to) => to.loaded(fresh, newer, what))

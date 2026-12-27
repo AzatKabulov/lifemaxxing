@@ -262,13 +262,18 @@ describe('a page that is closed in the middle of something', () => {
     // The page was closed before it heard that its step is safe.
     openPocket(laptop.userId, laptop.storage).put(step)
     laptop.close(store)
-    const save = vi.fn<Server['save']>(laptop.twin.save)
+    const arrived: string[] = []
+    const save: Server['save'] = async (changes) => {
+      const found = await laptop.twin.save(changes)
+      arrived.push(JSON.stringify(changes))
+      return found
+    }
     const next = await ready(laptop.open({ server: withSave(save) }))
     expect(titles(next)).toEqual(['Gym'])
     laptop.online = true
     next.wake()
     await settled(next)
-    expect(save.mock.calls.filter(([changes]) => changes === step.changes || JSON.stringify(changes) === JSON.stringify(step.changes))).toHaveLength(1)
+    expect(arrived.filter((changes) => changes === JSON.stringify(step.changes))).toHaveLength(1)
     expect(laptop.storage).toHaveLength(0)
   })
 
@@ -755,6 +760,16 @@ describe('the copy never has only a part of the rows', () => {
     await moment()
     const again = await afterReload()
     expect(plain(again.read().rows)).toEqual(plain(await onServer(laptop)))
+  })
+
+  test('also when something was sent before everything was loaded', async () => {
+    // A closed page has left a step, and there is no copy: it is a new version of the site that loads it again.
+    openPocket(laptop.userId, laptop.storage).put({ id: crypto.randomUUID(), changes: add('Gym')(worldOf(NO_ROWS)) })
+    const store = await opened()
+    expect(titles(store)).toEqual(['Gym'])
+    laptop.close(store)
+    laptop.online = false
+    expect(titles(await ready(laptop.open()))).toEqual(['Gym'])
   })
 
   test('also when another tab signed out in the meantime', async () => {
