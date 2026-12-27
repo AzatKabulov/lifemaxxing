@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { say } from '../parts/messages.ts'
 import { useAct } from '../planner/useAct.ts'
 import { usePlanner } from '../planner/usePlanner.ts'
-import { AMOUNTS, loggedWords } from './habitWords.ts'
+import { AMOUNTS, loggedWords, onCard } from './habitWords.ts'
 import { lightCard } from './lightCard.ts'
 
 /** What can be done with a habit, wherever it stands. */
@@ -24,7 +24,7 @@ export function useHabitActs(day: Day, today: Day) {
         if (counts && !seen.canTick) {
           // A tick would have to make up a number. So it is logged where the number belongs.
           const place = AMOUNTS[counts]?.card
-          if (place && !lightCard(place.key)) say(`That comes from the ${place.name} card.`)
+          if (place && !lightCard(place.key)) say(`That comes from ${onCard(rows, place)}`)
           return false
         }
         const word = card === 'supplements' ? 'taken' : 'done'

@@ -1,7 +1,7 @@
 import { CARDS } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { arrange, byChance, cutOff, drawn } from './cards.ts'
-import { check, message, openDay } from './day.ts'
+import { check, field, message, openDay, sheet } from './day.ts'
 import { carry, finger, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
@@ -91,6 +91,7 @@ const row = (page: Page, name: string) => list(page).getByRole('listitem').filte
 const toggle = (page: Page, name: string) => row(page, name).getByRole('switch')
 const wide = (page: Page, name: string) => row(page, name).getByRole('radio', { name: 'Wide' })
 const rings = (page: Page) => page.getByRole('region', { name: 'Rings' })
+const today = (page: Page) => page.getByRole('link', { name: 'Today', exact: true })
 const waitForToday = (page: Page) => rings(page).waitFor()
 
 async function openEdit(page: Page) {
@@ -182,4 +183,43 @@ test('the habits of hidden cards count as before, and so does what was logged th
   await waitForToday(page)
   await expect(page.getByText('Your other cards are hidden')).toBeVisible()
   expect(await said()).toContain('3 of 9 done')
+})
+
+test('a click that leads to a hidden card says where it is, and nothing breaks', async ({ page }) => {
+  await openDay(page, { empty: true })
+  const habits = page.getByRole('region', { name: 'Habits' })
+  await habits.getByRole('button', { name: 'New habit' }).click()
+  await sheet(page).getByRole('textbox', { name: 'Name' }).fill('Sleep enough')
+  await sheet(page).getByRole('radiogroup', { name: 'Done when' }).getByRole('radio', { name: 'Sleep' }).click()
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(habits).toContainText('Sleep enough')
+  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+  await toggle(page, 'Sleep').click()
+  await today(page).click()
+  const circle = habits.getByRole('checkbox', { name: 'Sleep enough' })
+  await circle.click()
+  await expect(message(page)).toContainText('That comes from the Sleep card. It is hidden, you can show it again on Edit.')
+  await expect(circle).not.toBeChecked()
+
+  // As soon as it is there again, the click leads to it.
+  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+  await toggle(page, 'Sleep').click()
+  await today(page).click()
+  await circle.click()
+  await expect(page.locator('[data-card="sleep"][data-lit]')).toBeAttached()
+})
+
+test('a tick that comes from a hidden card says where it can be changed', async ({ page }) => {
+  await openDay(page)
+  await arrange(page, only('habits'))
+  await page.reload()
+  await waitForToday(page)
+  await field(page).fill('read 30 pages done')
+  await page.keyboard.press('Enter')
+  const circle = page.getByRole('region', { name: 'Habits' }).getByRole('checkbox', { name: 'Read', exact: true })
+  await expect(circle).toBeChecked()
+  await circle.click()
+  await expect(message(page)).toContainText('You can change that on the Reading card. It is hidden, you can show it again on Edit.')
+  await expect(circle).toBeChecked()
 })

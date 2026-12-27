@@ -1,4 +1,5 @@
 import {
+  cardsOf,
   clockWords,
   countsOf,
   formatLength,
@@ -133,12 +134,16 @@ export function habitWords(rows: Tables, { habit, due, have, of, week }: HabitDa
     .join(', ')
 }
 
+/** "the Sleep card." When the owner has hidden it, it also says how it comes back. */
+export const onCard = (rows: Tables, { key, name }: { key: CardKey; name: string }): string =>
+  `the ${name} card.${cardsOf(rows).some((card) => card.key === key) ? '' : ' It is hidden, you can show it again on Edit.'}`
+
 /** Why a tick can't be taken back: something else was logged, and that can only be changed where it was logged. */
 export function loggedWords(rows: Tables, { habit, have }: HabitDay, day: Day): string {
   const counts = countsOf(rows, ruleOn(habit, day))
   const amount = counts && AMOUNTS[counts]
   if (!amount) return 'It was ticked in the day list. You can change that there.'
-  return `${amount.logged(have)}. You can change that ${amount.card ? `on the ${amount.card.name} card` : 'in the day list'}.`
+  return `${amount.logged(have)}. You can change that ${amount.card ? `on ${onCard(rows, amount.card)}` : 'in the day list.'}`
 }
 
 /** After a slip. What was reached stays, and nobody is to blame. */
