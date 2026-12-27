@@ -23,7 +23,7 @@ const QUIET = 1000
 
 /** Opens the planner of one person and ties it to this browser: its connection, its keys, its look and its mistakes. */
 export function openPlanner(userId: string, server: Server): Store {
-  const look = lookKeeper()
+  const look = lookKeeper(userId)
   const seals = sealKeeper({ isHidden: () => document.hidden, isBusy: () => restsFor() < QUIET })
 
   const store = openStore({
@@ -77,6 +77,10 @@ export function openPlanner(userId: string, server: Server): Store {
 
   return {
     ...store,
+    forget() {
+      look.forget()
+      return store.forget()
+    },
     close() {
       page.abort()
       for (const stop of stops) stop()

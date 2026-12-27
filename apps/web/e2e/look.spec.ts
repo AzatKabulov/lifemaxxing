@@ -4,6 +4,7 @@ import { weakText } from './contrast.ts'
 import { check, field, openDay, sheet, suggestion, words } from './day.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
+import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 // Contrast is measured behind every word, pixel by pixel. That takes a busy computer a while.
 test.describe.configure({ timeout: 40_000 })
@@ -252,6 +253,26 @@ test('"less motion" fades instead of moving, by the switch or by the laptop', as
   await expect.poll(travels).toBe('1')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect.poll(travels).toBe('0')
+})
+
+test('what is picked before the planner is there is saved, also when the page is reloaded in between', async ({ page }) => {
+  const less = page.getByRole('switch', { name: 'Less motion' })
+  // This one comes with the planner.
+  const clock = page.getByRole('switch', { name: '24-hour clock' })
+  await page.goto('/me')
+  await expect(clock).toBeVisible()
+  await expect(less).not.toBeChecked()
+  await unplug(page)
+  await forgetCopy(page)
+  await page.reload()
+  await less.click()
+  await page.reload()
+  await expect(less).toBeChecked()
+  await expect(clock).toHaveCount(0)
+  await plugIn(page)
+  await expect(clock).toBeVisible()
+  await expect(less).toBeChecked()
+  await expect.poll(() => onTwin(page, 'profiles')).toMatchObject([{ less_motion: true }])
 })
 
 for (const path of ['/parts', '/', '/edit', '/me']) {

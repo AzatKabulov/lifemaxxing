@@ -26,7 +26,7 @@ export const plugIn = (page: Page): Promise<void> =>
 /** Everything this browser keeps for itself goes. What is still there after that comes from the server. */
 export const forgetCopy = (page: Page): Promise<void> =>
   page.evaluate(async () => {
-    localStorage.removeItem('look')
+    for (const name of Object.keys(localStorage)) if (name.startsWith('look')) localStorage.removeItem(name)
     for (const { name } of await indexedDB.databases()) {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const opening = indexedDB.open(name!)
