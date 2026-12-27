@@ -62,6 +62,7 @@ You are building phase 3 of Lifemaxxing, a planner for one person. This session 
 - 3.1 comes first and alone, up to the table `goals` and the frame of the page. After that 3.2 to 3.5 can run beside each other.
 - Each one has its own worktree, its own branch and its own port for the browser tests: `E2E_PORT`, set before the test copies are built. Two workers each.
 - In files that all of them need, only add your own lines.
+- Pull requests that wait for each other can stand on top of each other. Their checks run at the same time, and merging the top one brings all of them into `main`.
 - One session leads. Only that one touches the real database, helps when two pull requests collide, and does 3.6.
 
 ### New tables
