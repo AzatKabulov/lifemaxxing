@@ -1,9 +1,11 @@
 import { changeItem } from './actions.ts'
 import type { Action, Tables, World } from './changes.ts'
-import { clockTime, dayStartOf, lengthOf, lifeMinutes, profileOf, QUARTER, roundDown, roundUp, todayOf } from './day.ts'
+import { clockTime, dayStartOf, lengthOf, lifeMinutes, profileOf, QUARTER, quickTasksOf, roundDown, roundUp, todayOf } from './day.ts'
 import { freeStart, type Line } from './lines.ts'
-import type { Item, Rows } from './rows.ts'
-import { addDays, formatDay, MINUTES_PER_DAY, weekOf, type Day } from './time.ts'
+import { projectsOf } from './projects.ts'
+import { itemOf } from './repeat.ts'
+import type { Item, Project, Rows } from './rows.ts'
+import { addDays, formatDay, MINUTES_PER_DAY, weekOf, type Day, type Weekday } from './time.ts'
 import { changeWords, clockWords, lengthWords } from './words.ts'
 
 // The week as a calendar: which blocks a day has, how they share the column, and what it means to move or stretch one.
@@ -75,6 +77,12 @@ export function areaOf(rows: Tables, { item, habits }: Line): Rows['areas'] | un
   return rows.areas.get(id ?? '')
 }
 
+/** Which lines belong to these areas. Without a choice it is all of them, also those that have none. */
+export function areasIn(rows: Tables, keys: readonly string[]): (line: Line) => boolean {
+  if (keys.length === 0) return () => true
+  return (line) => keys.includes(areaOf(rows, line)?.key ?? '')
+}
+
 /** "14 March". */
 const dateOf = (day: Day) => formatDay(day).split(', ')[1]!
 
@@ -84,6 +92,51 @@ export function spanWords(world: World, from: Day, to: Day): string {
   if (year !== other) return `${dateOf(from)} ${year} to ${dateOf(to)} ${other}`
   const first = from.slice(0, 7) === to.slice(0, 7) ? Number(from.slice(8)) : dateOf(from)
   return `${first} to ${dateOf(to)}${year === todayOf(world).slice(0, 4) ? '' : ` ${year}`}`
+}
+
+// ---------------------------------------------------------------------------
+// The month, and what has no day
+// ---------------------------------------------------------------------------
+
+/** All weeks that have a day of this month, and they are whole. */
+export function monthOf(day: Day, weekStart?: Weekday): Day[][] {
+  const month = day.slice(0, 7)
+  const weeks = [weekOf(`${month}-01`, weekStart)]
+  for (;;) {
+    const next = addDays(weeks.at(-1)![0]!, 7)
+    if (next.slice(0, 7) !== month) return weeks
+    weeks.push(weekOf(next, weekStart))
+  }
+}
+
+/** The first day of the month before or after. */
+export const monthBeside = (day: Day, by: 1 | -1): Day =>
+  `${addDays(`${day.slice(0, 7)}-${by === 1 ? '28' : '01'}`, by === 1 ? 4 : -1).slice(0, 7)}-01`
+
+/** "March", with the year when it is another one. */
+export function monthWords(world: World, day: Day): string {
+  const name = dateOf(day).split(' ')[1]!
+  return day.slice(0, 4) === todayOf(world).slice(0, 4) ? name : `${name} ${day.slice(0, 4)}`
+}
+
+/** What fits. The last place says how many more there are. */
+export const shortList = <One>(all: readonly One[], most: number): { shown: readonly One[]; more: number } =>
+  all.length <= most ? { shown: all, more: 0 } : { shown: all.slice(0, most - 1), more: all.length - most + 1 }
+
+export interface TrayPart {
+  /** Null for quick tasks, which belong to no project. */
+  project: Project | null
+  items: readonly Item[]
+}
+
+/** What is still open and has no day: the quick tasks, and below them the steps of each project. */
+export function trayOf(world: World): TrayPart[] {
+  const { rows } = world
+  const parts: TrayPart[] = [
+    { project: null, items: quickTasksOf(rows, todayOf(world)) },
+    ...projectsOf(rows).map(({ project, steps }) => ({ project, items: steps.filter(({ status, day }) => status === 'open' && day === null) })),
+  ]
+  return parts.filter(({ items }) => items.length > 0)
 }
 
 // ---------------------------------------------------------------------------
@@ -112,10 +165,10 @@ export function stretchTo(rows: Tables, line: Pick<Item, 'start_min' | 'length_m
 /** A day with a time, a day alone (above the hours), or no day at all (the tray). */
 export type WeekPlace = { day: Day; start_min: number | null } | null
 
-/** Only what is still open can be moved, like on Today. */
+/** Only what is still open can be moved, like on Today. Of what repeats it is always the one day. */
 const openItem = ({ rows }: World, id: string): Item | undefined => {
-  const item = rows.items.get(id)
-  return item?.status === 'open' && !item.deleted_at ? item : undefined
+  const item = itemOf(rows, id)
+  return item?.status === 'open' ? item : undefined
 }
 
 export const placeItem: Action<{ id: string; to: WeekPlace }> = (world, { id, to }) => {

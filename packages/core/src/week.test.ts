@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { addItem, finishItem, type ItemFields } from './actions.ts'
+import { addItem, finishItem, snoozeItem, type RepeatingFields } from './actions.ts'
 import type { World } from './changes.ts'
 import { addHabit } from './habit-actions.ts'
+import { addTask } from './known.ts'
 import { linesOf } from './lines.ts'
 import { addProject, addStep } from './projects.ts'
 import { findArea } from './start.ts'
@@ -10,17 +11,23 @@ import { formatClock } from './time.ts'
 import {
   anytimeOn,
   areaOf,
+  areasIn,
   blocksOn,
   LEAST,
+  monthBeside,
+  monthOf,
+  monthWords,
   placeItem,
   placeWords,
   shareColumn,
+  shortList,
   spanWords,
   startFrom,
   stepLonger,
   stepPlace,
   stretchItem,
   stretchTo,
+  trayOf,
   type Block,
   type WeekPlace,
   type WeekStep,
@@ -30,7 +37,7 @@ const WED = '2027-03-10'
 const FRI = '2027-03-12'
 const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
-const planned = (...lines: (ItemFields & { title: string })[]): World => {
+const planned = (...lines: (RepeatingFields & { title: string })[]): World => {
   let world = startedWorld()
   for (const line of lines) world = after(world, addItem(world, { day: WED, ...line }))
   return world
@@ -353,5 +360,101 @@ describe('the words for some days', () => {
     expect(spanned('2027-03-29', '2027-04-04')).toBe('29 March to 4 April')
     expect(spanned('2028-03-06', '2028-03-12')).toBe('6 to 12 March 2028')
     expect(spanned('2027-12-27', '2028-01-02')).toBe('27 December 2027 to 2 January 2028')
+  })
+})
+
+const runs = (world: World, day: string) =>
+  linesOf(world.rows, day).flatMap(({ title, id, start_min }) => (title === 'Run' ? [{ id, start_min }] : []))
+
+describe('one day of what repeats', () => {
+  const start = planned({ title: 'Run', start_min: h(7), length_min: 30, repeat: { every: 'day', step: 1, until: null } })
+
+  test('is moved alone, and all others stay', () => {
+    const [friday] = runs(start, FRI)
+    const world = after(start, placeItem(start, { id: friday!.id, to: { day: FRI, start_min: h(18) } }))
+    expect(runs(world, FRI)).toEqual([{ id: friday!.id, start_min: h(18) }])
+    expect(runs(world, WED)).toEqual(runs(start, WED))
+    expect(runs(world, '2027-03-13')).toEqual(runs(start, '2027-03-13'))
+  })
+
+  test('on another day it stands beside the one that belongs there, and its own day is empty', () => {
+    const [friday] = runs(start, FRI)
+    const world = after(start, placeItem(start, { id: friday!.id, to: { day: '2027-03-13', start_min: h(18) } }))
+    expect(runs(world, FRI)).toEqual([])
+    expect(runs(world, '2027-03-13').map(({ start_min }) => start_min)).toEqual([h(7), h(18)])
+    expect(stepPlace(world, friday!.id, 'day before')).toEqual({ day: FRI, start_min: h(18) })
+  })
+
+  test('is stretched alone', () => {
+    const [friday] = runs(start, FRI)
+    const world = after(start, stretchItem(start, { id: friday!.id, length_min: 60 }))
+    const lengthOn = (day: string) => linesOf(world.rows, day).find(({ title }) => title === 'Run')?.length_min
+    expect([lengthOn(WED), lengthOn(FRI)]).toEqual([30, 60])
+  })
+})
+
+describe('the month', () => {
+  test('has only whole weeks', () => {
+    const march = monthOf('2027-03-10')
+    expect(march.map((week) => week.length)).toEqual([7, 7, 7, 7, 7])
+    expect([march[0]![0], march.at(-1)!.at(-1)]).toEqual(['2027-03-01', '2027-04-04'])
+    expect(monthOf('2027-03-31', 7)[0]![0]).toBe('2027-02-28')
+    expect(monthOf('2027-02-14')).toHaveLength(4)
+    expect(monthOf('2027-05-01')).toHaveLength(6)
+  })
+
+  test('before and after it begin on their first day', () => {
+    expect(monthBeside('2027-03-31', 1)).toBe('2027-04-01')
+    expect(monthBeside('2027-03-31', -1)).toBe('2027-02-01')
+    expect(monthBeside('2027-12-10', 1)).toBe('2028-01-01')
+    expect(monthBeside('2027-01-10', -1)).toBe('2026-12-01')
+  })
+
+  test('says the year only when it is another one', () => {
+    const world = planned()
+    expect(monthWords(world, '2027-04-01')).toBe('April')
+    expect(monthWords(world, '2028-04-01')).toBe('April 2028')
+  })
+
+  test('a day shows what fits, and how many more there are', () => {
+    expect(shortList(['a', 'b', 'c'], 3)).toEqual({ shown: ['a', 'b', 'c'], more: 0 })
+    expect(shortList(['a', 'b', 'c', 'd'], 3)).toEqual({ shown: ['a', 'b'], more: 2 })
+    expect(shortList([], 3)).toEqual({ shown: [], more: 0 })
+  })
+})
+
+describe('the tray', () => {
+  test('has what is open and has no day: quick tasks, and the steps of projects', () => {
+    let world = planned({ title: 'Gym', start_min: h(9) })
+    for (const title of ['Milk', 'Stamps', 'Later']) world = after(world, addTask(world, { title }))
+    world = after(world, snoozeItem(world, { id: idOf(world, 'Later') }))
+    world = after(world, finishItem(world, { id: idOf(world, 'Stamps') }))
+    world = after(world, addProject(world, { name: 'Website' }))
+    world = after(world, addProject(world, { name: 'Empty' }))
+    const project_id = [...world.rows.projects.values()].find(({ name }) => name === 'Website')!.id
+    for (const title of ['Draft', 'Pictures', 'Words']) world = after(world, addStep(world, { project_id, title }))
+    world = place(world, 'Pictures', { day: FRI, start_min: null })
+    const tray = trayOf(world)
+    expect(tray.map(({ project, items }) => [project?.name ?? null, items.map(({ title }) => title)])).toEqual([
+      [null, ['Milk']],
+      ['Website', ['Draft', 'Words']],
+    ])
+  })
+
+  test('is empty when everything has a day', () => {
+    expect(trayOf(planned({ title: 'Gym' }))).toEqual([])
+  })
+})
+
+describe('only some areas', () => {
+  test('without a choice everything is in, also what has no area', () => {
+    const { rows } = startedWorld()
+    const [body, mind] = [findArea(rows, 'body')!, findArea(rows, 'mind')!]
+    const world = planned({ title: 'Gym', area_id: body.id }, { title: 'Read', area_id: mind.id }, { title: 'Bus', area_id: null })
+    const seen = (...keys: string[]) => linesOf(world.rows, WED).filter(areasIn(world.rows, keys)).map(({ title }) => title)
+    expect(seen()).toHaveLength(3)
+    expect(seen('body')).toEqual(['Gym'])
+    expect(seen('body', 'mind')).toHaveLength(2)
+    expect(seen('money')).toEqual([])
   })
 })
