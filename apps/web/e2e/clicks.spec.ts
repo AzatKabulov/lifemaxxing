@@ -1,9 +1,10 @@
+import type { Log } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { check, dayList, field, message, openDay, sheet, suggestion, words } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
-import { forgetCopy, plugIn, unplug } from './twin.ts'
+import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 // The preview once swallowed fast clicks during a move. These tests click with a real mouse, as fast as a hand can.
 
@@ -79,6 +80,53 @@ test.describe('on the Today page', () => {
     expect(open).toEqual({ Anytime: ['any Meditate, 10 min'], Evening: ['21:00 Plan tomorrow, fixed, 10 min'] })
     // It was dragged into the morning and ticked there.
     expect(Done).toContain('09:00 Read 20 pages *')
+  })
+
+  test('7 different cards within a second, and all 7 are still there after a reload', async ({ page }) => {
+    // So high that all cards are in the window at once. No hand can scroll that fast.
+    await page.setViewportSize({ width: 1920, height: 2600 })
+    await openDay(page)
+    await still(page)
+    const card = (name: string) => page.getByRole('region', { name, exact: true })
+    const dial = page.getByRole('slider', { name: 'Sleep' })
+    const logs = async () => ((await onTwin(page, 'logs')) as Log[]).filter((log) => log.day === '2027-09-10' && !log.deleted_at)
+    const before = (await logs()).length
+    await expect(dial).toHaveAttribute('aria-valuenow', '450')
+    const spots = [
+      await spot(card('Food and water').getByRole('button', { name: '+ glass', exact: true })),
+      // 8 hours, half way up on the right side of the dial.
+      await spot(dial, 435 / 580, 127 / 284),
+      await spot(card('Sugar-free').getByRole('button', { name: 'I slipped today' })),
+      await spot(card('Supplements').getByRole('checkbox', { name: 'Magnesium' })),
+      await spot(card('Move my body').getByRole('button', { name: /^Run/ })),
+      await spot(card('Reading').getByRole('button', { name: '+ 10 pages' })),
+      await spot(card('People I love').getByRole('checkbox', { name: 'Message a friend' })),
+    ]
+    await clickFast(page, spots, 120)
+
+    const allThere = async () => {
+      await expect(card('Food and water').getByRole('img', { name: '5 glasses', exact: true })).toBeVisible()
+      await expect(dial).toHaveAttribute('aria-valuenow', '480')
+      await expect(card('Sugar-free').getByRole('img', { name: '0 days' })).toBeVisible()
+      await expect(card('Supplements').getByRole('checkbox', { name: 'Magnesium' })).toBeChecked()
+      await expect(card('Move my body')).toContainText('30 min workout')
+      await expect(card('Reading').getByRole('img', { name: '10 pages' })).toBeVisible()
+      await expect(card('People I love').getByRole('checkbox', { name: 'Message a friend' })).toBeChecked()
+      // The run is a line that is done, and two of the clicks were habits: (4 of 8 + 5 of 6 + 7 of 9) / 3 = 70.
+      await expect(page.getByRole('region', { name: 'Rings' }).getByRole('listitem')).toHaveText([
+        'Plan4 of 8 done50%',
+        'Water5 of 6 glasses83%',
+        'Habits7 of 9 done78%',
+      ])
+      await expect(page.getByRole('img', { name: 'Day score 70 of 100' })).toBeVisible()
+    }
+    await allThere()
+    // The night was there before and only got longer. Each of the others is one more.
+    await expect.poll(async () => (await logs()).length).toBe(before + 6)
+    await expect.poll(async () => (await logs()).filter(({ value }) => value === 480)).toHaveLength(1)
+    await forgetCopy(page)
+    await page.reload()
+    await allThere()
   })
 
   test('from day to day as fast as you can click, the last one counts', async ({ page }) => {
