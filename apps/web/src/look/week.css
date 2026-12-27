@@ -266,15 +266,21 @@
       display: none;
     }
   }
-  @container (width < 5.5rem) {
-    .week-block > .week-mark {
+  /* A low one says its time by its place. */
+  @container (width < 6.5rem) {
+    .week-block[data-low] > time {
       display: none;
     }
-    .week-block > b {
+  }
+  @container (width < 4rem) {
+    .week-block:not([data-low]) > .week-mark {
+      display: none;
+    }
+    .week-block:not([data-low]) > b {
       grid-column: 1 / -1;
       margin-inline: -0.25rem;
     }
-    .week-block > time {
+    .week-block:not([data-low]) > time {
       margin-inline: -0.25rem;
     }
   }
