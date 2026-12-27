@@ -28,7 +28,7 @@ import { Digits } from '../parts/Digits.tsx'
 import { Pills } from '../parts/Pills.tsx'
 import type { CardProps } from './card.ts'
 
-const TITLE = { title: 'Focus timer', icon: <Timer className="size-6" /> }
+const TITLE = { className: 'focus-card', title: 'Focus timer', icon: <Timer className="size-6" /> }
 const MINUTE = 60_000
 
 /** Rounds of work with a break after each. It only runs today, other days show what there was. */
@@ -90,24 +90,22 @@ function Rounds({ world }: { world: World }) {
       <Card
         {...TITLE}
         aside={
-          isOn
-            ? title && (
-                <Chip>
-                  <span className="focus-task">{title}</span>
-                </Chip>
-              )
-            : tasks.length > 0 && (
-                <button
-                  type="button"
-                  className="chip focus-for"
-                  aria-label={`What is it for? ${title ?? 'Just focus'}`}
-                  onKeyDown={onePress}
-                  onClick={() => setAiming(true)}
-                >
-                  <span className="focus-task">{title ?? 'Pick a task'}</span>
-                  <ChevronDown className="size-[1.1em]" />
-                </button>
-              )
+          isOn || tasks.length === 0 ? (
+            <Chip>
+              <span className="focus-task">{title ?? 'Just focus'}</span>
+            </Chip>
+          ) : (
+            <button
+              type="button"
+              className="chip focus-for"
+              aria-label={`What is it for? ${title ?? 'Just focus'}`}
+              onKeyDown={onePress}
+              onClick={() => setAiming(true)}
+            >
+              <span className="focus-task">{title ?? 'Pick a task'}</span>
+              <ChevronDown className="size-[1.1em]" />
+            </button>
+          )
         }
       >
         <div className="focus">

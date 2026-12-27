@@ -105,7 +105,7 @@ export function PresetSheet({ world, id, onAdd, onClose }: PresetSheetProps) {
           label="Name"
           autoComplete="off"
           maxLength={MOST_FOCUS.name}
-          placeholder="None"
+          placeholder="Can stay empty"
           value={shown.name}
           onChange={(event) => setFields({ ...fields, name: event.target.value })}
         />

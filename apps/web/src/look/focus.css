@@ -1,18 +1,29 @@
 /* The card "Focus timer". 16px in design/preview.html is 1rem here. */
 
+.focus-card {
+  display: flex;
+  flex-direction: column;
+}
+/* In a narrow card, what it is for stands below the title. */
+.focus-card .card-head {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
 /* The ring and the buttons stand side by side, and below each other where there is no room. */
 .focus {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: center;
   justify-content: center;
   gap: 1.25rem 1.75rem;
   margin-top: 1rem;
 }
 .focus-ring {
   flex: none;
-  width: 13rem;
-  height: 13rem;
+  width: 15rem;
+  height: 15rem;
 }
 .focus-ring > svg {
   display: block;
