@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { DEMO } from './port.ts'
+import { putTasks } from './tasks.ts'
 import { weekRows } from './week.ts'
 
 const LIMIT = 16.7
@@ -324,6 +325,51 @@ const ON_WEEK = {
   },
 }
 
+/** The small box in which the long list scrolls. */
+const inList = (page) => middle(page.locator('.task-scroll').first())
+/** Turns the wheel like a hand, some steps and then a rest. */
+async function wheel(page, by, turns = 24) {
+  await page.mouse.move(...(await inList(page)))
+  for (let i = 0; i < turns; i += 1) {
+    await page.mouse.wheel(0, by)
+    await page.waitForTimeout(24)
+  }
+  await page.waitForTimeout(400)
+}
+
+const ON_TASKS = {
+  // From another page, with 500 tasks in the inbox.
+  'open 500 tasks': async (page) => {
+    await click(page, link(page, 'Tasks'))
+    await page.waitForTimeout(1200)
+  },
+  'scroll 500 tasks': async (page) => {
+    await wheel(page, 240)
+    await wheel(page, -240)
+  },
+  'another list and back': async (page) => {
+    for (const name of [/^Coming up/, /^Done/, /^Inbox/]) {
+      await click(page, page.getByRole('radio', { name }))
+      await page.waitForTimeout(400)
+    }
+  },
+  // It lights up, goes away, and the 500 others close the gap.
+  'tick one of 500': async (page) => {
+    await click(page, check(page, 'Buy milk'))
+    await page.waitForTimeout(1000)
+  },
+  'drag a task onto a day': async (page) => {
+    const from = await middle(page.locator('.task-list [data-line]').nth(2))
+    const to = await middle(page.locator('.board-day').nth(16))
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await glide(page, from, to, 60)
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+  },
+}
+
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
 
 async function warmParts(page) {
@@ -419,6 +465,22 @@ async function warmWeek() {
   return page
 }
 
+/** A planner of its own, with 500 tasks. */
+async function warmTasks() {
+  const page = await newPage('13:10')
+  await putTasks(page, 500)
+  await page.goto(`${DEMO}/tasks`)
+  await page.waitForTimeout(1900)
+  await wheel(page, 240, 6)
+  await wheel(page, -240, 6)
+  await ON_TASKS['drag a task onto a day'](page)
+  await click(page, check(page, 'Water the plants'))
+  await page.waitForTimeout(1000)
+  await click(page, link(page, 'Notes'))
+  await page.waitForTimeout(900)
+  return page
+}
+
 /** Runs in the page: it is always this time on the day of the approved preview, so the same lines are open. */
 const sameDay = (time) => {
   const Real = Date
@@ -486,8 +548,9 @@ try {
     [warmEvening, AT_NIGHT],
     [warmEdit, ON_EDIT],
     [warmWeek, ON_WEEK],
+    [warmTasks, ON_TASKS],
   ]) {
-    const moves = Object.entries(all).filter(([name]) => !only || name.includes(only))
+    const moves = Object.entries(all).filter(([name]) => !only || name.includes(only) || (only === 'tasks' && all === ON_TASKS))
     if (moves.length === 0) continue
     const own = (await warmUp(page)) ?? page
     await own.bringToFront()
