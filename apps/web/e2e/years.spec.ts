@@ -1,8 +1,8 @@
-import { add, addDays, addHabit, apply, findMetric, NO_ROWS, type Change, type Row, type Table, type World } from '@lifemaxxing/core'
+import { add, addDays, addHabit, apply, findMetric, METRICS, NO_ROWS, type Change, type Row, type Table, type World } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { openDay } from './day.ts'
 import { test } from './test.ts'
-import { unplug } from './twin.ts'
+import { onTwin, unplug } from './twin.ts'
 
 // Two years from now the planner is full. A tick has to show just as fast as on the first day.
 test.use({ timezoneId: 'UTC' })
@@ -89,6 +89,8 @@ const timeOf = (page: Page, card: string, name: string) =>
 test('with two years of days and 18 habits, a tick shows within 100 ms', async ({ page }) => {
   test.setTimeout(60_000)
   await openDay(page, { empty: true })
+  // The first rows go to the made-up server one after the other, and a slow computer needs a moment for them.
+  await expect.poll(async () => (await onTwin(page, 'metrics')).length).toBe(Object.keys(METRICS).length)
   const started = await page.evaluate(() => {
     const { rows } = JSON.parse(localStorage.getItem('twin')!) as { rows: Record<string, unknown[]> }
     return Object.entries(rows).flatMap(([table, all]) => all.map((row) => ({ table, row })))
