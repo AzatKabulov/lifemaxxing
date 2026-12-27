@@ -138,9 +138,9 @@ All in `packages/core`, all with tests written first.
 
 ## 7. Screens
 
-Left menu: Today, My week, Tasks, Goals, Notes, Coaches, Edit, Me.
+Left menu, as high as the window: Today, My week, Tasks, Goals, Notes, Coaches, Edit, Me.
 
-**Today.** Top: greeting, date, color circles, day score. Then the day list with "next up", the "Tell me your day" box, and the rings. Then cards: my mind today, food and water, sleep, move my body, supplements, habits and habit of the week, quitting, quick tasks, reading, focus timer, people I love, calm mind with breathing, my projects (each active project with its next steps), medals, how was your week, quote (a list the owner can edit), small year view. Past days open from the week strip and can still be changed.
+**Today.** Top: the date and the day score. The color circles are on the page Me, and the greeting is in the morning check-in. Then the day list with "next up", the "Tell me your day" box, and the rings. Then cards: my mind today, food and water, sleep, move my body, supplements, habits and habit of the week, quitting, quick tasks, reading, focus timer, people I love, calm mind with breathing, my projects (each active project with its next steps), medals, how was your week, quote (a list the owner can edit), small year view. Past days open from the week strip and can still be changed.
 
 **Morning check-in.** Opens on the first visit of a life day. Sleep dial, energy and mood, leftovers, 3 big things (suggested from due tasks, goals and leftovers), start. Can be skipped at every step.
 
