@@ -1,0 +1,74 @@
+/* The box of Ctrl+K. It always has the same height, so nothing jumps while you type. */
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: min(32rem, 100dvh - 12rem);
+}
+.find-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* The picked row is as wide as the field. */
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+}
+.find-list h3 {
+  padding: 0.6rem 1.15rem 0.35rem;
+  font-size: 1.0625rem;
+  color: var(--a);
+}
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 1.5rem;
+  padding: 0.55rem 1.15rem;
+  text-align: left;
+  font-size: 1.1875rem;
+  line-height: 1.5rem;
+}
+.find-row[aria-selected='true'] {
+  background: rgb(255 255 255 / 0.12);
+}
+.find-row > svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--a);
+}
+.find-row > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.find-row b {
+  display: block;
+  font-weight: 400;
+}
+.find-row small {
+  flex: 0 1 auto;
+  max-width: 55%;
+  text-align: right;
+  font-size: 1.0625rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.find-row > .find-enter {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #fff;
+  opacity: 0;
+}
+.find-row[aria-selected='true'] > .find-enter {
+  opacity: 0.8;
+}
+.find-words {
+  padding: 0.6rem 1.15rem;
+  font-size: 1.1875rem;
+}
+.find-words:empty {
+  display: none;
+}

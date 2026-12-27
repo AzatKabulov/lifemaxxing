@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, type ComponentType } from 'react'
 import { prepareSound } from '../look/sounds.ts'
 import { startTilt } from '../look/tilt.ts'
 import { LEAVE } from '../look/timing.ts'
+import { Find } from '../find/Find.tsx'
 import { setGround } from '../parts/Layer.tsx'
 import { Messages } from '../parts/Messages.tsx'
 import { Menu } from './Menu.tsx'
@@ -72,6 +73,7 @@ export function Shell() {
           </AnimatePresence>
         </div>
       </div>
+      <Find path={path} />
       <Messages />
     </>
   )

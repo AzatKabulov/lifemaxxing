@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { FindButton } from '../find/Find.tsx'
 import { NotSaved } from '../planner/NotSaved.tsx'
 
 interface PageHeadProps {
@@ -25,7 +26,10 @@ export function PageHead({ small, title, beside, children }: PageHeadProps) {
           <NotSaved />
         </div>
       </div>
-      {children && <div className="flex flex-wrap items-center gap-x-9 gap-y-3 sm:ml-auto">{children}</div>}
+      <div className="flex flex-wrap items-center gap-x-7 gap-y-3 sm:ml-auto">
+        <FindButton />
+        {children}
+      </div>
     </header>
   )
 }
