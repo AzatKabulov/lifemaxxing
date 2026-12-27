@@ -60,7 +60,7 @@
 .day small {
   display: block;
   font-size: 0.9375rem;
-  color: rgb(255 255 255 / 0.8);
+  color: rgb(255 255 255 / 0.85);
 }
 @media (hover: hover) {
   .day:hover {
