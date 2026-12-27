@@ -43,20 +43,22 @@ export function Find({ path }: { path: string }) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // Only its file comes ahead. Building it could disturb what the hand is doing just then, for example a drag.
   useEffect(() => {
-    if (Box) return
-    const get = () =>
-      load().then(
-        (loaded) => setBox(() => loaded),
-        () => {
-          if (!state.isOpen) return
-          closeFind()
-          say('That did not load. Are you online?')
-        },
-      )
-    if (isOpen) void get()
-    const timer = setTimeout(() => void get(), SOON)
+    const timer = setTimeout(() => void load().catch(() => {}), SOON)
     return () => clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (Box || !isOpen) return
+    load().then(
+      (loaded) => setBox(() => loaded),
+      () => {
+        if (!state.isOpen) return
+        closeFind()
+        say('That did not load. Are you online?')
+      },
+    )
   }, [isOpen, Box])
 
   return Box && <Box path={path} open={isOpen} turn={turn} onClose={closeFind} />
