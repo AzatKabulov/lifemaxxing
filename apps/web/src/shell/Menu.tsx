@@ -14,21 +14,17 @@ export function Menu({ path }: { path: string }) {
       </div>
       <nav aria-label="Pages">
         <div ref={list} className="menu-list">
-          {at >= 0 && <i key={path} className="menu-glow" style={{ translate: `0 calc(${at} * 4.375rem)` }} aria-hidden="true" />}
+          {at >= 0 && <i key={path} className="menu-glow" style={{ translate: `0 calc(${at} * var(--menu-step))` }} aria-hidden="true" />}
           {MENU.map(({ path: to, name, icon: Icon }) => (
             <Link key={to} to={to} data-key={to} className="menu-item relative" activeOptions={{ exact: true, includeSearch: false }}>
-              <span>
-                <Icon className="size-[1.375rem]" />
-              </span>
+              <Icon />
               {name}
             </Link>
           ))}
           <div ref={shape} className="picked menu-list menu-picked" aria-hidden="true">
             {MENU.map(({ path: to, name, icon: Icon }) => (
               <div key={to} className="menu-item">
-                <span>
-                  <Icon className="size-[1.375rem]" />
-                </span>
+                <Icon />
                 {name}
               </div>
             ))}
