@@ -1,5 +1,5 @@
 import { dialPlace } from '@lifemaxxing/core'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { field, message, openDay, sheet, undo } from './day.ts'
 import { clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
@@ -726,15 +726,20 @@ test('nothing can be logged on a day that has not come yet, and it says why', as
   await openTomorrow(page)
   await still(page)
   const move = card(page, 'Move my body')
+  /** Playwright's own click would wait, because these buttons say that they are off. */
+  const press = async (target: Locator) => {
+    await target.scrollIntoViewIfNeeded()
+    await page.mouse.click(...(await spot(target)))
+  }
   const tries: (() => Promise<void>)[] = [
     async () => {
       await pull(page, 300, 450)
       await page.mouse.up()
     },
-    async () => page.mouse.click(...(await spot(button(page, '500 steps more')))),
-    async () => page.mouse.click(...(await spot(move.getByRole('button', { name: /^Gym/ })))),
-    async () => page.mouse.click(...(await spot(button(page, 'More pages')))),
-    async () => page.mouse.click(...(await spot(button(page, '+ 10 pages')))),
+    () => press(button(page, '500 steps more')),
+    () => press(move.getByRole('button', { name: /^Gym/ })),
+    () => press(button(page, 'More pages')),
+    () => press(button(page, '+ 10 pages')),
     async () => {
       await typedSteps(page).focus()
       await page.keyboard.press('5')
@@ -746,10 +751,11 @@ test('nothing can be logged on a day that has not come yet, and it says why', as
   ]
   for (const attempt of tries) {
     await attempt()
-    await expect(message(page).last()).toContainText(NOT_YET)
-    await openTomorrow(page)
-    // The next one has to say it again by itself.
-    await page.evaluate(() => new Promise((then) => setTimeout(then, 0)))
+    await expect(message(page)).toContainText(NOT_YET)
+    // The next one has to say it again by itself. A sheet that opens takes the message away.
+    await button(page, 'Goal and times').click()
+    await page.keyboard.press('Escape')
+    await expect(message(page)).toBeEmpty()
   }
   await expect(typedSteps(page)).toHaveValue('')
   await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
