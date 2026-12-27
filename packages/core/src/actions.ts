@@ -205,7 +205,7 @@ export const reopenItem: Action<{ id: string }> = (world, { id }) => {
   return item?.status === 'done' ? update(world, item, { status: 'open', done_at: null }) : []
 }
 
-/** Removes it, and of something that repeats only this one day. */
+/** Removes it with its small steps, and of something that repeats only this one day. */
 export const removeItem: Action<{ id: string }> = (world, { id }) => {
   const item = findItem(world, id)
   if (!item) return []
@@ -213,7 +213,11 @@ export const removeItem: Action<{ id: string }> = (world, { id }) => {
   const row = world.rows.items.has(id) && !world.rows.items.get(id)!.deleted_at ? hideItem(world, item) : []
   return [...row, ...(one ? changeNote(world, one.series.id, one.day, { status: 'skipped' }) : [])]
 }
-export const hideItem = (world: World, item: Item): Change[] => update(world, item, { deleted_at: world.now.toISOString() })
+export function hideItem(world: World, item: Item): Change[] {
+  const gone = { deleted_at: world.now.toISOString() }
+  const steps = [...world.rows.items.values()].filter(({ parent_id, deleted_at }) => parent_id === item.id && !deleted_at)
+  return [...update(world, item, gone), ...steps.flatMap((step) => set('items', step, gone))]
+}
 
 /** Gives one day of what repeats a row, without changing it. Whatever points to an item from another table needs one. */
 export const pinItem: Action<{ id: string }> = (world, { id }) => {

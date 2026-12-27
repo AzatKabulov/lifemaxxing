@@ -361,6 +361,15 @@ describe('3 big things', () => {
     expect(ideas(finish(pick(world, 'Long'), 'Short'))).toEqual(['Tax', 'Leftover', 'Paint', 'Quick', 'Not yet'])
     expect(ideas(old())).toEqual([])
   })
+
+  test('what is due comes first, the oldest first, and never a small step', () => {
+    let world = plan(plan(old(), 'Rent', { day: null, due_day: TODAY }), 'Tax', { day: addDays(TODAY, 3), due_day: YESTERDAY })
+    world = plan(plan(world, 'Print it', { day: null, due_day: TODAY, parent_id: find(world, 'Tax').id }), 'Leftover')
+    world = plan(world, 'Next week', { day: null, due_day: addDays(TODAY, 7) })
+    expect(titles(bigThingIdeas(world, TODAY))).toEqual(['Tax', 'Rent', 'Leftover', 'Next week'])
+    // Picked, it is on the list of today.
+    expect(find(pick(world, 'Tax'), 'Tax')).toMatchObject({ day: TODAY, due_day: YESTERDAY })
+  })
 })
 
 /** The same numbers again for the same start. */

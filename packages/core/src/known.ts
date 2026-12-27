@@ -51,7 +51,7 @@ const habitFor = (rows: Tables, title: string, last: Item | undefined): string |
 export function usualOf(rows: Tables, title: string): Usual {
   let last: Item | undefined
   for (const item of rows.items.values()) {
-    if (item.deleted_at || !sameTitle(item.title, title) || (last && last.created_at > item.created_at)) continue
+    if (item.deleted_at || item.parent_id || !sameTitle(item.title, title) || (last && last.created_at > item.created_at)) continue
     // One day of what repeats can be different. How it usually is stands in its rule.
     if (!occurrenceOf(rows, item.id)) last = item
   }

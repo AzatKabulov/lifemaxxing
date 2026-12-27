@@ -2,10 +2,11 @@ import { addItem, changeItem, cut, pinItem } from './actions.ts'
 import { apply, rowId, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { dayStartOf, isStep, lengthOf, lifeMinutes, nowOf, profileOf, quickTasksOf, todayOf, windowOf } from './day.ts'
 import { changeDay, changeNote, dayRowOf, noteId, type CheckIn } from './days.ts'
+import { dueTasksOf } from './due.ts'
 import { usualOf } from './known.ts'
 import { freeStart, itemsOn } from './lines.ts'
 import { projectsOf } from './projects.ts'
-import { fallsOn, isSeries, itemOf, occurrenceId, occurrenceOf } from './repeat.ts'
+import { fallsOn, itemOf, occurrenceId, occurrenceOf } from './repeat.ts'
 import type { Item, Rows } from './rows.ts'
 import { sealDay } from './sealing.ts'
 import { addDays, lifeDay, type Day } from './time.ts'
@@ -200,7 +201,7 @@ export function bigThingIdeas(world: World, day: Day): Item[] {
   const lines = itemsOn(rows, day)
   const movedHere = new Set([...rows.item_days.values()].filter(({ moved_to }) => moved_to === day).map(({ item_id }) => item_id))
   const ideas = [
-    ...[...rows.items.values()].filter((item) => item.due_day !== null && item.due_day <= day && !item.parent_id && !isSeries(item)),
+    ...dueTasksOf(rows, day),
     ...lines.filter(({ id }) => movedHere.has(id)),
     ...leftoversOf(world, { which: 'morning', day }),
     ...lines.toSorted((a, b) => lengthOf(b) - lengthOf(a)),
