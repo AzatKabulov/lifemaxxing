@@ -58,7 +58,11 @@ export function WeekCard({ world, week, today, ghost, pulled, stop, onOpen }: We
   useLayoutEffect(() => goToNow(hours.current!), [])
 
   return (
-    <section className="card week-card" aria-label="Week">
+    <section className="card week-card" aria-label="Week" aria-describedby="week-keys">
+      <p id="week-keys" className="sr-only">
+        The arrow keys go from block to block. With Ctrl they move it, with Shift they make it longer or shorter, and Ctrl with Home takes its
+        time away. Enter opens it, Delete removes it.
+      </p>
       <div className="week-wide" style={{ '--start': start, '--now': now ?? 0 }}>
         <div className="week-row week-heads">
           <span />

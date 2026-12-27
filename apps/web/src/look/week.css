@@ -137,8 +137,10 @@
   .week-hours:focus-visible {
     outline-offset: -0.1875rem;
   }
+  /* A layer of its own: when the hours scroll, or a block changes, only that is drawn again. */
   .week-grid {
     position: relative;
+    will-change: transform;
     height: calc(24 * var(--hour));
   }
   .week-clock {
@@ -157,8 +159,11 @@
     font-weight: 600;
     color: color-mix(in srgb, var(--w) 80%, white);
   }
+  /* What changes in one day needs no look at the others. */
   .week-column {
     position: relative;
+    z-index: 1;
+    contain: layout style;
     border-left: 1px solid color-mix(in srgb, var(--ln) 14%, transparent);
     background: repeating-linear-gradient(
       transparent 0 calc(var(--hour) - 1px),
@@ -204,7 +209,6 @@
   /* A block ----------------------------------------------------------------- */
   .week-block {
     position: absolute;
-    z-index: 1;
     top: calc((var(--from) - var(--start)) / 60 * var(--hour) + 1px);
     left: calc(var(--lane) / var(--lanes) * 100% + 0.1875rem);
     width: calc(100% / var(--lanes) - 0.25rem);
@@ -346,7 +350,6 @@
   .week-block[data-pulled] {
     z-index: 2;
     border-color: #fff;
-    transition: height var(--tap) var(--ease);
   }
   /* The original stays as a ghost, and is gone while the copy flies to its place. */
   :is(.week-block, .week-chip)[data-ghost] {
