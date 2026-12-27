@@ -217,7 +217,7 @@ test('what repeats stands under today, is coming up once, and each day of it goe
 
   await pill(page, 'Today').click()
   await expect.poll(balcony).toEqual(['Today', EVERY])
-  await check(row(page, 'Water the balcony')).click()
+  await check(page, 'Water the balcony').click()
   await expect.poll(balcony).toEqual(['Today'])
   await pill(page, 'Coming up').click()
   await expect.poll(balcony).toEqual(['Sun 12 Sep', EVERY, 'Mon 13 Sep', 'Tue 14 Sep'])
