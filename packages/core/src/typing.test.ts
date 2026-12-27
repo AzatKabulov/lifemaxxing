@@ -434,20 +434,13 @@ describe('when it is not clear', () => {
     expect(problem('60 min')).toBe('What do you want to do?')
   })
 
-  test('repeating things come later', () => {
-    const sentence = 'Repeating comes later. For now, write the days, like "gym mon, wed, fri".'
-    expect(problem('gym every day')).toBe(sentence)
-    expect(problem('gym every monday 18:00')).toBe(sentence)
-    expect(read('daily standup 9:00')).toEqual(['Daily standup, today 09:00'])
-  })
-
   test('nothing at all is changed, also not the parts that were clear', () => {
     const { lines, changes } = understand(startedWorld(), { text: 'gym 18:00, 6pm', day: TODAY })
     expect([lines, changes]).toEqual([[], []])
   })
 
   test('nothing typed is no problem', () => {
-    expect(understand(startedWorld(), { text: ' ,\n ', day: TODAY })).toEqual({ lines: [], changes: [], problem: null })
+    expect(understand(startedWorld(), { text: ' ,\n ', day: TODAY })).toEqual({ lines: [], changes: [], problem: null, couldRepeat: false })
   })
 })
 

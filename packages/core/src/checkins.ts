@@ -1,11 +1,11 @@
 import { addItem, changeItem, cut, pinItem } from './actions.ts'
-import { apply, set, type Action, type Change, type Tables, type World } from './changes.ts'
+import { apply, rowId, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { dayStartOf, isStep, lengthOf, lifeMinutes, nowOf, profileOf, quickTasksOf, todayOf, windowOf } from './day.ts'
 import { changeDay, changeNote, dayRowOf, noteId, type CheckIn } from './days.ts'
 import { usualOf } from './known.ts'
 import { freeStart, itemsOn } from './lines.ts'
 import { projectsOf } from './projects.ts'
-import { fallsOn, isSeries, itemOf, occurrenceOf } from './repeat.ts'
+import { fallsOn, isSeries, itemOf, occurrenceId, occurrenceOf } from './repeat.ts'
 import type { Item, Rows } from './rows.ts'
 import { sealDay } from './sealing.ts'
 import { addDays, lifeDay, type Day } from './time.ts'
@@ -187,7 +187,11 @@ export const addBigThing: Action<{ day: Day; text: string }> = (world, { day, te
   const there = bigThingsOf(world.rows, day).map(({ id }) => id)
   const [line, ...rest] = text.trim() ? newLine(world, day, text) : []
   if (line?.op !== 'add') return []
-  return [line, ...rest, ...(there.length < MOST_BIG ? changeDay(world, day, { top3: [...there, line.row.id] }) : [])]
+  const here = { ...world, rows: apply(world.rows, [line, ...rest]) }
+  // Of something that repeats only this one day is a big thing, and a day needs a row of its own for that.
+  const id = here.rows.items.get(rowId(line))?.repeat ? occurrenceId(rowId(line), day) : rowId(line)
+  const big = there.length < MOST_BIG ? [...pinItem(here, { id }), ...changeDay(world, day, { top3: [...there, id] })] : []
+  return [line, ...rest, ...big]
 }
 
 /** What could be a big thing: what is due, what is left over, the longest of the day, then projects and quick tasks. */

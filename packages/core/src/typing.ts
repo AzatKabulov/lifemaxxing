@@ -1,17 +1,18 @@
 import { addItem, changeItem, finishItem, logMetric, type ItemFields } from './actions.ts'
 import { settingsOf } from './cards.ts'
 import { apply, rowId, type Change, type Tables, type World } from './changes.ts'
-import { profileOf, quickTasksOf, todayOf } from './day.ts'
+import { lifeMinutes, nowOf, profileOf, quickTasksOf, todayOf } from './day.ts'
+import { isOnlyHowOften, readRepeating, UNTIL_WHEN, type Repeating } from './every.ts'
 import { tickHabit } from './habit-actions.ts'
 import { habitOfItem, habitsOf, reachedOn, type Habit } from './habits.ts'
 import { usualOf } from './known.ts'
 import { itemsOn, linesOf } from './lines.ts'
-import { itemOf } from './repeat.ts'
+import { isSeries, itemOf, repeatOf } from './repeat.ts'
 import type { Item } from './rows.ts'
 import type { MetricKey } from './start.ts'
-import { formatLength, type Day } from './time.ts'
+import { addDays, formatLength, type Day } from './time.ts'
 import { partsOf, readDays, readLength, readTime, tidyText, toNumber, type Time, type Typed } from './when.ts'
-import { clockWords, dayWords, lengthWords } from './words.ts'
+import { clockWords, dayWords, lengthWords, repeatWords } from './words.ts'
 
 // "Tell me your day": simple typing that is understood without any AI. "gym 6pm 60 min", "2 glasses", "move gym to 6 pm".
 
@@ -24,32 +25,50 @@ export interface Understood {
   problem: string | null
 }
 
+export interface Typing extends Understood {
+  /** Only days like "mon wed fri" were said, so every week could be meant too. */
+  couldRepeat: boolean
+}
+
 const LONGEST_TEXT = 2000
 
+/** The things that were typed. "Gym mon wed, until June" is one thing, not two. */
+const thingsIn = (text: string): string[] => {
+  const things: string[] = []
+  for (const part of partsOf(text.slice(0, LONGEST_TEXT))) {
+    if (things.length > 0 && isOnlyHowOften(part)) things.push(`${things.pop()} ${part}`)
+    else things.push(part)
+  }
+  return things
+}
+
 /** What was typed. Without a word for the day, it is about the day that is open. */
-export function understand(world: World, { text, day }: { text: string; day: Day }): Understood {
+export function understand(world: World, { text, day }: { text: string; day: Day }): Typing {
   const lines: string[] = []
   const changes: Change[] = []
-  for (const part of partsOf(text.slice(0, LONGEST_TEXT))) {
+  const things = thingsIn(text)
+  for (const part of things) {
     // Each part sees what the ones before it did, and happens a moment later than those.
     const here = { ...world, rows: apply(world.rows, changes), now: new Date(world.now.getTime() + lines.length) }
     const thing = readThing(here, part, day)
-    if (typeof thing === 'string') return { lines: [], changes: [], problem: thing }
+    if (typeof thing === 'string') return { lines: [], changes: [], problem: thing, couldRepeat: false }
     lines.push(...thing.lines)
     changes.push(...thing.changes)
   }
-  return { lines, changes, problem: null }
+  return { lines, changes, problem: null, couldRepeat: things.length === 1 && lines.length > 1 }
 }
 
 /** What one part means, or a sentence that says what is missing. */
 export type Thing = Pick<Understood, 'lines' | 'changes'> | string
 
 export const NOT_YET = 'That day has not come yet.'
-const NO_REPEAT = 'Repeating comes later. For now, write the days, like "gym mon, wed, fri".'
-const EVERY = /\b(?:every|each) (?:day|morning|afternoon|evening|night|week|weekday|month|mon|tue|wed|thu|fri|sat|sun)/i
+const ONLY_PLANS = 'Only something to do can repeat.'
 
 function readThing(world: World, part: string, open: Day): Thing {
-  if (EVERY.test(part)) return NO_REPEAT
+  const typed: Typed = { text: part }
+  const repeating = readRepeating(typed, todayOf(world))
+  if (typeof repeating === 'string') return repeating
+  if (repeating) return readRepeated(world, part, typed, repeating, open)
   return readMove(world, part, open) ?? readSleep(world, part, open) ?? readRest(world, part, open)
 }
 
@@ -75,14 +94,68 @@ function readRest(world: World, part: string, open: Day): Thing {
   return planned(world, typed.text, days.length > 0 ? days : [open], when)
 }
 
+/** "gym every mon 7am". The words for how often are out of it already. */
+function readRepeated(world: World, part: string, typed: Typed, repeating: Repeating, open: Day): Thing {
+  const [, what = '', where = ''] = MOVE.exec(part) ?? []
+  if (what && isOnlyWhen(world, where) && typeof findOne(itemsThere(world, open), what) !== 'string') {
+    const isThere = findOne(itemsThere(world, open), what) !== null
+    return isThere ? 'Click on it to change how it repeats.' : `There is no "${what}" on this day.`
+  }
+  if (readSleep(world, typed.text, open)) return ONLY_PLANS
+
+  const length = readLength(typed)
+  const time = readTime(typed, repeating.part, casual(world))
+  const when = { ...time, length: length ?? time.length }
+  if (readLog(world.rows, typed.text) || /^(?:done|finished) .|. (?:done|finished)$/i.test(typed.text)) return ONLY_PLANS
+  if (/\b(?:until|till|ending)\b/i.test(typed.text)) return UNTIL_WHEN
+  const title = withCapital(typed.text.replace(/ to$/i, ''))
+  if (!title) return when.start === null ? 'What do you want to do?' : `What do you want to do at ${clockWords(world.rows, when.start)}?`
+
+  // It begins on the day that is open, but never on one that is over, or at a time that has passed.
+  const today = todayOf(world)
+  const until = when.start ?? when.window?.window_to
+  const isOver = typeof until === 'number' && until > 0 && lifeMinutes(world.rows, until) <= lifeMinutes(world.rows, nowOf(world))
+  const earliest = isOver ? addDays(today, 1) : today
+  const from = repeating.from ?? open
+  const rule = repeating.ruleFrom(from > earliest ? from : earliest)
+  if (!rule) return `${title} would end before it begins.`
+
+  // On all days it has the same time, so a free one today is not what counts.
+  const fields = { ...fieldsOf(when), ...(when.window && when.start === null && { start_min: when.window.window_from }) }
+  const changes = addItem(world, { title, day: rule.first, repeat: rule.repeat, ...usualOf(world.rows, title), ...fields })
+  if (changes.length === 0) return `${title} would end before it begins.`
+  return { lines: [itemWords(world, apply(world.rows, changes).items.get(rowId(changes[0]!))!)], changes }
+}
+
+/** Nothing but a day, a time or how often. */
+function isOnlyWhen(world: World, text: string): boolean {
+  const typed: Typed = { text: text.replace(/^(?=\d)/, 'at ') }
+  const repeating = readRepeating(typed, todayOf(world))
+  readDays(typed, todayOf(world))
+  readLength(typed)
+  readTime(typed, null, casual(world))
+  return repeating !== null && typed.text === ''
+}
+
 // ---------------------------------------------------------------------------
 // Words
 // ---------------------------------------------------------------------------
 const withCapital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** "today 18:00", or only "today". A quick task has none of it. */
-const whenWords = (world: World, item: Item) =>
-  item.day ? dayWords(world, item.day) + (item.start_min === null ? '' : ` ${clockWords(world.rows, item.start_min)}`) : ''
+/** "today 18:00", "every Mon and Wed 18:00", or only "today". A quick task has none of it. */
+function whenWords(world: World, item: Item): string {
+  if (!item.day) return ''
+  const repeat = repeatOf(item)
+  const clock = item.start_min === null ? '' : ` ${clockWords(world.rows, item.start_min)}`
+  return (repeat ? repeatWords(repeat, item.day) : dayWords(world, item.day)) + clock
+}
+
+/** "from Fri 12 Mar until Mon 31 May". When it begins today, only the end is worth a word. */
+function spanWords(world: World, item: Item): string {
+  const until = repeatOf(item)?.until
+  const starts = isSeries(item) && item.day !== todayOf(world) && `from ${dayWords(world, item.day!)}`
+  return [starts, until && `until ${dayWords(world, until)}`].filter(Boolean).join(' ')
+}
 
 const together = (...words: (string | false | null)[]) => words.filter(Boolean).join(', ')
 
@@ -91,7 +164,7 @@ function itemWords(world: World, item: Item): string {
   const metric = item.metric_id ? world.rows.metrics.get(item.metric_id) : undefined
   const counts = metric?.unit === 'min' ? ` ${metric.name.toLowerCase()}` : ''
   const length = item.length_min !== null && lengthWords(item.length_min) + counts
-  return together(item.title, whenWords(world, item), length, item.timing === 'flexible' && 'flexible', item.status === 'done' && 'done')
+  return together(item.title, whenWords(world, item), length, item.timing === 'flexible' && 'flexible', item.status === 'done' && 'done', spanWords(world, item))
 }
 
 // ---------------------------------------------------------------------------
