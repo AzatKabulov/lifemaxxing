@@ -112,17 +112,19 @@ export function searchNotes(rows: Tables, search: string): Note[] {
 }
 
 const PREVIEW = 200
+/** Lines after each other: "Tent, map, socks". A line that ends with a full stop needs no comma. */
+const flat = (lines: string) => lines.replaceAll(/([.,:;!?…])\n/g, '$1 ').replaceAll('\n', ', ')
 /** So many letters stand before the first hit, so one sees what it is about. */
 const BEFORE = 40
 
 /** A bit of its text: from the start, or around what was searched. The first line is left out when it is the name. */
 export function previewOf(note: Words, search = ''): string {
-  const lines = note.plain.split('\n')
-  const start = oneLine((note.title ? lines : lines.slice(1)).join(' '), PREVIEW)
+  const rest = note.title ? note.plain : note.plain.slice(note.plain.split('\n', 1)[0]!.length + 1)
+  const start = oneLine(flat(rest), PREVIEW)
   const words = wordsOf(search)
   if (words.length === 0 || words.some((word) => fold(start).includes(word))) return start
 
-  const text = note.plain.replaceAll('\n', ' ')
+  const text = flat(note.plain)
   const places = words.map((word) => fold(text).indexOf(word)).filter((place) => place >= 0)
   if (places.length === 0) return start
   const from = Math.min(...places) - BEFORE

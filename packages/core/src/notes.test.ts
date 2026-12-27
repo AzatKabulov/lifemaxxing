@@ -143,7 +143,7 @@ describe('the list', () => {
     const world = withNotes({ body: '\nBuy a tent\nand a map' }, { title: 'Trip', body: 'Buy a tent\nand a map' })
     expect(noteName(note(world))).toBe('Buy a tent')
     expect(previewOf(note(world))).toBe('and a map')
-    expect(previewOf(note(world, 2))).toBe('Buy a tent and a map')
+    expect(previewOf(note(world, 2))).toBe('Buy a tent, and a map')
     expect(noteName({ ...note(world), title: '', plain: '' })).toBe('New note')
   })
 
@@ -219,6 +219,7 @@ test('the download has every note with its words and its form, but no empty ones
       edited_at: '2027-03-10T10:00:00.000Z',
     },
   ])
+  expect(exportOf(withNotes({ body: 'Only words' })).tables.notes).toMatchObject([{ plain: 'Only words' }])
 })
 
 test('1,000 long notes are searched within a frame, for every letter that is typed', () => {
