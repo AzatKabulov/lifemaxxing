@@ -62,3 +62,21 @@ test('a new profile gets the start values from the design', async () => {
     ai_may_read_notes: false,
   })
 })
+
+const round = (values: string) =>
+  db.as(owner, `insert into public.focus_sessions (started_at, ends_at, work_min, break_min) values (${values}) returning paused_at, stopped_at`)
+
+test('a round of focus ends after it began, and its lengths make sense', async () => {
+  expect(await round(`'2027-03-10T08:00Z', '2027-03-10T08:25Z', 25, 5`)).toEqual([{ paused_at: null, stopped_at: null }])
+  await expect(round(`'2027-03-10T08:00Z', '2027-03-10T08:00Z', 25, 5`)).rejects.toThrow(/check constraint/)
+  await expect(round(`'2027-03-10T08:00Z', '2027-03-10T08:25Z', 0, 5`)).rejects.toThrow(/check constraint/)
+  await expect(round(`'2027-03-10T08:00Z', '2027-03-10T08:25Z', 25, 241`)).rejects.toThrow(/check constraint/)
+})
+
+test('a round stays when its task is gone for good', async () => {
+  const [item] = await db.as(owner, `insert into public.items (title) values ('A task') returning id`)
+  await db.as(owner, `insert into public.focus_sessions (item_id, started_at, ends_at) values ($1, now(), now() + interval '25 minutes')`, [item!.id])
+  await db.admin('delete from public.items where id = $1', [item!.id])
+  expect(await db.admin('select item_id from public.focus_sessions where item_id = $1', [item!.id])).toEqual([])
+  expect(await db.admin(`select count(*)::int as rounds from public.focus_sessions where item_id is null and work_min = 25`)).toEqual([{ rounds: 2 }])
+})
