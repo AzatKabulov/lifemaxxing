@@ -94,8 +94,8 @@ export function StepField(props: StepFieldProps) {
             comes.current = currentTarget !== document.activeElement
           }}
           onFocus={({ target }) => target.select()}
-          // In Safari nothing is marked any more when that click is over. A second click goes to a place in the text.
-          onClick={({ currentTarget }) => comes.current && currentTarget.select()}
+          // Safari would put the cursor into the text at the end of that click. A second click may do that.
+          onMouseUp={(event) => comes.current && event.preventDefault()}
           onBlur={onBlur}
           onKeyDown={onKeyDown}
         />

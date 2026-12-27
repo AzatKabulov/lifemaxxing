@@ -73,7 +73,7 @@ export async function carry(page: Page, from: Place, to: Place) {
 
 /**
  * Two habits of Safari. It never gives the keys to a button that is clicked, only to what lies around it, so a field that loses
- * them can't tell where they went. And when a click into marked text is over, nothing is marked any more.
+ * them can't tell where they went. And after a click into marked text nothing is marked any more, unless `mouseup` was stopped.
  */
 export const likeSafari = (page: Page) =>
   page.addInitScript(() => {
@@ -85,8 +85,13 @@ export const likeSafari = (page: Page) =>
       if (around) around.focus({ preventScroll: true })
       else (document.activeElement as HTMLElement | null)?.blur()
     })
-    window.addEventListener('mouseup', ({ target }) => {
-      if (target instanceof HTMLInputElement && target.type === 'text') target.setSelectionRange(target.value.length, target.value.length)
+    let isStopped = false
+    window.addEventListener('mouseup', (event) => {
+      isStopped = event.defaultPrevented
+    })
+    window.addEventListener('click', ({ target }) => {
+      if (isStopped || !(target instanceof HTMLInputElement) || target.type !== 'text') return
+      target.setSelectionRange(target.value.length, target.value.length)
     })
   })
 
