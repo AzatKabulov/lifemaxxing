@@ -358,5 +358,5 @@ test('on a small laptop the days and the end of the list are in sight, and on a 
 test('what is changed here reaches the server', async ({ page }) => {
   await openTasks(page)
   await add(page, 'Stamps by Friday')
-  await expect.poll(async () => (await onTwin(page, 'items')).some((one) => 'title' in one && one.title === 'Stamps' && one.due_day === '2027-09-17')).toBe(true)
+  await expect.poll(async () => (await onTwin(page, 'items')).some((one) => 'due_day' in one && one.title === 'Stamps' && one.due_day === '2027-09-17')).toBe(true)
 })
