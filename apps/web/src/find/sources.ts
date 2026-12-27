@@ -1,7 +1,7 @@
 import {
   dayNamed, dayWords, editedWords, findHabits, findItems, findProjects, foundWords, formatDay, howWell, noteName, searchNotes, type Day, type World,
 } from '@lifemaxxing/core'
-import { CalendarDays, Circle, CircleCheck, FolderOpen, SquarePen, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Circle, CircleCheck, FolderOpen, SquarePen, Timer, type LucideIcon } from 'lucide-react'
 import { habitIcon } from '../cards/habitWords.ts'
 import { iconNamed } from '../parts/icons.ts'
 import { MENU, type PagePath } from '../shell/pages.ts'
@@ -20,6 +20,8 @@ export interface Go {
   openProject: (id: string) => void
   /** On its page. An id that has no note yet begins a new one. */
   openNote: (id: string) => void
+  /** With the usual times, for no task. */
+  startFocus: () => void
 }
 
 export interface Found {
@@ -50,6 +52,7 @@ interface FindAction {
 
 export const ACTIONS: readonly FindAction[] = [
   { title: 'New note', words: 'write', icon: SquarePen, run: (go) => go.openNote(crypto.randomUUID()) },
+  { title: 'Start a focus round', words: 'timer', icon: Timer, run: (go) => go.startFocus() },
 ]
 
 const MOST_NOTES = 6
