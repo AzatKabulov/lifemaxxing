@@ -46,12 +46,12 @@ jobs:
       - run: pnpm build
       - run: pnpm check:size
 
-  # All browser tests in one go take longer than 15 minutes. So three computers share them.
+  # All browser tests in one go take longer than 15 minutes. So five computers share them.
   main-flows:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -65,7 +65,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
       - run: pnpm --filter @lifemaxxing/web exec playwright install --with-deps chromium
         if: steps.browser.outputs.cache-hit != 'true'
-      - run: pnpm e2e --project=chrome --shard=${{ matrix.part }}/3
+      - run: pnpm e2e --project=chrome --shard=${{ matrix.part }}/5
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
