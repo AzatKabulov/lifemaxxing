@@ -27,6 +27,13 @@ const rowOf = (world: World, day: Day = YESTERDAY) => dayRowOf(world.rows, day)
 /** Yesterday, with 1 of 2 lines done and 3 of 6 glasses. */
 const usual = () => log(finish(plan(plan(startedWorld(), 'Gym', { start_min: h(14) }), 'Read'), 'Gym'), { metric: 'water_ml', value: 750, day: YESTERDAY })
 
+/** The same seal, but with the score that other rules gave it back then. */
+const withScore = (world: World, score: number, day: Day = YESTERDAY) => {
+  const row = rowOf(world, day)!
+  const stamp = String(row.facts!.stamp).replace(/-.*/, `-${score}`)
+  return after(world, set('days', row, { score, facts: { ...row.facts, stamp } }))
+}
+
 /** What a check-in writes when it moves a line on. */
 const leave = (world: World, title: string, day: Day | null) => {
   const { id } = find(world, title)
@@ -225,6 +232,18 @@ describe('sealing a day', () => {
     expect(daysToSeal({ ...one, rows: { ...turned, days: one.rows.days } })).toEqual([])
   })
 
+  test('of two laptops at the same time never keeps the score of one with the facts of the other', () => {
+    const start = seal(usual())
+    const drunk = log(start, { metric: 'water_ml', value: 750, day: YESTERDAY })
+    const one = sealDay(drunk, { day: YESTERDAY })
+    // The other one has heard of the water, but not of the seal. Its score is the one from before, so it doesn't change.
+    const reopened = after(drunk, reopenItem(drunk, { id: find(drunk, 'Gym').id }))
+    const both = after(reopened, [...one, ...sealDay(reopened, { day: YESTERDAY })])
+    expect(dayScoreOf(both, YESTERDAY)).toBe(50)
+    expect(rowOf(seal(both))).toMatchObject({ score: 50, facts: factsOf(both.rows, YESTERDAY) })
+    expect(daysToSeal(seal(both))).toEqual([])
+  })
+
   test('a day without anything to fill has facts and no score', () => {
     const start = startedWorld()
     const goals = [...start.rows.metric_targets.values()].flatMap((goal) => set('metric_targets', goal, { value: 0 }))
@@ -290,8 +309,7 @@ describe('which days have to be sealed', () => {
   ])('a sealed one stays as it is %s', (_, move) => {
     const world = move({ ...seal(usual()), now: new Date('2027-03-12T20:00:00Z') })
     expect(daysToSeal(world)).toEqual([])
-    const other = after(world, set('days', rowOf(world)!, { score: 77 }))
-    expect(dayScoreOf(other, YESTERDAY)).toBe(77)
+    expect(dayScoreOf(withScore(world, 77), YESTERDAY)).toBe(77)
   })
 
   test.each<[string, (world: World) => Change[]]>([
@@ -359,9 +377,7 @@ describe('which days have to be sealed', () => {
 
 describe('the score to show', () => {
   test('is the sealed one, also when the rules or a later version would say something else', () => {
-    const world = seal(usual())
-    const other = after(world, set('days', rowOf(world)!, { score: 77 }))
-    expect(dayScoreOf(other, YESTERDAY)).toBe(77)
+    expect(dayScoreOf(withScore(seal(usual()), 77), YESTERDAY)).toBe(77)
   })
 
   test('is worked out as soon as something of the day was changed, before it is sealed again', () => {
@@ -372,7 +388,7 @@ describe('the score to show', () => {
 
   test('is worked out as long as the day is not over, also when it was sealed in the evening', () => {
     const evening = seal(log(startedWorld(), { metric: 'water_ml', value: 750 }), TODAY)
-    const other = after(evening, set('days', rowOf(evening, TODAY)!, { score: 77 }))
+    const other = withScore(evening, 77, TODAY)
     expect(dayScoreOf(other, TODAY)).toBe(50)
     const newer = after(other, set('days', rowOf(other, TODAY)!, { facts: { v: 2 } }))
     expect(dayScoreOf(newer, TODAY)).toBe(50)

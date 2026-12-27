@@ -18,7 +18,10 @@ type Feelings = Feeling['metric']
 /** The numbers of one day. What is missing was not logged: that is unknown, and not zero. */
 export type Facts = {
   readonly v: typeof VERSION
-  /** A short sum of everything the day was made of. When it is different, something of the day was changed. */
+  /**
+   * A short sum of everything the day was made of, and the score it got: "1q3fz0k-55". When it is different, something
+   * of the day was changed. With the score in it, a score and facts of two different seals never pass as one.
+   */
   readonly stamp: string
   /** What was logged, by the key of its metric. */
   readonly logged: { readonly [Key in Exclude<MetricKey, Feelings>]?: number }
@@ -70,6 +73,8 @@ function asPlanned(rows: Tables, day: Day): Tables {
   return gone.length > 0 ? { ...rows, items: new Map([...rows.items, ...gone.map((item) => [item.id, item] as const)]) } : rows
 }
 
+const plannedScoreOf = (rows: Tables, day: Day): number | null => scoreOf(asPlanned(rows, day), day)
+
 /** The rings of a day to show. What a check-in has moved on still counts as not done. */
 export const dayRingsOf = (rows: Tables, day: Day): Ring[] => ringsOf(asPlanned(rows, day), day)
 
@@ -92,6 +97,7 @@ function stampOf(rows: Tables, day: Day): string {
   return short([...logs, ...tasks].toSorted(byText).concat(`${targetOn(rows, 'water_ml', day)?.value}`).join(' '))
 }
 
+const stampFor = (rows: Tables, day: Day, score: number | null) => `${stampOf(rows, day)}-${score}`
 const stampedAs = ({ facts }: Rows['days']) => (facts as Facts | null)?.stamp
 
 /** A night always ends on its day and begins before that, so 23:30 and 00:30 are one hour apart. */
@@ -121,7 +127,7 @@ export function factsOf(rows: Tables, day: Day): Facts | null {
   const starts = done.flatMap(({ start_min }) => (start_min === null ? [] : [lifeMinutes(rows, start_min)]))
   return {
     v: VERSION,
-    stamp: stampOf(rows, day),
+    stamp: stampFor(rows, day, plannedScoreOf(rows, day)),
     logged: known(amounts),
     felt: known(felt),
     ...(night && { night }),
@@ -142,13 +148,13 @@ const isNewer = (row: Rows['days'] | undefined) => ((row?.facts?.v as number | u
  * place of now: after a flight or with another start of the day, every old day would want a new seal.
  */
 const fits = (rows: Tables, row: Rows['days']): boolean =>
-  isNewer(row) || (row.sealed_at !== null && stampedAs(row) === stampOf(rows, row.day))
+  isNewer(row) || (row.sealed_at !== null && stampedAs(row) === stampFor(rows, row.day, row.score))
 
 /** The score of a day to show. An old day has the one of its seal, as long as that is right. */
 export function dayScoreOf(world: World, day: Day): number | null {
   const { rows } = world
   const row = dayRowOf(rows, day)
-  return row?.facts && day < todayOf(world) && fits(rows, row) ? row.score : scoreOf(asPlanned(rows, day), day)
+  return row?.facts && day < todayOf(world) && fits(rows, row) ? row.score : plannedScoreOf(rows, day)
 }
 
 /**
@@ -162,8 +168,7 @@ export const sealDay: Action<{ day: Day }> = (world, { day }) => {
   if (day > today || (row?.facts && fits(rows, row))) return []
   const facts = factsOf(rows, day)
   if (!facts) return row ? set('days', row, { score: null, facts: null, sealed_at: null }) : []
-  const score = scoreOf(asPlanned(rows, day), day)
-  return changeDay(world, day, { score, facts, sealed_at: day < today ? world.now.toISOString() : null })
+  return changeDay(world, day, { score: plannedScoreOf(rows, day), facts, sealed_at: day < today ? world.now.toISOString() : null })
 }
 
 /** The days that are over and have no seal, or one that is not right any more. The oldest comes first. */
