@@ -226,6 +226,8 @@ test('the white shape lies on what is picked, also when the window changed befor
 
 test('the white shape slides all the way, also when the browser tells the size in between', async ({ page }) => {
   await openIn(page, 'phthalo', '/parts')
+  // When the font comes in the middle of it, the pills get other widths, and then the shape is right to start again.
+  await still(page)
   const slide = await page.getByRole('radio', { name: 'Deep 50/10' }).evaluate(async (pill: HTMLElement) => {
     pill.click()
     await Promise.resolve()
