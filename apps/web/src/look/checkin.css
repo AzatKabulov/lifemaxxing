@@ -234,7 +234,9 @@
   gap: 0.55rem;
   margin-top: 1.5rem;
 }
+/* The dots at the end of a long name only come in a block. */
 .ideas .pill {
+  display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

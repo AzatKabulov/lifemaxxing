@@ -116,6 +116,14 @@ test('in every window size, a name can be as long as it wants: it stays inside, 
         return parts.filter(({ place }) => place.left < left || place.right > right).map(({ one }) => one.outerHTML.slice(0, 80))
       })
       expect(outside).toEqual([])
+      // What is too long ends with dots. In a flex box there would be none, and the last letter is cut through.
+      const cut = await step(page).evaluate((box) =>
+        [...box.querySelectorAll('button, span')]
+          .filter((one) => one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).overflow === 'hidden')
+          .filter((one) => getComputedStyle(one).textOverflow !== 'ellipsis' || getComputedStyle(one).display !== 'block')
+          .map((one) => one.textContent),
+      )
+      expect(cut).toEqual([])
     }
   }
   await openDay(page, { at: '08:00', morning: true })
