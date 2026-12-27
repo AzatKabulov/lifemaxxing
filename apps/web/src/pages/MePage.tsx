@@ -35,15 +35,16 @@ export function MePage() {
   const isThere = known !== undefined
   return (
     <>
-      <PageHead title="Me">
-        <ColorPicker />
-      </PageHead>
-      <div className="cards max-w-[96rem] min-[1100px]:grid-cols-2">
+      <PageHead title="Me" />
+      <div className="cards max-w-[132rem] min-[1100px]:grid-cols-2">
         <div className={COLUMN}>
           <Held isThere={isThere}>
             <You world={world} profile={profile} />
           </Held>
           <Card title="Look and sound">
+            <div className="mt-3 mb-2 flex">
+              <ColorPicker />
+            </div>
             <Switch
               label="Sounds"
               help="Short and soft, when you tick or pour something"

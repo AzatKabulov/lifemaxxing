@@ -472,13 +472,22 @@ test('the water has the color of the page, and stays cool in a warm one', async 
       const [red, green, blue] = canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height * 0.94, 1, 1).data
       return { red: red!, green: green!, blue: blue! }
     })
+  /** The colors are on the page Me. */
+  const pick = async (name: string) => {
+    await page.getByRole('link', { name: 'Me', exact: true }).click()
+    await page.getByRole('radio', { name }).click()
+    await page.getByRole('link', { name: 'Today', exact: true }).click()
+    await expect(page.getByRole('main')).toHaveCount(1)
+    await glass(page).scrollIntoViewIfNeeded()
+    await atRest(page)
+  }
   const phthalo = await deep()
   expect(phthalo.green).toBeGreaterThan(phthalo.blue)
-  await page.getByRole('radio', { name: 'Midnight blue' }).click()
+  await pick('Midnight blue')
   const midnight = await deep()
   expect(midnight.blue).toBeGreaterThan(midnight.green + 40)
   for (const name of ['Dark red', 'Burnt orange', 'Gold']) {
-    await page.getByRole('radio', { name }).click()
+    await pick(name)
     const { red, green, blue } = await deep()
     expect(Math.min(green, blue), name).toBeGreaterThan(red)
   }

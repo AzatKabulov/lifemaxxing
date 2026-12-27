@@ -3,7 +3,7 @@
   .cards-edit {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: start;
-    max-width: 104rem;
+    max-width: 132rem;
   }
   /* It stays in sight while the list scrolls. */
   .edit-look {
@@ -177,7 +177,7 @@
   @media (width < 700px) {
     .small-box.small-box {
       min-height: 1.625rem;
-      font-size: 0.9375rem;
+      font-size: 1rem;
     }
     .small-box svg {
       width: 1rem;
