@@ -23,7 +23,7 @@ const HELP =
 
 /** What belongs together stands together, and the biggest tables come last. */
 const ORDER: readonly ExportedTable[] = [
-  'profiles', 'areas', 'metrics', 'metric_targets', 'cards', 'projects', 'habits', 'days', 'item_days', 'items', 'logs',
+  'profiles', 'areas', 'metrics', 'metric_targets', 'cards', 'projects', 'habits', 'days', 'item_days', 'notes', 'items', 'logs',
 ]
 
 type Fields = Record<string, unknown>

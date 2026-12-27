@@ -29,6 +29,17 @@ test('a score stays between 0 and 100', async () => {
   )
 })
 
+test('a note can be empty or very long, and it begins unpinned and without a day', async () => {
+  const [note] = await db.as(owner, `insert into public.notes default values returning title, body, plain, pinned, day, deleted_at`)
+  expect(note).toEqual({ title: '', body: {}, plain: '', pinned: false, day: null, deleted_at: null })
+  const long = JSON.stringify({ text: 'word '.repeat(500_000) })
+  expect(await db.as(owner, `insert into public.notes (body) values ($1) returning pinned`, [long])).toHaveLength(1)
+})
+
+test('the text of a note is an object', async () => {
+  await expect(db.as(owner, `insert into public.notes (body) values ('[]')`)).rejects.toThrow(/check constraint/)
+})
+
 test('only the seven colors are accepted', async () => {
   await expect(db.as(owner, `insert into public.profiles (color) values ('pink')`)).rejects.toThrow(/check constraint/)
 })
