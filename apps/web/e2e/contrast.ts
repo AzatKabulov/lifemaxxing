@@ -82,10 +82,14 @@ function findText(): Piece[] {
     if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.closest('[inert], [aria-disabled="true"]')) continue
     if (!field.value && !field.placeholder) continue
     const color = getComputedStyle(field, field.value ? undefined : '::placeholder').color
-    const { paddingLeft, paddingTop } = getComputedStyle(field)
+    const { paddingLeft, paddingTop, lineHeight, fontSize } = getComputedStyle(field)
     const [side, top] = [Number.parseFloat(paddingLeft), Number.parseFloat(paddingTop)]
     const { x, y, width, height } = field.getBoundingClientRect()
-    add(field, field.value || field.placeholder, color, [new DOMRect(x + side, y + top, width - 2 * side, height - 2 * top)])
+    // The words of a field with one line stand in its middle. The line around the field is not behind them.
+    const inner = height - 2 * top
+    const line = Number.parseFloat(lineHeight) || Number.parseFloat(fontSize) * 1.3
+    const tall = field instanceof HTMLInputElement ? Math.min(inner, line) : inner
+    add(field, field.value || field.placeholder, color, [new DOMRect(x + side, y + top + (inner - tall) / 2, width - 2 * side, tall)])
   }
   return pieces
 }
