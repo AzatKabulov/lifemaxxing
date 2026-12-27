@@ -57,7 +57,8 @@ function hasNews(planner: Store): boolean {
 
 function recall(world: World): Kept | null {
   const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as Kept | null
-  return kept && !isOver(world, kept) && !isFinished(world, kept) ? kept : null
+  // The score is looked at after the end, so there it goes on until "Good night".
+  return kept && !isOver(world, kept) && (kept.step === LAST || !isFinished(world, kept)) ? kept : null
 }
 
 export interface Opened extends Kept {
