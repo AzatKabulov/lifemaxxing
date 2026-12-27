@@ -54,6 +54,30 @@ for (const [width, height] of [[1920, 950], [1440, 900], [900, 900]] as const) {
   })
 }
 
+// A busy computer draws late, and the next click can come before the next picture.
+test.describe('before anything is drawn again', () => {
+  test.use({ viewport: { width: 900, height: 900 } })
+  for (const card of names) {
+    test(`under the hand is still the same suggestion of "${card}"`, async ({ page }) => {
+      const { wanted, places } = await look(page, card)
+      const [x, y] = places[0]!
+      await page.mouse.move(x, y)
+      const below = await page.evaluate(async ([left, top]) => {
+        const button = () => document.elementFromPoint(left, top)?.closest('button')
+        let isDrawn = false
+        requestAnimationFrame(() => {
+          isDrawn = true
+        })
+        button()!.click()
+        // React changes the page right after the click, still before any picture.
+        for (let i = 0; i < 20; i += 1) await Promise.resolve()
+        return { isDrawn, isAdded: button()?.ariaPressed, name: button()?.getAttribute('aria-label') }
+      }, [x, y] as const)
+      expect(below).toEqual({ isDrawn: false, isAdded: 'true', name: wanted[0] })
+    })
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   for (const card of names) {
