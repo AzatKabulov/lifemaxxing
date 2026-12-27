@@ -2,7 +2,7 @@ import { COLORS } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
 import { check, dayList, message, openDay, sheet, undo, words } from './day.ts'
-import { clickFast, spot } from './hand.ts'
+import { clickFast, likeSafari, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 import { forgetCopy, onTwin } from './twin.ts'
@@ -185,6 +185,21 @@ test.describe('my projects', () => {
     await page.keyboard.press('Escape')
     await expect(steps(page, 'Kitchen')).toHaveText(['Measure'])
     await expect(projects(page).getByRole('button', { name: /^Paused or done/ })).toHaveCount(0)
+  })
+
+  test('a click on "+" adds a step, and the field goes on waiting for the next one, in Safari too', async ({ page }) => {
+    await likeSafari(page)
+    await openToday(page)
+    await addProject(page, 'Kitchen')
+    await project(page, 'Kitchen').getByRole('button', { name: 'step for Kitchen' }).click()
+    const add = project(page, 'Kitchen').getByRole('button', { name: 'Add this step' })
+    // Nothing is typed yet, so there is nothing to add.
+    await add.click()
+    await page.keyboard.type('Measure')
+    await add.click()
+    await page.keyboard.type('Pick a color')
+    await page.keyboard.press('Enter')
+    await expect(steps(page, 'Kitchen')).toHaveText(['Measure', 'Pick a color'])
   })
 
   test('works with the keys only, and they never get lost', async ({ page }) => {

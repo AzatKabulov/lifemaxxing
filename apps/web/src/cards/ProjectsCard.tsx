@@ -191,6 +191,10 @@ function NewStep({ project, isFirst }: { project: Project; isFirst: boolean }) {
     const title = text?.trim()
     if (title && tell(`${title} added`, (now) => addStep(now, { project_id: project.id, title }))) setText('')
   }
+  const onAdd = () => {
+    add()
+    field.current?.focus()
+  }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') add()
@@ -222,7 +226,7 @@ function NewStep({ project, isFirst }: { project: Project; isFirst: boolean }) {
           if (!text && !event.currentTarget.parentElement?.contains(event.relatedTarget)) setText(null)
         }}
       />
-      <RoundButton label="Add this step" kind="white" onClick={add}>
+      <RoundButton label="Add this step" kind="white" onClick={onAdd}>
         <Plus className="size-5" />
       </RoundButton>
     </div>
