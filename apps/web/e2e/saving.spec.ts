@@ -41,7 +41,7 @@ test('a second tab follows at once', async ({ page, context }) => {
 test('without a connection it says so after a while, and saves by itself later', async ({ page, context }) => {
   // The narrowest laptop: when the words come, there is still room for them, and nothing moves.
   await page.setViewportSize({ width: 1280, height: 750 })
-  await page.goto('/')
+  await page.goto('/me')
   await expect.poll(() => profile(page)).toMatchObject({ color: 'phthalo' })
   const late = page.getByText('Not saved yet')
   await page.clock.install()
@@ -49,7 +49,7 @@ test('without a connection it says so after a while, and saves by itself later',
   await color(page, 'Violet').click()
   await shows(page, 'violet')
   await expect(late).toHaveCount(0)
-  const card = page.getByRole('region', { name: 'Day list' })
+  const card = page.getByRole('region', { name: 'You', exact: true })
   const places = async () => [await card.boundingBox(), await color(page, 'Violet').boundingBox()]
   await still(page)
   const before = await places()
@@ -120,8 +120,11 @@ test('when the browser can keep nothing itself, it asks before the page is close
 test('the very first start without a server says so, and goes on when it is there', async ({ page }) => {
   await page.clock.install()
   await page.addInitScript(() => localStorage.setItem('twin-off', ''))
-  await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/day, \d+ /)
+  // A color can be picked before anything was loaded. It counts, whatever the server says later.
+  await page.goto('/me')
+  await color(page, 'Burnt orange').click()
+  await page.getByRole('link', { name: 'Today', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 }).last()).toContainText(/day, \d+ /)
   const again = page.getByRole('button', { name: 'Try again' })
   await expect(page.getByLabel('Loading')).toBeVisible()
   await expect(again).toHaveCount(0)
@@ -131,8 +134,6 @@ test('the very first start without a server says so, and goes on when it is ther
   await page.clock.runFor(6000)
   await expect(page.getByText('Check your internet')).toBeVisible()
 
-  // A color can be picked before anything was loaded. It counts, whatever the server says later.
-  await color(page, 'Burnt orange').click()
   // From here on nothing in the page happens by itself, so it is the click that brings the planner.
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
   await page.evaluate(() => localStorage.removeItem('twin-off'))

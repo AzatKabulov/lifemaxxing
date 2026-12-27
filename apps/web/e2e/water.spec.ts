@@ -135,7 +135,7 @@ test('"Undo" takes back the newest one, also when it was typed, until nothing is
 test('ten fast clicks count ten times, on the button and on the glass', async ({ page }) => {
   await openDay(page)
   await still(page)
-  await glass(page).scrollIntoViewIfNeeded()
+  await button(page, '+ glass').scrollIntoViewIfNeeded()
   await clickFast(page, Array.from<Awaited<ReturnType<typeof spot>>>({ length: 10 }).fill(await spot(button(page, '+ glass'))), 60)
   await says(page, { glasses: '14', liters: '3.5 of 1.5 L' })
   const spots = [0.2, 0.8, 0.5, 0.3, 0.7, 0.4, 0.6, 0.5, 0.25, 0.75].map((across) => spot(glass(page), across, 0.6))
@@ -463,6 +463,8 @@ test('with less motion the new level is simply there', async ({ page }) => {
 })
 
 test('the water has the color of the page, and stays cool in a warm one', async ({ page }) => {
+  // Four times to the page Me and back, and each time the water comes to rest.
+  test.setTimeout(45_000)
   await countPictures(page)
   await openDay(page)
   await glass(page).scrollIntoViewIfNeeded()

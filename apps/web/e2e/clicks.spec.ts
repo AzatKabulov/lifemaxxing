@@ -9,6 +9,7 @@ import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 // The preview once swallowed fast clicks during a move. These tests click with a real mouse, as fast as a hand can.
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
+const quick = (page: Page) => page.getByRole('region', { name: 'Quick tasks' })
 
 test('7 different controls within a second, and all 7 count', async ({ page }) => {
   await page.goto('/parts')
@@ -41,19 +42,20 @@ test.describe('on the Today page', () => {
     await openDay(page)
     await still(page)
     const spots = [
+      // First, because new lines push the cards below the list down. A quick task that is done is a line of the day too.
+      await spot(quick(page).getByRole('button', { name: /^Done/ })),
       await spot(check(page, 'Read 20 pages')),
       await spot(check(page, 'Gym')),
       await spot(check(page, 'Call Mum')),
       await spot(check(page, 'Evening close')),
       await spot(suggestion(page, 'Meditate')),
       await spot(suggestion(page, 'Plan tomorrow')),
-      await spot(page.getByRole('radio', { name: 'Dark red' })),
     ]
     await clickFast(page, spots, 120)
-    await expect(page.getByRole('button', { name: 'Done (7)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Done (8)' })).toBeVisible()
     expect(await dayList(page)).toEqual({ Anytime: ['any Meditate, 10 min'], Evening: ['21:00 Plan tomorrow, fixed, 10 min'] })
-    await expect(page.getByRole('region', { name: 'Rings' })).toContainText('7 of 9 done')
-    await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
+    await expect(page.getByRole('region', { name: 'Rings' })).toContainText('8 of 10 done')
+    await expect(quick(page).locator('.quick-card:not([data-gone])')).toHaveCount(2)
   })
 
   test('7 clicks and a drag in between all count, also a click on the line that still flies', async ({ page }) => {
@@ -63,6 +65,7 @@ test.describe('on the Today page', () => {
     const [across] = await spot(read)
     const [morning, height] = await spot(page.getByText('All done'))
     const spots = [
+      await spot(quick(page).getByRole('button', { name: /^Done/ })),
       await spot(check(page, 'Gym')),
       await spot(check(page, 'Call Mum')),
       await spot(check(page, 'Evening close')),
@@ -70,12 +73,11 @@ test.describe('on the Today page', () => {
       [across, height + 6] as const,
       await spot(suggestion(page, 'Meditate')),
       await spot(suggestion(page, 'Plan tomorrow')),
-      await spot(page.getByRole('radio', { name: 'Dark red' })),
     ]
     await clickFast(page, spots, 100)
-    await expect(page.locator('html')).toHaveAttribute('data-color', 'red')
-    await expect(page.getByRole('region', { name: 'Rings' })).toContainText('7 of 9 done')
-    await page.getByRole('button', { name: 'Done (7)' }).click()
+    await expect(quick(page).locator('.quick-card:not([data-gone])')).toHaveCount(2)
+    await expect(page.getByRole('region', { name: 'Rings' })).toContainText('8 of 10 done')
+    await page.getByRole('button', { name: 'Done (8)' }).click()
     const { Done, ...open } = await dayList(page)
     expect(open).toEqual({ Anytime: ['any Meditate, 10 min'], Evening: ['21:00 Plan tomorrow, fixed, 10 min'] })
     // It was dragged into the morning and ticked there.

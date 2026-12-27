@@ -297,8 +297,10 @@ for (const { key, name } of COLORS) {
     const { ends, friend, hides, night, rest } = life
 
     await openDay(page, { at: '07:00', empty: true })
+    await link(page, 'Me').click()
     await page.getByRole('radio', { name }).click()
     await expect(page.locator('html')).toHaveAttribute('data-color', key)
+    await link(page, 'Today').click()
     await morning(page, life)
     await setUp(page)
     await cards(page, life)
