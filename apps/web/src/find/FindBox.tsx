@@ -7,6 +7,7 @@ import { ProjectSheet } from '../cards/ProjectSheet.tsx'
 import { LineSheet } from '../day/LineSheet.tsx'
 import { useWriteDown } from '../day/useWriteDown.ts'
 import { Dialog } from '../parts/Layer.tsx'
+import { usePlannerState } from '../planner/usePlanner.ts'
 import { useWorld } from '../planner/useWorld.ts'
 import { SOURCES, type Found, type Go } from './sources.ts'
 
@@ -73,6 +74,7 @@ interface SearchProps {
 
 /** The keys stay in the field. Up and down go through what was found, and Enter takes it. */
 function Search({ world, day, go, onClose }: SearchProps) {
+  const isThere = usePlannerState(({ rows }) => rows !== null)
   const write = useWriteDown()
   const id = useId()
   const [text, setText] = useState('')
@@ -108,7 +110,7 @@ function Search({ world, day, go, onClose }: SearchProps) {
       if (write(words, day)) onClose()
     },
   })
-  if (meant.lines.length > 0) {
+  if (isThere && meant.lines.length > 0) {
     groups.push({ name: 'Add', options: [add('add', meant, typed), ...(weekly?.lines.length ? [add('weekly', weekly, `${typed} every week`)] : [])] })
   }
   const filled = groups.filter(({ options }) => options.length > 0)
@@ -189,7 +191,7 @@ function Search({ world, day, go, onClose }: SearchProps) {
           </div>
         ))}
         <p id={`${id}-words`} className="find-words" aria-live="polite">
-          {options.length === 0 ? meant.problem : null}
+          {options.length > 0 ? null : isThere ? meant.problem : 'Your planner is still loading.'}
         </p>
       </div>
     </div>

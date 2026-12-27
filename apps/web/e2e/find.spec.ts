@@ -4,7 +4,7 @@ import { weakText } from './contrast.ts'
 import { check, field, message, openDay, sheet, words } from './day.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
-import { onTwin } from './twin.ts'
+import { forgetCopy, onTwin, plugIn, unplug } from './twin.ts'
 
 // Ctrl+K on the made-up Friday: one box to add, find or go somewhere.
 test.use({ timezoneId: 'UTC' })
@@ -123,6 +123,20 @@ test('opened again at once, it is empty and has the keys', async ({ page }) => {
   await page.keyboard.press('Control+k')
   await page.keyboard.type('gym')
   await expect(box(page)).toHaveValue('gym')
+})
+
+test('before the rows are there it only goes to pages, and it says why', async ({ page }) => {
+  await openDay(page)
+  await unplug(page)
+  await forgetCopy(page)
+  await page.goto('/edit')
+  await page.getByRole('progressbar', { name: 'Loading' }).waitFor()
+  await open(page)
+  await box(page).fill('call')
+  await expect(page.getByText('Your planner is still loading.')).toBeVisible()
+  await expect(options(page)).toHaveCount(0)
+  await plugIn(page)
+  await expect(picked(page)).toHaveText(/^Call Mum/)
 })
 
 test('up and down go round, and a sheet that is open stays', async ({ page }) => {
