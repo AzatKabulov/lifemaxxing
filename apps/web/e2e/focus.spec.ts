@@ -26,10 +26,11 @@ const counted = async (page: Page) =>
   )
 const minutes = async (page: Page) => (await counted(page)).map(({ value }) => value)
 const rounds = async (page: Page) => (await onTwin(page, 'focus_sessions')) as unknown as { stopped_at: string | null }[]
-/** The button in the sheet of a line. "Focus" is also something a line can count as, but that is no button. */
+const START = 'Start a focus round'
+/** With the button in the sheet of a line. */
 const focusOn = async (page: Page, title: string) => {
   await words(page, title).click()
-  await sheet(page).getByRole('button', { name: 'Focus', exact: true }).click()
+  await sheet(page).getByRole('button', { name: START }).click()
   await expect(sheet(page)).toHaveCount(0)
 }
 
@@ -235,7 +236,7 @@ test('any line starts a round, and the card says what it is for', async ({ page 
   await page.getByRole('button', { name: 'Done (3)' }).click()
   await words(page, 'Deep work').click()
   await expect(sheet(page).getByRole('button', { name: 'Remove' })).toBeVisible()
-  await expect(sheet(page).getByRole('button', { name: 'Focus', exact: true })).toHaveCount(0)
+  await expect(sheet(page).getByRole('button', { name: START })).toHaveCount(0)
 })
 
 test('a line that repeats keeps its name in the round, also after a reload', async ({ page }) => {
@@ -243,6 +244,12 @@ test('a line that repeats keeps its name in the round, also after a reload', asy
   await page.getByRole('textbox', { name: 'Tell me your day' }).fill('Piano every day')
   await page.keyboard.press('Enter')
   await expect(words(page, 'Piano')).toHaveCount(1)
+  // For all of them there is no round, only for one day.
+  await words(page, 'Piano').click()
+  await sheet(page).getByRole('radio', { name: 'From here on' }).click()
+  await expect(sheet(page).getByRole('button', { name: START })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
   await focusOn(page, 'Piano')
   await expect(message(page)).toContainText('Piano: focus until 13:35')
   await expect(words(page, 'Piano')).toHaveCount(1)
@@ -250,6 +257,34 @@ test('a line that repeats keeps its name in the round, also after a reload', asy
   await page.reload()
   await expect(message(page)).toContainText('Piano: 25 focus minutes')
   await expect(button(page, 'What is it for? Piano')).toBeVisible()
+})
+
+test('a task on the page Tasks starts one, with what was just typed there', async ({ page }) => {
+  await openDay(page)
+  await page.goto('/tasks')
+  await page.getByRole('main').getByRole('button', { name: /^Buy milk/ }).click()
+  await sheet(page).getByRole('textbox', { name: 'What' }).fill('Buy oat milk')
+  await sheet(page).getByRole('button', { name: START }).click()
+  await expect(message(page)).toContainText('Buy oat milk: focus until 13:35')
+  await expect(page).toHaveTitle('Focus until 13:35')
+  await page.goto('/')
+  await expect(ring(page)).toHaveAccessibleName('25:00 left, round 1 today')
+  await expect(card(page)).toContainText('Buy oat milk')
+})
+
+test('Ctrl+K starts one from any page', async ({ page }) => {
+  await openDay(page)
+  await page.goto('/me')
+  await page.getByRole('button', { name: 'Find or add' }).waitFor()
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox', { name: 'Find or add' }).fill('focus')
+  await expect(page.getByRole('option', { selected: true })).toHaveText(START)
+  await page.keyboard.press('Enter')
+  await expect(message(page)).toContainText('Focus until 13:35')
+  await expect(page).toHaveURL('/me')
+  await expect(page).toHaveTitle('Focus until 13:35')
+  await undo(page)
+  await expect(page).toHaveTitle('Lifemaxxing')
 })
 
 test('the card picks a task too, and goes on with it after the break', async ({ page }) => {

@@ -9,19 +9,20 @@ interface FocusButtonProps {
   onStart?: () => void
 }
 
-/** Starts a round for a task, with the usual times. For the sheet of a line, and for the page Tasks. */
+/** Starts a round for a task, with the usual times. It stands in the sheet of a line, and the page Tasks opens the same one. */
 export function FocusButton({ item, onStart }: FocusButtonProps) {
   const { start } = useFocusActs()
   if (item?.status !== 'open') return null
   return (
     <Button
+      className="justify-self-start"
       onClick={({ detail }) => {
         if (detail > 1) return
         onStart?.()
         start({ item_id: item.id, says: true })
       }}
     >
-      <Timer className="size-5" /> Focus
+      <Timer className="size-5" /> Start a focus round
     </Button>
   )
 }
