@@ -221,6 +221,20 @@
 }
 
 /* Quitting. Sizes from the card "Sugar-free" in the preview ------------------ */
+.quit-card {
+  container-type: inline-size;
+}
+/* In a narrow card "Best run 21" says "Best 21", or it pushes a short name like "Sugar-free" into two lines. */
+@container (width < 18.5rem) {
+  .quit-run {
+    display: none;
+  }
+}
+@container (width < 16.5rem) {
+  .quit-card .card-head .chip {
+    display: none;
+  }
+}
 .quit-name {
   text-align: left;
   cursor: pointer;
