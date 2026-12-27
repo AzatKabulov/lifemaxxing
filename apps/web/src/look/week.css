@@ -1,0 +1,300 @@
+/* The page My week. It is loaded together with the page, so it puts itself below Tailwind like the other parts. */
+@layer components {
+  /* It fills the window, and only the hours scroll. In a low window the page does too. */
+  .page:has(.cards-week) {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 1.75rem;
+  }
+  .page:has(.cards-week) > .page-head {
+    flex: none;
+  }
+  .cards-week,
+  [role='progressbar']:has(> .cards-week) {
+    flex: 1 0 38rem;
+    min-height: 0;
+  }
+  .cards-week {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  [role='progressbar']:has(> .cards-week) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .week-card {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 1rem 0.75rem 0 1rem;
+    overflow: hidden;
+  }
+  .week-wide {
+    --hour: 4.5rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  /* The heads, what has no time and the hours have the same columns. All three keep room for the scroll bar. */
+  .week-row {
+    display: grid;
+    grid-template-columns: 4.25rem repeat(7, minmax(0, 1fr));
+  }
+  .week-heads,
+  .week-anytime {
+    flex: none;
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+
+  /* The days ---------------------------------------------------------------- */
+  .week-head {
+    justify-self: center;
+    margin: 0.25rem 0;
+    border-radius: 99rem;
+    padding: 0.35rem 1.1rem;
+    font-size: 1.1875rem;
+    line-height: 1.6rem;
+    transition: background-color var(--quick) var(--ease);
+  }
+  .week-head b {
+    font-weight: 500;
+  }
+  .week-head[data-today] {
+    background: #fff;
+    color: var(--p);
+  }
+  .week-head:focus-visible {
+    outline-offset: -0.1875rem;
+  }
+  .week-head[data-today]:focus-visible {
+    outline-color: var(--a2);
+  }
+  @media (hover: hover) {
+    .week-head:not([data-today]):hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+  }
+
+  /* Without a time ---------------------------------------------------------- */
+  .week-anytime {
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.375rem 0;
+  }
+  .week-anytime > span {
+    align-self: center;
+    font-size: 1rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .week-anytime > div {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    min-width: 0;
+    max-height: 7.5rem;
+    padding: 0 0.1875rem;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .week-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    border-radius: 0.625rem;
+    border: 1.2px solid var(--line-strong);
+    background: color-mix(in srgb, var(--c1) 46%, var(--p));
+    padding: 0.2rem 0.55rem;
+    font-size: 1.0625rem;
+    line-height: 1.4rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .week-chip > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The hours --------------------------------------------------------------- */
+  .week-hours {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ln) 30%, transparent) transparent;
+    border-radius: 0 0 1.25rem 1.25rem;
+  }
+  .week-hours:focus-visible {
+    outline-offset: -0.1875rem;
+  }
+  .week-grid {
+    position: relative;
+    height: calc(24 * var(--hour));
+    user-select: none;
+  }
+  .week-clock {
+    position: relative;
+  }
+  .week-clock time {
+    position: absolute;
+    top: calc((var(--from) - var(--start)) / 60 * var(--hour) - 0.7rem);
+    font-size: 1rem;
+    line-height: 1.4rem;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .week-clock .week-now-time {
+    --from: var(--now);
+    font-weight: 600;
+    color: color-mix(in srgb, var(--w) 80%, white);
+  }
+  .week-column {
+    position: relative;
+    border-left: 1px solid color-mix(in srgb, var(--ln) 14%, transparent);
+    background: repeating-linear-gradient(
+      transparent 0 calc(var(--hour) - 1px),
+      color-mix(in srgb, var(--ln) 14%, transparent) calc(var(--hour) - 1px) var(--hour)
+    );
+  }
+  .week-column[data-today] {
+    background-color: rgb(255 255 255 / 0.05);
+  }
+  /* The time it is now: a line over the whole week, and a strong one on today. */
+  .week-now {
+    position: absolute;
+    left: 4.25rem;
+    right: 0;
+    top: calc((var(--now) - var(--start)) / 60 * var(--hour));
+    height: 0;
+    border-top: 1px solid color-mix(in srgb, var(--w) 38%, transparent);
+    pointer-events: none;
+  }
+  .week-now::before,
+  .week-now::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--at) * 100% / 7);
+    background: var(--w);
+  }
+  .week-now::before {
+    top: -0.125rem;
+    width: calc(100% / 7);
+    height: 0.1875rem;
+    border-radius: 99rem;
+  }
+  .week-now::after {
+    top: -0.375rem;
+    width: 0.6875rem;
+    height: 0.6875rem;
+    margin-left: -0.3125rem;
+    border-radius: 50%;
+  }
+
+  /* A block ----------------------------------------------------------------- */
+  .week-block {
+    position: absolute;
+    top: calc((var(--from) - var(--start)) / 60 * var(--hour) + 1px);
+    left: calc(var(--lane) / var(--lanes) * 100% + 0.1875rem);
+    width: calc(100% / var(--lanes) - 0.25rem);
+    height: calc(var(--long) / 60 * var(--hour) - 3px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    column-gap: 0.35rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    border: 1.2px solid var(--line-strong);
+    background: color-mix(in srgb, var(--c1) 46%, var(--p));
+    padding: 0.25rem 0.55rem;
+    font-size: 1.125rem;
+    line-height: 1.35rem;
+    text-align: left;
+    cursor: pointer;
+    container-type: inline-size;
+  }
+  /* As many rows as leave room for the time below them. */
+  .week-block > b {
+    display: -webkit-box;
+    overflow: hidden;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--rows);
+  }
+  .week-block > time {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    font-size: 1rem;
+    line-height: 1.15rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 0.85);
+  }
+  .week-mark {
+    flex: none;
+    width: 1.125rem;
+    height: 1.35rem;
+    color: var(--a);
+  }
+  /* One row: the name, and the time as long as there is room for it. */
+  .week-block[data-low] {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-content: center;
+    padding-block: 0;
+    font-size: 1rem;
+    line-height: 1.2rem;
+  }
+  .week-block[data-low] > b {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .week-block[data-low] > time {
+    grid-area: 1 / 2;
+  }
+  .week-block[data-low] > .week-mark {
+    height: 1rem;
+  }
+  :is(.week-block, .week-chip)[data-loose] {
+    border-style: dashed;
+  }
+  :is(.week-block, .week-chip)[data-stays] {
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--c1) 14%, var(--p));
+  }
+  :is(.week-block, .week-chip)[data-done] {
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--c1) 22%, var(--p));
+  }
+  :is(.week-block > b, .week-chip > span):is([data-done] > *) {
+    color: rgb(255 255 255 / 0.8);
+    text-decoration: line-through;
+    text-decoration-color: rgb(255 255 255 / 0.45);
+  }
+  @media (hover: hover) {
+    :is(.week-block, .week-chip):hover {
+      border-color: color-mix(in srgb, var(--ln) 75%, transparent);
+    }
+  }
+  :is(.week-block, .week-chip):focus-visible {
+    z-index: 2;
+    outline-offset: -0.1875rem;
+  }
+
+  /* Seven days need some room. Where there is less, the card scrolls to the side. */
+  @media (width < 900px) {
+    .week-card {
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .week-wide {
+      min-width: 54rem;
+    }
+  }
+}

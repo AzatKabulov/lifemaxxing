@@ -20,6 +20,16 @@ const today = createRoute({
   }),
 })
 
+/** "/week?day=2027-03-10" opens the week with that day. */
+const week = createRoute({
+  getParentRoute: () => root,
+  path: '/week',
+  component: lazyRouteComponent(() => import('./pages/WeekPage.tsx'), 'WeekPage'),
+  validateSearch: ({ day }: Record<string, unknown>): { day?: Day | undefined } => ({
+    day: typeof day === 'string' && isDay(day) ? day : undefined,
+  }),
+})
+
 const soon = (title: string, phase: string, words: string): RouteComponent =>
   function Soon() {
     return <SoonPage title={title} phase={phase} words={words} />
@@ -27,7 +37,7 @@ const soon = (title: string, phase: string, words: string): RouteComponent =>
 
 const pages = [
   today,
-  page('/week', soon('My week', 'Phase 2', 'Your week as a calendar. You drag things from day to day and see where there is room.')),
+  week,
   page('/tasks', soon('Tasks', 'Phase 2', 'All your lists and projects, with due days, small steps and things that repeat.')),
   page('/goals', soon('Goals', 'Phase 3', 'Your top 10 for the year, the life wheel, your habits and 365 dots, one for each day.')),
   page('/notes', soon('Notes', 'Phase 2', 'Write something down, find it again, or tie it to a day.')),
