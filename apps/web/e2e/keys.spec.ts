@@ -17,6 +17,8 @@ test('pages open with the keyboard, and the new page gets the keys', async ({ pa
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL('/week')
+  // The page is loaded first, and until then the old one stays.
+  await expect(page.getByRole('heading', { name: 'My week' })).toBeVisible()
   await expect(page.getByRole('main')).toHaveCount(1)
   await expect(page.getByRole('main')).toBeFocused()
 })

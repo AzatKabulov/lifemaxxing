@@ -14,6 +14,7 @@ import {
   usualOf,
   type Action,
   type AreaKey,
+  type ColorKey,
   type ItemFields,
   type World,
 } from '@lifemaxxing/core'
@@ -79,7 +80,7 @@ const TASKS = ['Buy milk', 'Book a haircut', 'Return the books']
 const STEPS = ['Play one easy song', 'Learn a fourth chord']
 
 /** The rows of that week, as the made-up server keeps them. */
-export function weekRows(): string {
+export function weekRows(color: ColorKey = 'phthalo'): string {
   let count = 0
   const world: World = {
     rows: NO_ROWS,
@@ -95,7 +96,7 @@ export function weekRows(): string {
   }
   const areaId = (area?: AreaKey) => (area && findArea(world.rows, area)?.id) ?? null
 
-  act(firstStart, { timezone: 'UTC', color: 'phthalo', sound: false, less_motion: false })
+  act(firstStart, { timezone: 'UTC', color, sound: false, less_motion: false })
   act(addHabit, { name: 'Vitamin D', card: 'supplements', at_min: h(7, 30), day: '2027-08-01' })
   act(addHabit, { name: 'Omega-3', card: 'supplements', at_min: h(7, 30), day: '2027-08-01' })
   for (const [i, plans] of PLANS.entries()) {
@@ -118,14 +119,22 @@ export function weekRows(): string {
 interface Opening {
   at?: string
   path?: string
+  color?: ColorKey
 }
 
 /** Opens My week with the made-up week. The clock stands still on Friday, ten past one. */
-export async function openWeek(page: Page, { at = '13:10', path = '/week' }: Opening = {}) {
+export async function openWeek(page: Page, { at = '13:10', path = '/week', color }: Opening = {}) {
   await page.clock.setFixedTime(new Date(`2027-09-10T${at}:00Z`))
   await page.addInitScript((twin) => {
     if (localStorage.getItem('twin') === null) localStorage.setItem('twin', twin)
-  }, weekRows())
+  }, weekRows(color))
   await page.goto(path)
   await page.getByRole('region', { name: path.includes('month') ? 'Month' : 'Week', exact: true }).waitFor()
 }
+
+export const hours = (page: Page) => page.getByRole('region', { name: 'Hours' })
+/** One of the seven columns: "Friday, 10 September". */
+export const column = (page: Page, day: string) => page.getByRole('group', { name: day, exact: true })
+/** A block of the week, or something above the hours. The same name can stand on several days, then the first one is meant. */
+export const block = (page: Page, title: string, day?: string) =>
+  (day ? page.locator(`[data-block^="${day}/"]`) : page.locator('[data-block]')).and(page.getByRole('button', { name: new RegExp(`^${title},`) })).first()

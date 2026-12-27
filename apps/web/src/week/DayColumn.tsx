@@ -8,8 +8,8 @@ export const blockKey = (day: Day, id: string) => `${day}/${id}`
 
 /** Below this height there is only room for one row of words. (min) */
 const LOW = 45
-/** How many rows a name can have above the time: an hour is 4.5 rem high, a row 1.35, and the time with the edges 1.9. */
-const rowsFor = (long: number) => Math.max(1, Math.floor((long * 0.075 - 1.9) / 1.35))
+/** How many rows a name can have above the time: an hour is 5 rem high, a row 1.35, and the time with the edges 1.9. */
+const rowsFor = (long: number) => Math.max(1, Math.floor(((long * 5) / 60 - 1.9) / 1.35))
 
 /** "14:00 to 15:00". */
 export function timeWords(rows: Tables, line: Line): string {

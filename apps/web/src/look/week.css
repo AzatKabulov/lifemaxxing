@@ -25,11 +25,11 @@
   .week-card {
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    padding: 1rem 0.75rem 0 1rem;
+    padding: 1rem 0.75rem 0.25rem 1rem;
     overflow: hidden;
   }
   .week-wide {
-    --hour: 4.5rem;
+    --hour: 5rem;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -86,7 +86,7 @@
   .week-anytime > span {
     align-self: center;
     font-size: 1rem;
-    color: rgb(255 255 255 / 0.8);
+    color: rgb(255 255 255 / 0.9);
   }
   .week-anytime > div {
     display: grid;
@@ -165,7 +165,8 @@
   .week-column[data-today] {
     background-color: rgb(255 255 255 / 0.05);
   }
-  /* The time it is now: a line over the whole week, and a strong one on today. */
+  /* The time it is now: a line over the whole week, and a strong one on today. It lies below the blocks, or their words
+     could not be read, and only its dot is above them. */
   .week-now {
     position: absolute;
     left: 4.25rem;
@@ -189,6 +190,7 @@
     border-radius: 99rem;
   }
   .week-now::after {
+    z-index: 2;
     top: -0.375rem;
     width: 0.6875rem;
     height: 0.6875rem;
@@ -199,10 +201,11 @@
   /* A block ----------------------------------------------------------------- */
   .week-block {
     position: absolute;
+    z-index: 1;
     top: calc((var(--from) - var(--start)) / 60 * var(--hour) + 1px);
     left: calc(var(--lane) / var(--lanes) * 100% + 0.1875rem);
     width: calc(100% / var(--lanes) - 0.25rem);
-    height: calc(var(--long) / 60 * var(--hour) - 3px);
+    height: calc(var(--long) / 60 * var(--hour) - 2px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: start;
@@ -216,7 +219,6 @@
     line-height: 1.35rem;
     text-align: left;
     cursor: pointer;
-    container-type: inline-size;
   }
   /* As many rows as leave room for the time below them. */
   .week-block > b {
