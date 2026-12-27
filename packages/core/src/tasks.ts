@@ -1,9 +1,11 @@
-import { addItem, changeItem, finishItem } from './actions.ts'
+import { addItem, changeItem, finishItem, pinItem } from './actions.ts'
 import { apply, set, type Action, type Change, type Tables, type World } from './changes.ts'
 import { placeLeftovers } from './checkins.ts'
 import { byPlace, byText, groupOf, GROUPS, isStep, isThere, lifeMinutes, profileOf, todayOf } from './day.ts'
 import { dueWords } from './due.ts'
+import { readRepeating } from './every.ts'
 import { usualOf } from './known.ts'
+import { fallsOn, isSeries, itemOf, nextDays, occurrenceId, occurrenceOf, readRepeat, seriesIn } from './repeat.ts'
 import type { Item } from './rows.ts'
 import { addDays, type Day } from './time.ts'
 import { understand } from './typing.ts'
@@ -53,15 +55,67 @@ const groupsOf = (items: readonly Item[], key: (item: Item) => string): TaskGrou
 
 const dayOf = ({ day, due_day }: Item): Day => day ?? due_day!
 
-/** All lists at once, each in the order in which it is read. */
+/** How many days of a rule are looked at until one is found to which nothing happened yet. */
+const MOST_TRIES = 60
+
+/** A day of what repeats, when it falls on it and nothing happened to it yet. All others are rows by themselves. */
+function untouchedOn(rows: Tables, series: Item, day: Day): Item | undefined {
+  const id = occurrenceId(series.id, day)
+  const own = rows.items.get(id)
+  return own && !own.deleted_at ? undefined : itemOf(rows, id)
+}
+
+/** Of each thing that repeats, the next day that is still open. The key is the row with its rule. */
+function nextOnes(rows: Tables, from: Day): Map<Item, Item> {
+  const next = new Map<Item, Item>()
+  const take = (series: Item, item: Item) => {
+    const old = next.get(series)
+    if (!old || item.day! < old.day!) next.set(series, item)
+  }
+  for (const item of rows.items.values()) {
+    if (item.status !== 'open' || !isThere(item) || item.day === null || item.day < from) continue
+    const one = occurrenceOf(rows, item.id)
+    if (one) take(one.series, item)
+  }
+  for (const series of seriesIn(rows)) {
+    for (const day of nextDays(series, from, MOST_TRIES)) {
+      const item = untouchedOn(rows, series, day)
+      if (!item) continue
+      take(series, item)
+      break
+    }
+  }
+  return next
+}
+
+/** What repeats and belongs to a project. It is never finished, so it is none of the steps to the end. */
+export const repeatingOf = (world: World, project_id: string): Item[] =>
+  [...nextOnes(world.rows, todayOf(world)).values()]
+    .filter((item) => item.project_id === project_id)
+    .toSorted((a, b) => byText(a.day!, b.day!) || byPlace(a, b))
+
+/**
+ * All lists at once, each in the order in which it is read. What repeats stands under today when it falls on it, and is
+ * coming up only once, with its next day. A day of it that was missed is asked about in the morning check-in.
+ */
 export function taskListsOf(world: World): Record<TaskList, TaskGroup[]> {
   const { rows } = world
   const today = todayOf(world)
   const all: Record<TaskList | 'project', Item[]> = { inbox: [], today: [], ahead: [], done: [], project: [] }
   for (const item of rows.items.values()) {
-    const place = placeOf(rows, item, today)
-    if (place) all[place].push(item)
+    const place = isSeries(item) ? null : placeOf(rows, item, today)
+    if (!place) continue
+    const one = item.due_day === null && item.status === 'open' ? occurrenceOf(rows, item.id) : null
+    const comesAgain = one && (place === 'ahead' || (item.day! < today && fallsOn(one.series, today)))
+    if (!comesAgain) all[place].push(item)
   }
+  for (const series of seriesIn(rows)) {
+    const now = untouchedOn(rows, series, today)
+    if (now) all.today.push(now)
+  }
+  // What is due by itself has its place already.
+  const next = [...nextOnes(rows, addDays(today, 1)).values()]
+  all.ahead.push(...next.filter(({ id, due_day }) => due_day === null || !rows.items.has(id)))
 
   const time = byTime(rows)
   const isPutOff = ({ snoozed_until }: Item) => snoozed_until !== null && snoozed_until > today
@@ -107,10 +161,11 @@ const findSmall = (rows: Tables, id: string): Item | undefined => {
   return step?.parent_id && !step.deleted_at ? step : undefined
 }
 
-/** A small step has no day and counts nothing by itself. */
+/** A small step has no day and counts nothing by itself. Of something that repeats it belongs to one day only. */
 export const addSmallStep: Action<{ parent_id: string; title: string }> = (world, { parent_id, title }) => {
-  const task = world.rows.items.get(parent_id)
-  return task && isThere(task) ? addItem(world, { title, parent_id }) : []
+  const task = itemOf(world.rows, parent_id)
+  const step = task && isThere(task) && !isSeries(task) ? addItem(world, { title, parent_id }) : []
+  return step.length > 0 ? [...pinItem(world, { id: parent_id }), ...step] : []
 }
 
 export const tickSmallStep: Action<{ id: string; done: boolean }> = (world, { id, done }) => {
@@ -134,8 +189,8 @@ export const moveSmallStep: Action<{ id: string; by: 1 | -1 }> = (world, { id, b
 // Onto a day, and done
 // ---------------------------------------------------------------------------
 const findOpen = (rows: Tables, id: string): Item | undefined => {
-  const item = rows.items.get(id)
-  return item && isThere(item) && item.status === 'open' ? item : undefined
+  const item = itemOf(rows, id)
+  return item && isThere(item) && !isSeries(item) && item.status === 'open' ? item : undefined
 }
 
 /** Plans a task for today or a day to come. What is left over leaves a note on its old day, so that day keeps its score. */
@@ -196,12 +251,26 @@ function saysWhen(world: World, text: string): boolean {
   return days.length > 0 || start !== null || window !== null
 }
 
-/** What the text means, with the words to show before it is added. Null when it is only a title. */
+/**
+ * What the text means, with the words to show before it is added. Null when it is only a title. Without changes the words
+ * say what is missing.
+ */
 export function understandTask(world: World, { text, list, project_id = null }: TypedTask): { words: string | null; changes: Change[] } {
   const today = todayOf(world)
+  const listDay = { inbox: null, today, ahead: addDays(today, 1), done: null }[project_id ? 'inbox' : list]
+  const area = project_id ? world.rows.projects.get(project_id)?.area_id : null
+  const inProject = { project_id, ...(area && { area_id: area }) }
+  if (readRepeating({ text: tidyText(text) }, today) !== null) {
+    const { lines, changes, problem } = understand(world, { text, day: listDay ?? today })
+    const added = changes.flatMap((change) => (change.op === 'add' && change.table === 'items' ? change.row : []))
+    return {
+      words: problem ?? lines.join(' and '),
+      changes: added.flatMap((row) => addItem(world, { ...row, ...inProject, repeat: row.day ? readRepeat(row.repeat, row.day) : null })),
+    }
+  }
+
   const { rest, due_day } = readDue(tidyText(text), today)
   if (!rest) return { words: null, changes: [] }
-  const listDay = { inbox: null, today, ahead: addDays(today, 1), done: null }[project_id ? 'inbox' : list]
 
   // The text box knows days, times and lengths. But here it is always one new task, never a tick or a glass of water.
   const { lines, changes } = understand(world, { text: rest, day: listDay ?? today })
@@ -210,8 +279,7 @@ export function understandTask(world: World, { text, list, project_id = null }: 
   // After "by Friday" a time belongs to that, and not to a plan.
   const isPlanned = isTask && saysWhen(world, rest) && !(due_day && readDays({ text: rest }, today).days.length === 0)
 
-  const area = project_id ? world.rows.projects.get(project_id)?.area_id : null
-  const more = { due_day, project_id, ...(area && { area_id: area }) }
+  const more = { due_day, ...inProject }
   const due = dueWords(world, { due_day })?.words
   if (isPlanned) {
     return {

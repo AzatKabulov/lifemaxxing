@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { addItem, changeItem, finishItem, removeItem, snoozeItem, type ItemFields } from './actions.ts'
+import { addItem, changeItem, finishItem, removeItem, reopenItem, snoozeItem, type ItemFields, type RepeatingFields } from './actions.ts'
 import { undo, type Change, type World } from './changes.ts'
 import { dueTasksOf, dueWords } from './due.ts'
 import { quickTasksOf } from './day.ts'
 import { suggestionsOf, usualOf } from './known.ts'
-import { linesOf } from './lines.ts'
+import { itemsOn, linesOf } from './lines.ts'
 import { addProject, addStep, projectsOf } from './projects.ts'
+import { changeFromHere } from './repeat-actions.ts'
+import { itemOf, repeatOf, seriesIn, type Repeat } from './repeat.ts'
 import type { Item } from './rows.ts'
 import { dayRingsOf, dayScoreOf } from './sealing.ts'
 import {
@@ -15,6 +17,7 @@ import {
   listOf,
   moveSmallStep,
   planTask,
+  repeatingOf,
   smallStepsOf,
   taskListsOf,
   tickSmallStep,
@@ -33,7 +36,7 @@ const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
 const start = () => startedWorld()
 const later = (world: World, minutes = 1): World => ({ ...world, now: new Date(world.now.getTime() + minutes * 60_000) })
-const plan = (world: World, title: string, fields: ItemFields = {}) => after(world, addItem(world, { title, ...fields }))
+const plan = (world: World, title: string, fields: RepeatingFields = {}) => after(world, addItem(world, { title, ...fields }))
 const find = (world: World, title: string): Item => [...world.rows.items.values()].find((item) => item.title === title)!
 const finish = (world: World, title: string) => after(world, finishTask(world, { id: find(world, title).id }))
 const titles = (items: readonly Item[]) => items.map(({ title }) => title)
@@ -316,6 +319,141 @@ describe('typing into a list', () => {
     const { world, project_id } = withProject()
     const next = after(world, addToList(world, { text: 'buy tiles by friday', list: 'inbox', project_id }))
     expect(find(next, 'Buy tiles')).toMatchObject({ project_id, day: null, due_day: FRIDAY })
+  })
+})
+
+const every = (rule: Partial<Repeat> & Pick<Repeat, 'every'>): Repeat => ({ step: 1, until: null, ...rule })
+/** The first one that a list shows. */
+const shown = (world: World, list: TaskList) => taskListsOf(world)[list].flatMap(({ items }) => items)[0]!
+const onDay = (world: World, day: string) => itemsOn(world.rows, day).map(({ title, status }) => `${title} ${status}`)
+
+describe('what repeats', () => {
+  // Wednesday is today.
+  const PLANTS = every({ every: 'week', weekdays: [3, 5] })
+  const plants = (fields: RepeatingFields = {}) => plan(start(), 'Plants', { day: TODAY, repeat: PLANTS, ...fields })
+
+  test('stands under today, and only its next day is coming up', () => {
+    const world = plants()
+    expect(read(world, 'today')).toEqual([['today', 'Plants']])
+    expect(read(world, 'ahead')).toEqual([[FRIDAY, 'Plants']])
+    expect(read(world, 'inbox')).toEqual([])
+    expect(shown(world, 'today').id).not.toBe(seriesIn(world.rows)[0]!.id)
+  })
+
+  test('is coming up once, also when some of its days are different', () => {
+    let world = plants()
+    const friday = shown(world, 'ahead')
+    world = after(world, changeItem(world, { id: friday.id, start_min: h(18) }))
+    expect(read(world, 'ahead')).toEqual([[FRIDAY, 'Plants']])
+    // Put off to Monday, it is still the next one.
+    world = after(world, planTask(world, { id: friday.id, day: '2027-03-15' }))
+    expect(read(world, 'ahead')).toEqual([['2027-03-15', 'Plants']])
+    world = after(world, planTask(world, { id: friday.id, day: '2027-03-18' }))
+    expect(read(world, 'ahead')).toEqual([['2027-03-17', 'Plants']])
+  })
+
+  test('a different day that is due by itself is never hidden', () => {
+    let world = plants()
+    const friday = shown(world, 'ahead')
+    world = after(world, changeItem(world, { id: friday.id, day: '2027-03-18', due_day: '2027-03-19' }))
+    expect(read(world, 'ahead')).toEqual([['2027-03-17', 'Plants'], ['2027-03-18', 'Plants']])
+  })
+
+  test('is there again when its rule goes back to these days', () => {
+    let world = plants()
+    const { id } = shown(world, 'today')
+    world = after(world, changeItem(world, { id, start_min: h(18) }))
+    world = after(world, changeFromHere(world, { id, repeat: every({ every: 'week', weekdays: [4] }) }))
+    expect([read(world, 'today'), read(world, 'ahead')]).toEqual([[], [[TOMORROW, 'Plants']]])
+    world = after(world, changeFromHere(world, { id: seriesIn(world.rows)[0]!.id, repeat: PLANTS }))
+    expect([read(world, 'today'), read(world, 'ahead')]).toEqual([[['today', 'Plants']], [[FRIDAY, 'Plants']]])
+  })
+
+  test('is over when its last day is over', () => {
+    expect(read(plants({ repeat: { ...PLANTS, until: TODAY } }), 'ahead')).toEqual([])
+  })
+
+  test('ticking the next one early is about that one only', () => {
+    const world = plants()
+    const { id } = shown(world, 'ahead')
+    const next = after(world, finishTask(world, { id }))
+    expect(itemOf(next.rows, id)).toMatchObject({ day: TODAY, status: 'done' })
+    expect(onDay(next, FRIDAY)).toEqual([])
+    expect(read(next, 'ahead')).toEqual([['2027-03-17', 'Plants']])
+    expect(read(next, 'today')).toEqual([['today', 'Plants']])
+    expect(read(next, 'done')).toEqual([[TODAY, 'Plants']])
+    expect(andBack(world, finishTask(world, { id })).rows.items.get(seriesIn(world.rows)[0]!.id)).toEqual(seriesIn(world.rows)[0])
+  })
+
+  test('a tick can be taken back later', () => {
+    const world = plants()
+    const { id } = shown(world, 'today')
+    const done = after(world, finishTask(world, { id }))
+    expect(read(done, 'today')).toEqual([])
+    expect(read(after(done, reopenItem(done, { id })), 'today')).toEqual([['today', 'Plants']])
+  })
+
+  test('dragging it onto a day moves that one only', () => {
+    const world = plants()
+    const next = after(world, planTask(world, { id: shown(world, 'today').id, day: TOMORROW }))
+    expect([TODAY, TOMORROW, FRIDAY].map((day) => onDay(next, day))).toEqual([[], ['Plants open'], ['Plants open']])
+    expect(planTask(world, { id: seriesIn(world.rows)[0]!.id, day: TOMORROW })).toEqual([])
+  })
+
+  test('a day that was missed is only left over when it does not come again today', () => {
+    let world = plan(start(), 'Plants', { day: '2027-03-08', repeat: every({ every: 'week', weekdays: [1, 3] }) })
+    const [monday] = itemsOn(world.rows, '2027-03-08')
+    world = after(world, changeItem(world, { id: monday!.id, note: 'Also the big one' }))
+    expect(read(world, 'today')).toEqual([['today', 'Plants']])
+    const weekly = after(world, changeFromHere(world, { id: seriesIn(world.rows)[0]!.id, repeat: every({ every: 'week', weekdays: [4] }) }))
+    expect(read(weekly, 'today')).toEqual([['left', 'Plants']])
+  })
+
+  test('its rule is never due, only a single day can be', () => {
+    const world = plants({ due_day: YESTERDAY })
+    expect(dueTasksOf(world.rows, TODAY).filter(({ id }) => id === seriesIn(world.rows)[0]!.id)).toEqual([])
+  })
+
+  test('a small step belongs to one day of it', () => {
+    const world = plants()
+    const { id } = shown(world, 'today')
+    const next = after(world, addSmallStep(world, { parent_id: id, title: 'Fill the can' }))
+    expect(titles(smallStepsOf(next.rows).get(id)!)).toEqual(['Fill the can'])
+    expect(read(next, 'today')).toEqual([['today', 'Plants']])
+    expect(smallStepsOf(next.rows).get(shown(next, 'ahead').id)).toBeUndefined()
+    expect(addSmallStep(world, { parent_id: seriesIn(world.rows)[0]!.id, title: 'No' })).toEqual([])
+  })
+
+  test('small steps stay with the first day when a task begins to repeat', () => {
+    let world = plan(start(), 'Plants', { day: TODAY })
+    const { id } = find(world, 'Plants')
+    world = after(world, addSmallStep(world, { parent_id: id, title: 'Fill the can' }))
+    world = after(world, changeFromHere(world, { id, repeat: PLANTS }))
+    expect(shown(world, 'today').id).toBe(id)
+    expect(titles(smallStepsOf(world.rows).get(id)!)).toEqual(['Fill the can'])
+  })
+
+  test('its project shows the next one', () => {
+    const { world, project_id } = withProject()
+    const next = plan(world, 'Plants', { day: TOMORROW, repeat: PLANTS, project_id })
+    expect(repeatingOf(next, project_id).map(({ title, day }) => [title, day])).toEqual([['Plants', FRIDAY]])
+    expect(repeatingOf(next, 'another')).toEqual([])
+    expect(titles(projectsOf(next.rows)[0]!.steps)).toEqual(['Measure', 'Paint'])
+  })
+
+  test('can be typed into a list', () => {
+    const world = type('plants every wed and fri 20 min', 'inbox')
+    expect(repeatOf(seriesIn(world.rows)[0]!)).toMatchObject(PLANTS)
+    expect(shown(world, 'today')).toMatchObject({ title: 'Plants', length_min: 20, day: TODAY })
+    expect(says('plants every wed and fri 20 min')).toBe('Plants, every Wed and Fri, 20 min')
+    expect(shown(type('plants every day', 'ahead'), 'ahead')).toMatchObject({ day: TOMORROW })
+    expect(read(type('plants every day', 'ahead'), 'today')).toEqual([])
+  })
+
+  test('says what is missing instead of adding something else', () => {
+    const typed = understandTask(start(), { text: 'plants every friday until', list: 'inbox' })
+    expect(typed.changes).toEqual([])
+    expect(typed.words).toMatch(/^Until when/)
   })
 })
 

@@ -1,9 +1,9 @@
-import { clockWords, dayWords, dueWords, isStep, lengthWords, smallStepsOf, todayOf, type Item, type World } from '@lifemaxxing/core'
+import { clockWords, dayWords, dueWords, isStep, lengthWords, occurrenceOf, repeatOf, repeatWords, smallStepsOf, todayOf, type Item, type World } from '@lifemaxxing/core'
 import type { ReactNode } from 'react'
 
 const withCapital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-const NAMES: Record<string, string | undefined> = { all: '', due: 'Due', today: 'Today', left: 'Left over', done: 'Done' }
+const NAMES: Record<string, string | undefined> = { all: '', due: 'Due', today: 'Today', left: 'Left over', repeats: 'Repeats', done: 'Done' }
 
 /** What stands above a part of a list: "Due", or its day. */
 export const groupName = (world: World, key: string): string => NAMES[key] ?? withCapital(dayWords(world, key))
@@ -16,12 +16,15 @@ export function taskNote(world: World, item: Item, { key, inProject }: { key: st
   const steps = smallStepsOf(rows).get(item.id) ?? []
   const project = !inProject && isStep(rows, item) && rows.projects.get(item.project_id!)!.name
   const due = dueWords(world, item)
+  const series = occurrenceOf(rows, item.id)?.series
+  const rule = series && repeatOf(series)
   const isSaid = day === key || (key === 'today' && day === today)
   if (item.status === 'done') return [day && !isSaid && dayWords(world, day), project].filter(Boolean).join(', ') || undefined
   const words = [
     day && !isSaid && dayWords(world, day),
     start_min !== null && clockWords(rows, start_min),
     length_min !== null && lengthWords(length_min),
+    rule && repeatWords(rule, series.day!),
     steps.length > 0 && `${steps.filter(({ status }) => status === 'done').length} of ${steps.length} steps`,
     project,
     day === null && snoozed_until !== null && snoozed_until > today && `back ${dayWords(world, snoozed_until)}`,

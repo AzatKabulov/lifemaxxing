@@ -1,4 +1,4 @@
-import { addDays, formatDay, isThere, profileOf, todayOf, weekdayName, weekdayOf, weekOf, type Day, type World } from '@lifemaxxing/core'
+import { addDays, formatDay, isSeries, isThere, itemsOfDay, profileOf, todayOf, weekdayName, weekdayOf, weekOf, type Day, type Item, type World } from '@lifemaxxing/core'
 import { CalendarDays } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
@@ -8,20 +8,13 @@ const WEEKS = 4
 const MOST_DOTS = 4
 const STEP: Record<string, number | undefined> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }
 
-/** What is still to do on each day, and what is due there. */
-function loadOf({ rows }: World) {
-  const load = new Map<Day, { open: number; due: number }>()
-  const count = (day: Day | null, what: 'open' | 'due') => {
-    if (day === null) return
-    const now = load.get(day) ?? { open: 0, due: 0 }
-    load.set(day, { ...now, [what]: now[what] + 1 })
-  }
-  for (const item of rows.items.values()) {
-    if (item.status !== 'open' || !isThere(item)) continue
-    count(item.day, 'open')
-    count(item.due_day, 'due')
-  }
-  return load
+const isOpen = (item: Item) => item.status === 'open' && isThere(item) && !isSeries(item)
+
+/** What is still to do on each of these days, and what is due there. */
+function loadOf({ rows }: World, days: readonly Day[]) {
+  const due = new Map<Day, number>()
+  for (const item of rows.items.values()) if (item.due_day !== null && isOpen(item)) due.set(item.due_day, (due.get(item.due_day) ?? 0) + 1)
+  return new Map(days.map((day) => [day, { open: itemsOfDay(rows, day).filter(isOpen).length, due: due.get(day) ?? 0 }]))
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
@@ -38,11 +31,11 @@ interface DayBoardProps {
 export function DayBoard({ world, over, isHolding, onOpen }: DayBoardProps) {
   const today = todayOf(world)
   const weekStart = profileOf(world.rows)?.week_start
-  const load = useMemo(() => loadOf(world), [world])
   const days = useMemo(() => {
     const [first] = weekOf(today, weekStart)
     return Array.from({ length: WEEKS * 7 }, (_, i) => addDays(first!, i))
   }, [today, weekStart])
+  const load = useMemo(() => loadOf(world, days), [world, days])
 
   const box = useRef<HTMLDivElement>(null)
   const [last, setLast] = useState(today)
@@ -68,7 +61,7 @@ export function DayBoard({ world, over, isHolding, onOpen }: DayBoardProps) {
         {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears what the buttons inside it hear */}
         <div ref={box} className="board-days" onKeyDown={onKeyDown}>
           {days.map((day) => {
-            const { open, due } = load.get(day) ?? { open: 0, due: 0 }
+            const { open, due } = load.get(day)!
             const date = Number(day.slice(8))
             if (day < today) {
               return (

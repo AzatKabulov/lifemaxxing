@@ -1,4 +1,4 @@
-import type { Item, TaskGroup, World } from '@lifemaxxing/core'
+import { itemOf, type Item, type TaskGroup, type World } from '@lifemaxxing/core'
 import { motion } from 'motion/react'
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -53,7 +53,6 @@ interface TaskRowsProps {
  * removes, and Ctrl with left or right moves it a day.
  */
 export function TaskRows({ world, list, label, groups, inProject, acts, drag, onOpen, added, empty }: TaskRowsProps) {
-  const { items } = world.rows
   const rows = useMemo(() => rowsOf(groups), [groups])
   const ids = useMemo(() => rows.flatMap(({ item }) => item?.id ?? []), [rows])
   const { held, x, y, over, holder, onPointerDown } = drag
@@ -68,7 +67,7 @@ export function TaskRows({ world, list, label, groups, inProject, acts, drag, on
   }, [added, show])
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const item = items.get(lineOf(event.target) ?? '')
+    const item = itemOf(world.rows, lineOf(event.target) ?? '')
     if (!item || event.altKey || event.shiftKey) return
     if (event.ctrlKey || event.metaKey) {
       const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key] as 1 | -1 | undefined
@@ -85,7 +84,7 @@ export function TaskRows({ world, list, label, groups, inProject, acts, drag, on
 
   /** `stood` is the task as this list knows it: one that was just ticked keeps its words. */
   const words = (stood: Item, group: string) => {
-    const item = items.get(stood.id) ?? stood
+    const item = itemOf(world.rows, stood.id) ?? stood
     return (
       <CheckLine
         title={item.title}

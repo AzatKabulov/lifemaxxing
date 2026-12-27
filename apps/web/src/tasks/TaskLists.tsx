@@ -1,9 +1,11 @@
 import {
   projectsOf,
+  repeatingOf,
   restingProjectsOf,
   TASK_LISTS,
   taskListsOf,
   todayOf,
+  type Item,
   type ProjectWithSteps,
   type TaskGroup,
   type TaskList,
@@ -38,12 +40,13 @@ const EMPTY: Record<TaskList | 'project', string> = {
 
 const byText = (a: string, b: string) => Number(a > b) - Number(a < b)
 
-/** The steps of a project: what is open first, then what is done, the newest on top. */
-function groupsOf({ steps }: ProjectWithSteps): TaskGroup[] {
+/** The steps of a project: what is open first, then what repeats, then what is done, the newest on top. */
+function groupsOf({ steps }: ProjectWithSteps, repeating: readonly Item[]): TaskGroup[] {
   const open = steps.filter(({ status }) => status === 'open')
   const done = steps.filter(({ status }) => status === 'done').toSorted((a, b) => byText(b.done_at ?? '', a.done_at ?? ''))
   return [
     { key: 'all', items: open },
+    { key: 'repeats', items: repeating },
     { key: 'done', items: done },
   ].filter(({ items }) => items.length > 0)
 }
@@ -63,7 +66,7 @@ export function TaskLists({ world }: { world: World }) {
   const project = part?.project
   // An address can name a project that is gone.
   const list = project || isTaskList(wanted) ? wanted : 'inbox'
-  const groups = useMemo(() => (part ? groupsOf(part) : lists[isTaskList(list) ? list : 'inbox']), [part, lists, list])
+  const groups = useMemo(() => (part ? groupsOf(part, repeatingOf(shown, part.project.id)) : lists[isTaskList(list) ? list : 'inbox']), [part, shown, lists, list])
 
   const drag = useTaskDrag(world, acts.plan)
   const [added, setAdded] = useState<string | null>(null)

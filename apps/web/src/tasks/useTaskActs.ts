@@ -1,4 +1,4 @@
-import { addDays, finishTask, planTask, reopenItem, todayOf, type Day, type Item, type World } from '@lifemaxxing/core'
+import { addDays, finishTask, itemOf, planTask, reopenItem, todayOf, type Day, type Item, type World } from '@lifemaxxing/core'
 import type { Step } from '@lifemaxxing/data'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLineActs } from '../day/useLineActs.ts'
@@ -33,7 +33,7 @@ export function useTaskActs(world: World) {
   const tick = ({ id, title }: Item, done: boolean): boolean => {
     const before = ticked.current.get(id)
     ticked.current.delete(id)
-    const stood = shown.rows.items.get(id)!
+    const stood = itemOf(shown.rows, id)!
     let isMade: boolean
     if (done) {
       const step = tell(`${title} done`, (now) => finishTask(now, { id }))

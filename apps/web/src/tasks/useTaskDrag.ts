@@ -1,4 +1,4 @@
-import { planTask, type Day, type Item, type World } from '@lifemaxxing/core'
+import { itemOf, planTask, type Day, type Item, type World } from '@lifemaxxing/core'
 import { useRef, useState, type PointerEvent } from 'react'
 import { lineOf } from '../day/useWalk.ts'
 import { useDrag, type Spot } from '../parts/useDrag.ts'
@@ -21,7 +21,7 @@ export function useTaskDrag(world: World, onDrop: (item: Item, day: Day) => void
     drop: (id, spot) => {
       const day = spot && goalAt(id, spot)
       setOver(null)
-      if (day) onDrop(world.rows.items.get(id)!, day)
+      if (day) onDrop(itemOf(world.rows, id)!, day)
       return day ? dayBox(day) : null
     },
     find: (id) => holder.current?.querySelector(`[data-line="${CSS.escape(id)}"]`) ?? null,
@@ -35,7 +35,7 @@ export function useTaskDrag(world: World, onDrop: (item: Item, day: Day) => void
     onPointerDown: ({ nativeEvent: press }: PointerEvent<HTMLElement>) => {
       const id = lineOf(press.target!)
       const thing = (press.target as Element).closest<HTMLElement>('[data-line]')
-      if (id && thing && world.rows.items.get(id)?.status === 'open') start(press, id, thing)
+      if (id && thing && itemOf(world.rows, id)?.status === 'open') start(press, id, thing)
     },
   }
 }

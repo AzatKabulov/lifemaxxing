@@ -255,7 +255,7 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
         onChange={(event) => set({ title: event.target.value })}
       />
       {/* "Start a focus round" has its place here, right below what it is about. */}
-      <SmallSteps world={world} task={item} />
+      {!isOn && <SmallSteps world={world} task={item} />}
       <div>
         <Caption aria-hidden="true">When</Caption>
         <Pills

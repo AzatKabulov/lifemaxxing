@@ -1,4 +1,4 @@
-import { addToList, rowId, understandTask, type TaskList, type World } from '@lifemaxxing/core'
+import { addToList, occurrenceId, understandTask, type TaskList, type World } from '@lifemaxxing/core'
 import { Plus } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
@@ -13,7 +13,7 @@ interface AddTaskProps {
   onAdd: (id: string) => void
 }
 
-const HINT = 'Days, times and lengths are understood: "Call the bank tomorrow 10:00", "Taxes by Friday"'
+const HINT = 'Days, times and lengths are understood: "Call the bank tomorrow 10:00", "Taxes by Friday", "Water the plants every Sunday"'
 
 /** Type a task, Enter adds it and waits for the next one. What was understood shows below the field first. */
 export function AddTask({ world, list, project, onAdd }: AddTaskProps) {
@@ -32,7 +32,11 @@ export function AddTask({ world, list, project, onAdd }: AddTaskProps) {
     )
     if (!step) return
     setText('')
-    onAdd(rowId(step.changes[0]!))
+    const [added] = step.changes
+    if (added?.op !== 'add' || added.table !== 'items') return
+    // Of what repeats, its first day is what the list shows.
+    const { id: made, repeat, day } = added.row
+    onAdd(repeat && day ? occurrenceId(made, day) : made)
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return
