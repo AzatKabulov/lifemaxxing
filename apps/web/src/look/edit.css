@@ -83,7 +83,7 @@
   }
   /* A hidden card stays in its place, only paler. */
   .edit-row[data-hidden] .edit-name {
-    color: rgb(255 255 255 / 0.76);
+    color: rgb(255 255 255 / 0.8);
   }
   .edit-row[data-hidden] .edit-icon {
     color: rgb(255 255 255 / 0.5);
