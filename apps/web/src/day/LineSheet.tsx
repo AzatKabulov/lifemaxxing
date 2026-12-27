@@ -1,5 +1,6 @@
 import {
   apply,
+  changeFromHere,
   changeItem,
   clockFrom,
   clockWords,
@@ -7,17 +8,25 @@ import {
   findMetric,
   habitsForLines,
   itemOf,
+  occurrenceOf,
   lengthFrom,
   lengthWords,
   otherTiming,
   profileOf,
+  readRepeat,
+  repeatOf,
+  ruleWords,
   stepClock,
   stepLength,
   targetOn,
   todayOf,
   usualOf,
+  weekdayOf,
+  type Day,
   type Item,
   type ItemFields,
+  type Repeat,
+  type RepeatingFields,
   type Timing,
   type World,
 } from '@lifemaxxing/core'
@@ -30,8 +39,13 @@ import { Pills } from '../parts/Pills.tsx'
 import { StepField } from '../parts/StepField.tsx'
 import { useDraft } from '../parts/useDraft.ts'
 import { useAct } from '../planner/useAct.ts'
+import { RepeatFields } from './RepeatFields.tsx'
 import { useLineActs } from './useLineActs.ts'
 import { WeekStrip } from './WeekStrip.tsx'
+
+/** What was changed. Of something that repeats it is about one day, unless `scope` says it is about all from here on. */
+type Draft = RepeatingFields & { scope?: Scope }
+type Scope = 'day' | 'on'
 
 interface LineSheetProps {
   world: World
@@ -46,22 +60,31 @@ interface LineSheetProps {
  */
 export function LineSheet({ world, id, onClose }: LineSheetProps) {
   const { act } = useAct()
-  const { change, remove } = useLineActs()
+  const { change, remove, changeOn, removeOn } = useLineActs()
   const form = useId()
   const item = id === null ? undefined : itemOf(world.rows, id)
   const isThere = item !== undefined
 
-  const { fields, setFields, close, drop, onSubmit } = useDraft<ItemFields>({
+  const { fields, setFields, close, drop, onSubmit } = useDraft<Draft>({
     id,
     isThere,
     onClose,
-    save(next, says) {
-      if (!item) return
+    save({ scope, ...next }, says) {
+      if (!item || Object.keys(next).length === 0) return
+      if (scope === 'on' || next.repeat) {
+        if (says) changeOn(item, next)
+        else act(`${item.title} changed`, (now) => changeFromHere(now, { id: item.id, ...next }))
+        return
+      }
       const make = (now: World) => changeItem(now, { id: item.id, ...next })
       if (says) change(item, make)
       else act(`${item.title} changed`, make)
     },
   })
+
+  const one = item && occurrenceOf(world.rows, item.id)
+  const isOn = fields.scope === 'on'
+  const here = one && one.day < todayOf(world) ? 'From today on' : 'From here on'
 
   return (
     <Sheet
@@ -72,11 +95,11 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
         <>
           <Button
             onClick={() => {
-              if (item) remove(item)
+              if (item) (isOn ? removeOn : remove)(item)
               drop()
             }}
           >
-            Remove
+            {one ? (isOn ? `Remove ${here.toLowerCase()}` : 'Remove this day') : 'Remove'}
           </Button>
           <Button kind="strong" type="submit" form={form} className="ml-auto">
             OK
@@ -86,6 +109,25 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
     >
       {item && (
         <form key={item.id} id={form} className="grid gap-5" onSubmit={onSubmit}>
+          {one && (
+            <div>
+              <Caption aria-hidden="true">Change</Caption>
+              <Pills
+                label="Change"
+                options={[
+                  { key: 'day', name: 'Only this day' },
+                  { key: 'on', name: here },
+                ]}
+                value={fields.scope ?? 'day'}
+                onChange={(scope) => {
+                  // A day only moves alone, and the rule only counts for all of them.
+                  const { day: _day, repeat: _repeat, ...rest } = fields
+                  setFields({ ...rest, scope })
+                }}
+              />
+              {!isOn && <p className="mt-3 text-lg text-soft">{`It comes ${ruleWords(world, one.series)}.`}</p>}
+            </div>
+          )}
           <LineFields
             world={world}
             item={item}
@@ -117,20 +159,30 @@ const COUNTS = [
 const USUAL_PAGES = 20
 const readPages = (text: string) => (/^\s*0*[1-9]\d{0,3}\s*$/.test(text) ? Number(text) : null)
 
+/** "Every Friday" goes along when its first day moves to a Monday. Several weekdays stay as they were picked. */
+function movedTo(repeat: Repeat, from: Day, to: Day): Repeat {
+  const { weekdays, date, ...rest } = repeat
+  const isLike = repeat.every === 'week' ? weekdays!.length === 1 && weekdays![0] === weekdayOf(from) : date === Number(from.slice(8))
+  return isLike ? readRepeat(rest, to)! : repeat
+}
+
 interface LineFieldsProps {
   world: World
   item: Item
   /** What was changed so far. */
-  fields: ItemFields
-  onChange: (fields: ItemFields) => void
+  fields: Draft
+  onChange: (fields: Draft) => void
 }
 
 function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
   const { rows } = world
-  const set = (more: ItemFields) => onChange({ ...fields, ...more })
+  const set = (more: Draft) => onChange({ ...fields, ...more })
+  const { scope, repeat, ...own } = fields
+  const series = occurrenceOf(rows, item.id)?.series
+  const isOn = scope === 'on'
   /** The line as it would be saved with these changes, worked out by the same rules. */
   const lineWith = (changes: ItemFields) => itemOf(apply(rows, changeItem(world, { id: item.id, ...changes })), item.id) ?? item
-  const shown = lineWith(fields)
+  const shown = lineWith(own)
   const day = shown.day ?? todayOf(world)
 
   const pickWhen = (when: Timing | 'none') => {
@@ -183,6 +235,13 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
   const habits = habitsForLines(rows, day)
   const habit = habits.find(({ id }) => id === shown.habit_id)
 
+  const pickRepeat = (next: Repeat | null) => {
+    const { repeat: _repeat, ...rest } = fields
+    // For something that never repeated, "never" is no change.
+    onChange(next || series ? { ...rest, repeat: next } : rest)
+  }
+  const pickDay = (next: Day) => set({ day: next, ...(repeat && { repeat: movedTo(repeat, day, next) }) })
+
   return (
     <>
       <Field
@@ -197,7 +256,7 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
         <Caption aria-hidden="true">When</Caption>
         <Pills
           label="When"
-          options={item.status === 'done' ? TIMINGS : [...TIMINGS, NO_DAY]}
+          options={item.status === 'done' || isOn || repeat ? TIMINGS : [...TIMINGS, NO_DAY]}
           value={shown.day ? (fields.timing ?? item.timing) : 'none'}
           onChange={pickWhen}
         />
@@ -222,10 +281,20 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
           )}
         </div>
       </div>
-      <div>
-        <Caption aria-hidden="true">Day</Caption>
-        <WeekStrip label="Day" day={shown.day} today={todayOf(world)} weekStart={profileOf(rows)?.week_start} onPick={(next) => set({ day: next })} />
-      </div>
+      {!isOn && (
+        <div>
+          <Caption aria-hidden="true">Day</Caption>
+          <WeekStrip label="Day" day={shown.day} today={todayOf(world)} weekStart={profileOf(rows)?.week_start} onPick={pickDay} />
+        </div>
+      )}
+      {!item.parent_id && (isOn || !series) && (
+        <RepeatFields
+          world={world}
+          day={isOn && day < todayOf(world) ? todayOf(world) : day}
+          repeat={repeat === undefined ? (series ? repeatOf(series) : null) : repeat}
+          onChange={pickRepeat}
+        />
+      )}
       <div>
         <Caption aria-hidden="true">Life area</Caption>
         <Pills
