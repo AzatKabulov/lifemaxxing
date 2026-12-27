@@ -34,7 +34,7 @@ export function TellDay({ world, day, field }: TellDayProps) {
   const [text, setText] = useState('')
   /** Enter was pressed, but it is not clear what is meant. */
   const [isAsked, setAsked] = useState(false)
-  const { lines, problem } = useMemo(() => understand(world, { text, day }), [world, text, day])
+  const { lines, problem, couldRepeat } = useMemo(() => understand(world, { text, day }), [world, text, day])
   /** What was done most often lately. */
   const offers = useMemo(
     () =>
@@ -112,6 +112,18 @@ export function TellDay({ world, day, field }: TellDayProps) {
               {/* oxlint-disable-next-line react/no-array-index-key -- the same thing can be there twice */}
               {lines.slice(0, MOST_LINES).map((line, i) => <p key={i}>{line}</p>)}
               {lines.length > MOST_LINES && <p>and {lines.length - MOST_LINES} more</p>}
+              {couldRepeat && (
+                <button
+                  type="button"
+                  className="pill every-week"
+                  onClick={() => {
+                    setText(`${text.trim()} every week`)
+                    field.current?.focus()
+                  }}
+                >
+                  Every week
+                </button>
+              )}
             </>
           )}
         </div>
