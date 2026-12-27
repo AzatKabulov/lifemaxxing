@@ -23,6 +23,7 @@ import {
   stretchTo,
   type Block,
   type WeekPlace,
+  type WeekStep,
 } from './week.ts'
 
 const WED = '2027-03-10'
@@ -233,9 +234,9 @@ describe('stretching', () => {
   })
 })
 
-describe('with the keys', () => {
-  const step = (world: World, title: string, by: Parameters<typeof stepPlace>[2]) => stepPlace(world, idOf(world, title), by)
+const step = (world: World, title: string, by: WeekStep) => stepPlace(world, idOf(world, title), by)
 
+describe('with the keys', () => {
   test('a block goes to the next quarter of an hour, or to the day beside it', () => {
     const world = planned({ title: 'Pilates', start_min: h(18), length_min: 60 }, { title: 'Bus', start_min: h(8, 10) })
     expect(step(world, 'Pilates', 'later')).toEqual({ day: WED, start_min: h(18, 15) })
@@ -257,6 +258,7 @@ describe('with the keys', () => {
     const world = planned({ title: 'Read', timing: 'anytime' }, { title: 'Work', start_min: h(9), length_min: 120, day: FRI })
     expect(step(world, 'Work', 'anytime')).toEqual({ day: FRI, start_min: null })
     expect(step(world, 'Read', 'earlier')).toBeUndefined()
+    expect(step(world, 'Read', 'anytime')).toBeUndefined()
     const friday = place(world, 'Read', { day: FRI, start_min: null })
     expect(step(friday, 'Read', 'later')).toEqual({ day: FRI, start_min: h(11) })
     expect(step(friday, 'Read', 'day after')).toEqual({ day: '2027-03-13', start_min: null })

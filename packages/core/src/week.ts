@@ -145,7 +145,7 @@ export function stepPlace(world: World, id: string, step: WeekStep): WeekPlace |
   const item = openItem(world, id)
   if (!item?.day) return undefined
   const { day, start_min } = item
-  if (step === 'anytime') return { day, start_min: null }
+  if (step === 'anytime') return start_min === null ? undefined : { day, start_min: null }
   if (step === 'day before' || step === 'day after') return { day: addDays(day, step === 'day after' ? 1 : -1), start_min }
   if (start_min === null) return step === 'later' ? freePlace(world, item, day) : undefined
   const start = lifeMinutes(rows, start_min)
