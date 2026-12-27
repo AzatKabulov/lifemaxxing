@@ -32,7 +32,7 @@
   height: 100%;
   border-radius: 50%;
   border: 1.4px solid var(--line-strong);
-  background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--a) 34%, transparent), color-mix(in srgb, var(--a2) 26%, transparent) 72%);
+  background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--a) 28%, transparent), color-mix(in srgb, var(--a2) 22%, transparent) 72%);
   box-shadow: 0 0 2.5rem var(--halo);
   scale: calc(var(--smallest) + (1 - var(--smallest)) * var(--full, 0));
 }
