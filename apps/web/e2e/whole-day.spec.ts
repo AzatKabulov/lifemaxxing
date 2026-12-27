@@ -171,7 +171,8 @@ test('a minute without a connection, many clicks and a reload in between: nothin
   const shown = await seen()
   await plugIn(page)
   await expect(page.getByText('Not saved yet')).toHaveCount(0)
-  await expect.poll(async () => ((await onTwin(page, 'items')) as Item[]).find(({ title }) => title === 'Evening close')?.deleted_at).toBeTruthy()
+  // The changes arrive one after the other. The copy in the browser may only be deleted when the last one is there too.
+  await expect.poll(async () => ((await onTwin(page, 'items')) as Item[]).find(({ title }) => title === 'Water the plants')?.snoozed_until).toBe('2027-09-11')
 
   await forgetCopy(page)
   await page.reload()
