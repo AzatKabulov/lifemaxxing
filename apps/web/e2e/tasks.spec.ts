@@ -177,6 +177,21 @@ test('small steps are added, ticked, renamed, moved and removed in the sheet', a
   await expect.poll(async () => (await listed(page)).at(-1)).toBe('Sort the photos, 1 of 4 steps')
 })
 
+test('a task is added, gets a due day and is ticked', { tag: '@safari' }, async ({ page }) => {
+  await openTasks(page)
+  await add(page, 'Renew the passport')
+  await row(page, 'Renew the passport').getByRole('button').click()
+  await sheet(page).getByLabel('Due').fill('2027-09-10')
+  await sheet(page).getByRole('button', { name: 'OK' }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await pill(page, 'Today').click()
+  await expect.poll(() => listed(page)).toContain('Renew the passport, due today')
+  await check(page, 'Renew the passport').click()
+  await expect(row(page, 'Renew the passport')).toHaveCount(0)
+  await pill(page, 'Done').click()
+  await expect(check(page, 'Renew the passport')).toBeChecked()
+})
+
 test('a due day and a project are set in the sheet', async ({ page }) => {
   await openTasks(page)
   await row(page, 'Buy milk').getByRole('button').click()
@@ -317,10 +332,8 @@ test('500 tasks: only what can be seen is on the page, and all of them can be re
 
   // Two keys before the next picture: the line that is left behind must not take the focus back.
   await check(page, 'Buy milk').evaluate((first) => {
-    const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
     first.focus()
-    press('End')
-    press('Home')
+    for (const key of ['End', 'Home']) document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
   })
   await expect(check(page, 'Buy milk')).toBeInViewport()
   await expect(check(page, 'Buy milk')).toBeFocused()
