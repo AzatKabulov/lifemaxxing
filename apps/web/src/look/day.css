@@ -124,8 +124,8 @@
   overflow-wrap: anywhere;
 }
 .next-words em {
-  /* "Next up" stays together on a small phone. */
-  white-space: nowrap;
+  /* On a small phone "Next up" stays together, and the line may break after it instead of inside the time. */
+  display: inline-block;
   margin-right: 1rem;
   font-size: 1.125rem;
   font-style: normal;
