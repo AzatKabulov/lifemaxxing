@@ -250,6 +250,8 @@ for (const [width, height] of [
   [390, 700],
 ] as const) {
   test(`a card that is moved with the keys stays in sight at ${width} x ${height}`, async ({ page }) => {
+    // It goes all the way up and down, and waits after each of the 22 keys.
+    test.setTimeout(45_000)
     await page.setViewportSize({ width, height })
     await openEdit(page)
     await toggle(page, 'Quick tasks').focus()
