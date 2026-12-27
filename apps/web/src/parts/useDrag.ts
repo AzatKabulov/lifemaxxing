@@ -13,7 +13,7 @@ export const isDrag = (way: number, time: number) => way > SLIP || (way > FAR &&
 const REST = 350
 /** This close to the upper or lower edge the page scrolls along, the closer the faster. (px, px per ms) */
 const EDGE = 72
-const FASTEST = 1.2
+export const FASTEST = 1.2
 /** It stops when so much can be seen behind the end of the card. (px) */
 const BEHIND = 16
 
@@ -32,6 +32,7 @@ export interface Held {
   left: number
   top: number
   width: number
+  height: number
   /** Where in it the hand is, as a `transform-origin`. */
   grip: string
   /** It was let go: the copy flies to its place, or it gets small and goes into something. */
@@ -59,7 +60,7 @@ export function restOf(element: Element) {
 }
 
 /** From 0, far from the edge, to 1. */
-const near = (away: number) => Math.min(1, Math.max(0, 1 - away / EDGE))
+export const near = (away: number) => Math.min(1, Math.max(0, 1 - away / EDGE))
 
 /** Scrolls the page when the pointer is near its edge, but only until the end of the card can be seen. */
 function scrollNear(thing: Element, y: number, passed: number) {
@@ -148,10 +149,10 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
       pressed.addEventListener('touchmove', stay.current, { passive: false, signal: ears.signal })
       isHolding.current = true
       home = thing.getBoundingClientRect()
-      const { left, top, width } = home
+      const { left, top, width, height } = home
       x.jump(at.x - from.x)
       y.jump(at.y - from.y)
-      setHeld({ id, left, top, width, grip: `${from.x - left}px ${from.y - top}px`, leaves: 'no' })
+      setHeld({ id, left, top, width, height, grip: `${from.x - left}px ${from.y - top}px`, leaves: 'no' })
       last = performance.now()
       frame = requestAnimationFrame(look)
     }
@@ -191,8 +192,13 @@ export function useDrag(holder: RefObject<HTMLElement | null>, acts: DragActs) {
     })
     hear('pointerup', (event) => {
       if (event.pointerId !== pointerId) return
-      if (isHolding.current) letGo(true)
-      else end.current()
+      if (!isHolding.current) return end.current()
+      // A quick hand can let go further on than it was last seen.
+      if (event.clientX !== at.x || event.clientY !== at.y) {
+        at = { x: event.clientX, y: event.clientY }
+        follow()
+      }
+      letGo(true)
     })
     hear('pointercancel', (event) => {
       if (event.pointerId === pointerId) takeBack()
