@@ -7,12 +7,12 @@ import {
   startFocus,
   stopFocus,
   USUAL_FOCUS,
-  usualPreset,
   type FocusTimes,
   type World,
 } from '@lifemaxxing/core'
 import { play } from '../look/sounds.ts'
 import { useAct } from '../planner/useAct.ts'
+import { nextPreset } from './picked.ts'
 import { endWords, minutesWords, taskOf } from './words.ts'
 
 /** "Deep work: focus until 14:25" */
@@ -38,10 +38,10 @@ function stopWords(before: World): string {
 export function useFocusActs() {
   const { act, tell } = useAct()
   return {
-    /** Without times it takes the usual ones. `says` is for a start from somewhere else, where the ring can't be seen. */
+    /** Without times it takes the ones that are picked on the card. `says` is for a start from somewhere else, where the ring can't be seen. */
     start: ({ times, item_id, says = false }: { times?: FocusTimes | undefined; item_id: string | null; says?: boolean }) => {
       const step = (says ? tell : act)(startWords, (world) => {
-        const { work_min, break_min } = times ?? usualPreset(world.rows) ?? USUAL_FOCUS
+        const { work_min, break_min } = times ?? nextPreset(world.rows) ?? USUAL_FOCUS
         return startFocus(world, { work_min, break_min, item_id })
       })
       if (step) play('tick')

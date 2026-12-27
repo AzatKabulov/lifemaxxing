@@ -8,7 +8,6 @@ import {
   timeLeft,
   todayOf,
   USUAL_FOCUS,
-  usualPreset,
   type FocusSession,
   type RoundNow,
   type World,
@@ -17,6 +16,7 @@ import { ChevronDown, Timer } from 'lucide-react'
 import { useRef, useState, type MouseEvent } from 'react'
 import { FocusRing } from '../focus/FocusRing.tsx'
 import { NEW_PRESET, PresetSheet } from '../focus/PresetSheet.tsx'
+import { pickPreset, useNextPreset } from '../focus/picked.ts'
 import { TaskSheet } from '../focus/TaskSheet.tsx'
 import { useFocusActs } from '../focus/useFocusActs.ts'
 import { useRound } from '../focus/useRound.ts'
@@ -57,14 +57,13 @@ function Rounds({ world }: { world: World }) {
   const { ring, round, stands } = useRound(world)
   const acts = useFocusActs()
   const main = useRef<HTMLButtonElement>(null)
-  /** What was picked here. Undefined: nothing yet, so it goes on like the last round. */
-  const [picked, setPicked] = useState<string>()
+  /** The task that was picked here. Undefined: nothing yet, so it goes on like the last round. */
   const [aim, setAim] = useState<string | null>()
   const [opened, setOpened] = useState<string | null>(null)
   const [isAiming, setAiming] = useState(false)
 
   const presets = presetsOf(rows)
-  const preset = presets.find(({ id }) => id === picked) ?? usualPreset(rows)
+  const preset = useNextPreset(rows)
   const tasks = focusTasks(world)
   const task = tasks.find(({ id }) => id === (aim === undefined ? round?.item_id : aim))
   const minutes = amountOn(rows, 'focus_min', todayOf(world)) ?? 0
@@ -72,7 +71,7 @@ function Rounds({ world }: { world: World }) {
   const isOn = round !== undefined && stands.is !== 'over'
   const title = isOn ? taskOf(rows, round) : task?.title
   const buttons = {
-    over: { name: 'Start', act: () => acts.start({ times: preset, item_id: task?.id ?? null }), more: null },
+    over: { name: 'Start', act: () => acts.start({ item_id: task?.id ?? null }), more: null },
     work: { name: 'Pause', act: acts.pause, more: { name: 'Stop', act: acts.stop } },
     paused: { name: 'Go on', act: acts.goOn, more: { name: 'Stop', act: acts.stop } },
     break: {
@@ -113,7 +112,7 @@ function Rounds({ world }: { world: World }) {
           <div className="focus-side">
             <div className="focus-words">
               <div className="focus-pick" inert={isOn}>
-                <Pills label="Times" options={presets.map((one) => ({ key: one.id, name: presetWords(one) }))} value={preset?.id ?? ''} onChange={setPicked} />
+                <Pills label="Times" options={presets.map((one) => ({ key: one.id, name: presetWords(one) }))} value={preset?.id ?? ''} onChange={pickPreset} />
                 <div className="focus-own">
                   <button type="button" className="pill pill-add" onKeyDown={onePress} onClick={() => setOpened(NEW_PRESET)}>
                     + Your own
@@ -150,7 +149,7 @@ function Rounds({ world }: { world: World }) {
         </div>
       </Card>
       <TaskSheet open={isAiming} tasks={tasks} value={task?.id ?? null} onChange={setAim} onClose={() => setAiming(false)} />
-      <PresetSheet world={world} id={opened} onAdd={setPicked} onClose={() => setOpened(null)} />
+      <PresetSheet world={world} id={opened} onAdd={pickPreset} onClose={() => setOpened(null)} />
     </>
   )
 }

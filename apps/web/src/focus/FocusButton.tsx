@@ -9,7 +9,7 @@ interface FocusButtonProps {
   onStart?: () => void
 }
 
-/** Starts a round for a task, with the usual times. It stands in the sheet of a line, and the page Tasks opens the same one. */
+/** Starts a round for a task, with the times that are picked on the card. It stands in the sheet of a line, and the page Tasks opens the same one. */
 export function FocusButton({ item, onStart }: FocusButtonProps) {
   const { start } = useFocusActs()
   if (item?.status !== 'open') return null

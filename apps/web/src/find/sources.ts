@@ -20,7 +20,7 @@ export interface Go {
   openProject: (id: string) => void
   /** On its page. An id that has no note yet begins a new one. */
   openNote: (id: string) => void
-  /** With the usual times, for no task. */
+  /** With the times that are picked on the card, for no task. */
   startFocus: () => void
 }
 

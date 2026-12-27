@@ -262,7 +262,7 @@ test('a line that repeats keeps its name in the round, also after a reload', asy
 test('a task on the page Tasks starts one, with what was just typed there', async ({ page }) => {
   await openDay(page)
   await page.goto('/tasks')
-  await page.getByRole('main').getByRole('button', { name: /^Buy milk/ }).click()
+  await page.getByRole('list', { name: 'Inbox' }).getByRole('button', { name: 'Buy milk' }).click()
   await sheet(page).getByRole('textbox', { name: 'What' }).fill('Buy oat milk')
   await sheet(page).getByRole('button', { name: START }).click()
   await expect(message(page)).toContainText('Buy oat milk: focus until 13:35')
@@ -285,6 +285,27 @@ test('Ctrl+K starts one from any page', async ({ page }) => {
   await expect(page).toHaveTitle('Focus until 13:35')
   await undo(page)
   await expect(page).toHaveTitle('Lifemaxxing')
+})
+
+test('the times that are picked on the card count for every start: from a line, on Tasks and with Ctrl+K', async ({ page }) => {
+  await openDay(page)
+  await times(page, 'Long 90/20').click()
+  await focusOn(page, 'Call Mum')
+  await expect(message(page)).toContainText('Call Mum: focus until 14:40')
+  await expect(ring(page)).toHaveAccessibleName('90:00 left, round 1 today')
+  await undo(page)
+  await expect(times(page, 'Long 90/20')).toBeChecked()
+
+  await page.getByRole('link', { name: 'Tasks' }).click()
+  await page.getByRole('list', { name: 'Inbox' }).getByRole('button', { name: 'Buy milk' }).click()
+  await sheet(page).getByRole('button', { name: START }).click()
+  await expect(message(page)).toContainText('Buy milk: focus until 14:40')
+  await undo(page)
+
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox', { name: 'Find or add' }).fill('focus')
+  await page.keyboard.press('Enter')
+  await expect(message(page)).toContainText('Focus until 14:40')
 })
 
 test('the card picks a task too, and goes on with it after the break', async ({ page }) => {
