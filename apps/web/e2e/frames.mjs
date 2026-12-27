@@ -337,6 +337,13 @@ async function wheel(page, by, turns = 24) {
   await page.waitForTimeout(400)
 }
 
+/** The page is left before the first move, which opens it. A move that runs alone opens it by itself. */
+async function onTasks(page) {
+  if ((await page.locator('.task-scroll').count()) > 0) return
+  await click(page, link(page, 'Tasks'))
+  await page.waitForTimeout(1200)
+}
+
 const ON_TASKS = {
   // From another page, with 500 tasks in the inbox.
   'open 500 tasks': async (page) => {
@@ -344,10 +351,12 @@ const ON_TASKS = {
     await page.waitForTimeout(1200)
   },
   'scroll 500 tasks': async (page) => {
+    await onTasks(page)
     await wheel(page, 240)
     await wheel(page, -240)
   },
   'another list and back': async (page) => {
+    await onTasks(page)
     for (const name of [/^Coming up/, /^Done/, /^Inbox/]) {
       await click(page, page.getByRole('radio', { name }))
       await page.waitForTimeout(400)
@@ -355,10 +364,12 @@ const ON_TASKS = {
   },
   // It lights up, goes away, and the 500 others close the gap.
   'tick one of 500': async (page) => {
+    await onTasks(page)
     await click(page, check(page, 'Buy milk'))
     await page.waitForTimeout(1000)
   },
   'drag a task onto a day': async (page) => {
+    await onTasks(page)
     const from = await middle(page.locator('.task-list [data-line]').nth(2))
     const to = await middle(page.locator('.board-day').nth(16))
     await page.mouse.move(...from)
