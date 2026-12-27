@@ -470,6 +470,84 @@ test('quitting: clean since, medals, a slip and back again', async ({ page }) =>
   await expect(sugar.getByRole('img', { name: '3 days' })).toBeVisible()
 })
 
+test('quitting with the keys only: add, clean since, slip, take it back, go to another one and remove', async ({ page }) => {
+  await openDay(page, { empty: true })
+  const press = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key)
+  }
+  /** Goes on with Tab until this has the focus. */
+  const tabTo = async (target: Locator, key = 'Tab') => {
+    await expect(async () => {
+      await page.keyboard.press(key)
+      await expect(target).toBeFocused({ timeout: 20 })
+    }).toPass({ intervals: [0] })
+  }
+  const quit = async () => (await habits(page)).map(({ name }) => name)
+
+  const snacks = card(page, 'No late snacks')
+  await tabTo(card(page, 'Quitting').getByRole('button', { name: 'Something new to quit' }))
+  await press('Enter')
+  await page.keyboard.type('No late snacks')
+  await press('Enter')
+  await expect(message(page)).toContainText('No late snacks added')
+  await expect(snacks.getByRole('button', { name: 'Something new to quit' })).toBeFocused()
+  await expect(snacks.getByRole('img', { name: '0 days' })).toBeVisible()
+
+  await tabTo(snacks.getByRole('button', { name: 'No late snacks', exact: true }), 'Shift+Tab')
+  await press('Enter')
+  await tabTo(sheet(page).getByLabel('Clean since'))
+  await page.keyboard.type('08292027')
+  await expect(sheet(page)).toContainText('12 days now')
+  await press('Escape')
+  await expect(snacks.getByRole('button', { name: 'No late snacks', exact: true })).toBeFocused()
+  await expect(snacks.getByRole('img', { name: '12 days' })).toBeVisible()
+
+  const slipped = snacks.getByRole('button', { name: 'I slipped today' })
+  const back = snacks.getByRole('button', { name: 'Take it back' })
+  await tabTo(slipped)
+  // Held for a moment, the key repeats by itself. That is still one slip.
+  for (let i = 0; i < 4; i += 1) await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(message(page)).toContainText('Your best run of 11 days stays')
+  await expect(snacks.getByRole('img', { name: '0 days' })).toBeVisible()
+  await expect(back).toBeFocused()
+  await press('Space')
+  await expect(slipped).toBeFocused()
+  await expect(snacks.getByRole('img', { name: '12 days' })).toBeVisible()
+  await press('Space')
+  await expect(back).toBeFocused()
+  await press('Control+z')
+  await expect(slipped).toBeFocused()
+  await press('Enter')
+  await expect(back).toBeFocused()
+  await expect.poll(async () => (await logs(page)).length).toBe(1)
+
+  // The arrow keys go from one to the other.
+  await tabTo(snacks.getByRole('button', { name: 'Something new to quit' }), 'Shift+Tab')
+  await press('Enter')
+  await page.keyboard.type('Smoke-free')
+  await press('Enter')
+  await expect(sheet(page)).toHaveCount(0)
+  await tabTo(snacks.getByRole('radio', { name: 'No late snacks' }))
+  await press('ArrowRight')
+  const smoke = card(page, 'Smoke-free')
+  await expect(smoke.getByRole('radio', { name: 'Smoke-free' })).toBeFocused()
+  await expect(smoke.getByRole('button', { name: 'I slipped today' })).toBeVisible()
+
+  await tabTo(smoke.getByRole('button', { name: 'Smoke-free', exact: true }), 'Shift+Tab')
+  await press('Enter')
+  await tabTo(sheet(page).getByRole('button', { name: 'Remove' }))
+  await press('Enter')
+  await expect(message(page)).toContainText('Smoke-free removed')
+  await expect(snacks.getByRole('button', { name: 'Something new to quit' })).toBeFocused()
+  await expect.poll(quit).toEqual(['No late snacks'])
+
+  await comeBack(page)
+  await expect(snacks.getByRole('img', { name: '0 days' })).toBeVisible()
+  await expect(snacks).toContainText('Best run 11')
+  await expect(back).toBeVisible()
+})
+
 test('a double click on "I slipped today" tells one slip, and one on "Take it back" takes it back', async ({ page }) => {
   await openDay(page, { empty: true })
   await add(page, 'Quitting', 'Sugar-free')
