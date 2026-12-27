@@ -1,5 +1,5 @@
 import { BLANK, TABLES, type Row, type Table } from '@lifemaxxing/core'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Connection } from './client.ts'
 import { NoAnswer, NOT_THERE, Refused, type Found, type Server } from './server.ts'
 
 const PAGE = 1000
@@ -65,7 +65,7 @@ async function inTime<T>(ask: (signal: AbortSignal) => PromiseLike<T>): Promise<
 }
 
 /** The real server. The access rules of the database keep every row private, whatever is asked here. */
-export function supabaseServer(client: SupabaseClient): Server {
+export function supabaseServer(client: Pick<Connection, 'from'>): Server {
   /** Always the oldest change first, so a row that changes in the meantime moves to the end and is not missed. */
   async function loadTable(table: Table, since: string | undefined): Promise<Found[]> {
     const found: Found[] = []

@@ -1,5 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { LOGIN } from './client.ts'
+import { LOGIN, type Connection } from './client.ts'
 
 /** What can go wrong while signing in, in the words the login page needs. */
 export type SignInProblem = 'private' | 'too-many' | 'bad-email' | 'old-link' | 'offline' | 'unknown'
@@ -42,7 +41,7 @@ export interface Auth {
   signOut: () => Promise<void>
 }
 
-export function supabaseAuth(client: SupabaseClient, storage: Pick<Storage, 'getItem'> = localStorage): Auth {
+export function supabaseAuth(client: Pick<Connection, 'auth'>, storage: Pick<Storage, 'getItem'> = localStorage): Auth {
   /**
    * After an hour a login has to be renewed. As long as that isn't possible, the library says that nobody is signed in.
    * But the login is still there: only the server, or signing out, takes it away.

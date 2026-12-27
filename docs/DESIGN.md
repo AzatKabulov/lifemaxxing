@@ -53,7 +53,7 @@ pnpm workspaces. No extra build orchestrator until there is a need.
 | Movement | motion 15, canvas for water and sparkles |
 | Pages | @tanstack/react-router 1.172 |
 | Rows and saving | our own small store in `packages/data`, with idb 8 for the copy in the browser. No React Query: the rows have to be there without a connection and after a reload, and two systems for the same rows would sooner or later disagree |
-| Backend | @supabase/supabase-js 2.121 |
+| Backend | @supabase/auth-js and postgrest-js 2.121: only the login and the tables, because all of supabase-js makes the first page 25 kB bigger |
 | Shapes of data | zod 4.6 |
 | Notes editor | @tiptap/react 3.35 |
 | Dates in text | chrono-node 2.10 plus our own rules |

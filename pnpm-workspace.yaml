@@ -11,6 +11,8 @@ catalog:
   '@electric-sql/pglite': 0.6.4
   '@fontsource-variable/outfit': 5.3.1
   '@playwright/test': 1.66.1
+  '@supabase/auth-js': 2.121.0
+  '@supabase/postgrest-js': 2.121.0
   '@supabase/supabase-js': 2.121.0
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-router': 1.172.1

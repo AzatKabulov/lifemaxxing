@@ -7,11 +7,13 @@
   "scripts": { "types": "tsc -p tsconfig.json" },
   "dependencies": {
     "@lifemaxxing/core": "workspace:*",
-    "@supabase/supabase-js": "catalog:",
+    "@supabase/auth-js": "catalog:",
+    "@supabase/postgrest-js": "catalog:",
     "idb": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "catalog:",
     "fake-indexeddb": "catalog:"
   }
 }
