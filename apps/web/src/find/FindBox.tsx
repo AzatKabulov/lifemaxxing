@@ -1,7 +1,7 @@
 import { isDay, todayOf, understand, type Day, type World } from '@lifemaxxing/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CornerDownLeft, Plus } from 'lucide-react'
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { HabitSheet } from '../cards/HabitSheet.tsx'
 import { ProjectSheet } from '../cards/ProjectSheet.tsx'
 import { LineSheet } from '../day/LineSheet.tsx'
@@ -15,13 +15,15 @@ const MOST_LINES = 3
 export interface FindBoxProps {
   path: string
   open: boolean
+  /** Another one for every time it opens. */
+  turn: number
   onClose: () => void
 }
 
 /** What is open on top of the page after something was picked. */
 type Opened = { kind: 'item' | 'habit' | 'project'; id: string } | null
 
-export function FindBox({ path, open, onClose }: FindBoxProps) {
+export function FindBox({ path, open, turn, onClose }: FindBoxProps) {
   const world = useWorld()
   const today = todayOf(world)
   const navigate = useNavigate()
@@ -47,7 +49,8 @@ export function FindBox({ path, open, onClose }: FindBoxProps) {
   return (
     <>
       <Dialog open={open} onClose={onClose} title="Find or add">
-        <Search world={world} day={day} go={go} onClose={onClose} />
+        {/* It begins empty, also when the last one is still on its way out. */}
+        <Search key={turn} world={world} day={day} go={go} onClose={onClose} />
       </Dialog>
       <LineSheet world={world} id={idOf('item')} onClose={close} />
       <HabitSheet world={world} day={today} today={today} open={target} onClose={close} />
@@ -76,6 +79,10 @@ function Search({ world, day, go, onClose }: SearchProps) {
   const [at, setAt] = useState(0)
   const list = useRef<HTMLDivElement>(null)
   const typed = text.trim()
+
+  // One that was still on its way out can only take the keys when it is all there again.
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => field.current?.focus({ preventScroll: true }), [])
 
   const found = useMemo(() => SOURCES.map(({ name, find }) => ({ name, all: find(world, typed) })), [world, typed])
   const meant = useMemo(() => understand(world, { text: typed, day }), [world, typed, day])
@@ -130,6 +137,7 @@ function Search({ world, day, go, onClose }: SearchProps) {
       <input
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- it was opened to type something
         autoFocus
+        ref={field}
         className="field"
         role="combobox"
         aria-label="Find or add"

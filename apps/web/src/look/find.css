@@ -4,6 +4,9 @@
   flex-direction: column;
   gap: 1rem;
   height: min(32rem, 100dvh - 12rem);
+  /* Room for the ring around the field. */
+  padding-top: 0.35rem;
+  container-type: inline-size;
 }
 .find-list {
   flex: 1;
@@ -20,9 +23,10 @@
   color: var(--a);
 }
 .find-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 0.9rem;
+  column-gap: 0.9rem;
   width: 100%;
   min-height: 3rem;
   border-radius: 1.5rem;
@@ -35,14 +39,13 @@
   background: rgb(255 255 255 / 0.12);
 }
 .find-row > svg {
-  flex: none;
+  grid-column: 1;
   width: 1.4rem;
   height: 1.4rem;
   color: var(--a);
 }
 .find-row > span {
-  flex: 1;
-  min-width: 0;
+  grid-column: 2;
   overflow-wrap: anywhere;
 }
 .find-row b {
@@ -50,13 +53,14 @@
   font-weight: 400;
 }
 .find-row small {
-  flex: 0 1 auto;
-  max-width: 55%;
+  grid-column: 3;
+  max-width: 16rem;
   text-align: right;
   font-size: 1.0625rem;
   color: rgb(255 255 255 / 0.8);
 }
 .find-row > .find-enter {
+  grid-column: 4;
   width: 1.1rem;
   height: 1.1rem;
   color: #fff;
@@ -64,6 +68,17 @@
 }
 .find-row[aria-selected='true'] > .find-enter {
   opacity: 0.8;
+}
+/* On a phone the small words stand below the title. */
+@container (width < 26rem) {
+  .find-row small {
+    grid-area: 2 / 2;
+    max-width: none;
+    text-align: left;
+  }
+  .find-row > svg {
+    grid-row: 1 / span 2;
+  }
 }
 .find-words {
   padding: 0.6rem 1.15rem;

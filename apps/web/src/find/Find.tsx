@@ -5,10 +5,11 @@ import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'
 import type { FindBoxProps } from './FindBox.tsx'
 
-let isOpen = false
+/** `turn` counts how often it was opened. */
+let state = { isOpen: false, turn: 0 }
 const listeners = new Set<() => void>()
-const setOpen = (next: boolean) => {
-  isOpen = next
+const change = (next: typeof state) => {
+  state = next
   for (const tell of listeners) tell()
 }
 const listen = (tell: () => void) => {
@@ -16,8 +17,8 @@ const listen = (tell: () => void) => {
   return () => listeners.delete(tell)
 }
 
-export const openFind = () => setOpen(true)
-const closeFind = () => setOpen(false)
+export const openFind = () => change({ isOpen: true, turn: state.turn + 1 })
+const closeFind = () => change({ ...state, isOpen: false })
 
 /** The first page doesn't wait for the box. It comes a moment later, so it is there when the keys are pressed. */
 const SOON = 2500
@@ -25,7 +26,7 @@ const load = () => import('./FindBox.tsx').then(({ FindBox }) => FindBox)
 
 /** One box on every page to add, find or go somewhere. Ctrl+K opens and closes it. */
 export function Find({ path }: { path: string }) {
-  const open = useSyncExternalStore(listen, () => isOpen)
+  const { isOpen, turn } = useSyncExternalStore(listen, () => state)
   const [Box, setBox] = useState<ComponentType<FindBoxProps> | null>(null)
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function Find({ path }: { path: string }) {
       event.preventDefault()
       if (event.repeat) return
       // What is open in a sheet stays there. It is finished first.
-      if (isOpen) closeFind()
+      if (state.isOpen) closeFind()
       else if (!isCovered()) openFind()
     }
     document.addEventListener('keydown', onKeyDown)
@@ -48,17 +49,17 @@ export function Find({ path }: { path: string }) {
       load().then(
         (loaded) => setBox(() => loaded),
         () => {
-          if (!isOpen) return
+          if (!state.isOpen) return
           closeFind()
           say('That did not load. Are you online?')
         },
       )
-    if (open) void get()
+    if (isOpen) void get()
     const timer = setTimeout(() => void get(), SOON)
     return () => clearTimeout(timer)
-  }, [open, Box])
+  }, [isOpen, Box])
 
-  return Box && <Box path={path} open={open} onClose={closeFind} />
+  return Box && <Box path={path} open={isOpen} turn={turn} onClose={closeFind} />
 }
 
 export const FindButton = () => (
