@@ -1,7 +1,7 @@
 import { firstDayOf, nextDays, readRepeat, type Repeat } from './repeat.ts'
 import { BLANK } from './rows.ts'
 import { addDays, isDay, weekdayOf, type Day, type Weekday } from './time.ts'
-import { MAYBE_PART, MONTH, nextDate, partFrom, readDays, take, WEEKDAY, weekdayFrom, WEEKDAYS, type Part, type Typed } from './when.ts'
+import { MAYBE_PART, MONTH, nextDate, partFrom, readDays, take, tidyText, WEEKDAY, weekdayFrom, WEEKDAYS, type Part, type Typed } from './when.ts'
 import { shortDays } from './words.ts'
 
 // Reads how something repeats out of typed text: "every 2 weeks on mon", "weekdays", "until June", "for 3 weeks".
@@ -209,6 +209,13 @@ function readEnd(typed: Typed, from: Day): Day | null {
     take(typed, of(`\\b${END} ${MONTH}${YEAR}\\b`), ([, month = '', year]) => addDays(dateIn(addDays(from, 1), '1', month, year)!, -1)) ??
     take(typed, of(`\\b${END} (20\\d\\d)\\b(?!-)`), ([, year]) => `${Number(year) - 1}-12-31`)
   )
+}
+
+/** The last day in a field of its own: "June", "5 June" or "friday". Null when it is none from this day on. */
+export function readUntil(text: string, from: Day): Day | null {
+  const typed: Typed = { text: tidyText(`until ${text.replace(/^ *(?:until|till) /i, '').replace(new RegExp(`^ *${WEEKDAY}\\b,? (?=\\d)`, 'i'), '')}`) }
+  const last = readEnd(typed, from)
+  return last !== null && last >= from && typed.text === '' ? last : null
 }
 
 type Length = { count: number; unit: string }

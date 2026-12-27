@@ -2,11 +2,12 @@ import { describe, expect, test } from 'vitest'
 import { addItem, changeProfile } from './actions.ts'
 import { undo, type World } from './changes.ts'
 import { addBigThing, bigThingsOf } from './checkins.ts'
+import { readUntil } from './every.ts'
 import { itemsOn } from './lines.ts'
 import { repeatOf, seriesIn } from './repeat.ts'
 import { after, startedWorld } from './testing.ts'
 import { addDays } from './time.ts'
-import { understand } from './typing.ts'
+import { ruleWords, understand } from './typing.ts'
 
 // Wednesday, 10 March 2027, 09:00. The lines are what is shown while typing, before anything is added.
 const TODAY = '2027-03-10'
@@ -129,7 +130,28 @@ describe('until when', () => {
   })
 })
 
+describe('the last day in a field of its own', () => {
+  test.each([
+    ['June', '2027-05-31'],
+    ['until 5 june', '2027-06-05'],
+    ['Mon 31 May', '2027-05-31'],
+    ['Mon 31 Jan 2028', '2028-01-31'],
+    ['friday', '2027-03-12'],
+    ['today', TODAY],
+    ['end of june', '2027-06-30'],
+    ['', null],
+    ['soon', null],
+    ['31', null],
+    ['1 march 2026', null],
+  ])('%s', (text, day) => expect(readUntil(text, TODAY)).toBe(day))
+})
+
 describe('what is added', () => {
+  test('can be said again from its row', () => {
+    const { rows, ...rest } = typed('gym every mon wed fri 7am until june')
+    expect(ruleWords({ ...rest, rows }, seriesIn(rows)[0]!)).toBe('every Mon, Wed and Fri 07:00, until Mon 31 May')
+  })
+
   test('stands on these days', () => {
     expect(days('gym every mon wed fri 7am', 4)).toEqual(['03-12', '03-15', '03-17', '03-19'])
     expect(days('gym every 2 weeks on mon and thu', 5)).toEqual(['03-11', '03-22', '03-25', '04-05', '04-08'])

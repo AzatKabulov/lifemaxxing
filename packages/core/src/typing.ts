@@ -150,6 +150,12 @@ function whenWords(world: World, item: Item): string {
   return (repeat ? repeatWords(repeat, item.day) : dayWords(world, item.day)) + clock
 }
 
+/** What a rule says now: "every Mon and Wed 18:00, until Mon 31 May". */
+export const ruleWords = (world: World, series: Item): string => {
+  const until = repeatOf(series)?.until
+  return together(whenWords(world, series), until ? `until ${dayWords(world, until)}` : null)
+}
+
 /** "from Fri 12 Mar until Mon 31 May". When it begins today, only the end is worth a word. */
 function spanWords(world: World, item: Item): string {
   const until = repeatOf(item)?.until
