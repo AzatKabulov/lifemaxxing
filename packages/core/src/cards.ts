@@ -4,6 +4,7 @@ import type { Rows } from './rows.ts'
 /** The cards of the Today page in their first order. A new card only needs a line here: it is added at the next visit. */
 export const CARDS = [
   { key: 'quick_tasks', name: 'Quick tasks', size: 'wide' },
+  { key: 'focus', name: 'Focus timer', size: 'small' },
   { key: 'food', name: 'Food and water', size: 'small' },
   { key: 'sleep', name: 'Sleep', size: 'small' },
   { key: 'quit', name: 'Quitting', size: 'small' },

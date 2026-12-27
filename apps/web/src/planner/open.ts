@@ -1,6 +1,8 @@
 import { changeProfile, firstStart } from '@lifemaxxing/core'
 import { isInPocket, NoAnswer, openStore, type Server, type Store } from '@lifemaxxing/data'
+import { focusKeeper } from '../focus/keeper.ts'
 import { getLook } from '../look/look.ts'
+import { play } from '../look/sounds.ts'
 import { timezone } from '../now.ts'
 import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'
@@ -28,12 +30,20 @@ const SURELY_WRITTEN = 1000
 export function openPlanner(userId: string, server: Server): Store {
   const look = lookKeeper(userId)
   const seals = sealKeeper({ isHidden: () => document.hidden, isBusy: () => restsFor() < QUIET })
+  const focus = focusKeeper({
+    isHidden: () => document.hidden,
+    ring: () => play('done'),
+    say,
+    name: (words) => {
+      document.title = words ?? 'Lifemaxxing'
+    },
+  })
 
   const store = openStore({
     userId,
     server,
     timezone,
-    isHidden: () => document.hidden,
+    isHidden: () => document.hidden && !focus.isRunning(),
     storage: localStorage,
     begin: (world) => {
       const { color, sound, lessMotion } = getLook()
@@ -56,7 +66,9 @@ export function openPlanner(userId: string, server: Server): Store {
   const page = new AbortController()
   const { signal } = page
   const wake = () => {
-    if (!document.hidden) store.wake()
+    if (document.hidden) return
+    store.wake()
+    focus.wake()
   }
   window.addEventListener('online', wake, { signal })
   window.addEventListener('focus', wake, { signal })
@@ -87,7 +99,7 @@ export function openPlanner(userId: string, server: Server): Store {
     },
     { signal },
   )
-  const stops = [writeTo(store), look.tieTo(store), seals.tieTo(store)]
+  const stops = [writeTo(store), look.tieTo(store), seals.tieTo(store), focus.tieTo(store)]
 
   return {
     ...store,

@@ -102,10 +102,13 @@ function logOf(world: World, item: Item, name: string, metric_id: string | null 
   return log && !log.deleted_at ? set('logs', log, { deleted_at: world.now.toISOString() }) : []
 }
 
-const nameOfLog = ({ id }: Item) => `log:item:${id}`
+export const nameOfLog = ({ id }: Item): string => `log:item:${id}`
 
 /** A tap on these cards doesn't say for which line it was. "Gym" and "Walk" do: there each one is a line of its own. */
-const TAPPED: ReadonlySet<string> = new Set<MetricKey>(['water_ml', 'pages', 'calm_min'])
+const TAPPED: ReadonlySet<string> = new Set<MetricKey>(['water_ml', 'pages', 'calm_min', 'focus_min'])
+
+/** Only a focus round can say which line it was for. */
+const lineOf = (rows: Tables, { source_id }: Log): string | null => rows.focus_sessions.get(source_id ?? '')?.item_id ?? null
 
 /**
  * How much ticking it adds. Nothing is counted twice: 12 pages on the card and the line "Read 20 pages" make 20, so
@@ -124,11 +127,14 @@ function addsOf(world: World, old: Item, item: Item): number | null {
   // Only a new title or time: what was tapped since the tick has nothing to do with it.
   if (old.status === 'done' && old.day === day && old.metric_id === metric_id && amountOf(rows, old) === amount) return added(old)
 
-  const isOther = (one: Item) => one.id !== item.id && one.day === day && one.metric_id === metric_id && one.status === 'done' && !one.deleted_at
-  const used = [...rows.items.values()].filter(isOther).map((one) => Math.max(0, (amountOf(rows, one) ?? 0) - added(one)))
   const tapped = logsOn(rows, rows.metrics.get(metric_id)!, day).filter(({ source }) => source !== 'item')
-  const free = tapped.reduce((sum, { value }) => sum + value, 0) - used.reduce((sum, value) => sum + value, 0)
-  return tidySum(amount - Math.min(amount, Math.max(0, free)))
+  /** What was tapped for this line, or for none. */
+  const tappedFor = (line: string | null) => tapped.filter((log) => lineOf(rows, log) === line).reduce((sum, { value }) => sum + value, 0)
+
+  const isOther = (one: Item) => one.id !== item.id && one.day === day && one.metric_id === metric_id && one.status === 'done' && !one.deleted_at
+  const used = [...rows.items.values()].filter(isOther).map((one) => Math.max(0, (amountOf(rows, one) ?? 0) - added(one) - tappedFor(one.id)))
+  const free = tappedFor(null) - used.reduce((sum, value) => sum + value, 0)
+  return tidySum(amount - Math.min(amount, tappedFor(item.id) + Math.max(0, free)))
 }
 
 /**

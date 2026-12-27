@@ -11,6 +11,7 @@ test.use({ timezoneId: 'UTC', viewport: { width: 1920, height: 1080 } })
 
 const START = [
   'Quick tasks',
+  'Focus timer',
   'Food and water',
   'Sleep',
   'Quitting',
@@ -54,10 +55,10 @@ test('a card is hidden and shown again, and stays in its place in the list', asy
   await toggle(page, 'Sleep').click()
   await expect(message(page)).toContainText('Sleep hidden')
   expect(await names(page)).toEqual(START.map((name) => (name === 'Sleep' ? '(Sleep)' : name)))
-  await expect.poll(async () => (await drawn(page))[1]).toBe('food 2, quit 2, move 2')
+  await expect.poll(async () => (await drawn(page))[1]).toBe('focus 2, food 2, quit 2')
   await toggle(page, 'Sleep').click()
   await expect(message(page)).toContainText('Sleep shown again')
-  await expect.poll(async () => (await drawn(page))[1]).toBe('food 2, sleep 2, quit 2')
+  await expect.poll(async () => (await drawn(page))[1]).toBe('focus 2, food 2, sleep 2')
   await undo(page)
   await expect(toggle(page, 'Sleep')).not.toBeChecked()
 })
@@ -67,7 +68,7 @@ test('a card gets wide and small, and the row fills up without a hole', async ({
   await size(page, 'Food and water', 'Wide').click()
   await expect(message(page)).toContainText('Food and water changed to wide')
   await expect(size(page, 'Food and water', 'Wide')).toBeChecked()
-  await expect.poll(async () => (await drawn(page)).slice(0, 3)).toEqual(['quick_tasks 6', 'food 4, sleep 2', 'quit 2, move 2, supplements 2'])
+  await expect.poll(async () => (await drawn(page)).slice(0, 3)).toEqual(['quick_tasks 6', 'focus 2, food 4', 'sleep 2, quit 2, move 2'])
   await undo(page)
   await expect(size(page, 'Food and water', 'Small')).toBeChecked()
   // Quick tasks are low and wide, they always have a row of their own.
@@ -101,9 +102,9 @@ test('the card in the hand shows its name', async ({ page }) => {
 test('a card can be dragged, and the small Today shows it before it is let go', { tag: '@safari' }, async ({ page }) => {
   await openEdit(page)
   const from = await spot(row(page, 'Quote'), 0.4)
-  await carry(page, from, await spot(row(page, 'Food and water'), 0.4, 0.3))
-  await expect.poll(async () => (await names(page)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Food and water'])
-  await expect.poll(async () => (await drawn(page))[1]).toBe('quote 2, food 2, sleep 2')
+  await carry(page, from, await spot(row(page, 'Focus timer'), 0.4, 0.3))
+  await expect.poll(async () => (await names(page)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Focus timer'])
+  await expect.poll(async () => (await drawn(page))[1]).toBe('quote 2, focus 2, food 2')
   await expect(page.locator('.in-hand')).toContainText('Quote')
   // It is only shown there. Nothing has happened yet.
   await expect(message(page)).toBeEmpty()
@@ -123,7 +124,7 @@ test('to the end and to the top, also from far below', async ({ page }) => {
   await expect(message(page)).toContainText('Quick tasks moved')
   expect(await names(page)).toEqual([...START.slice(1), 'Quick tasks'])
   await still(page)
-  await carry(page, await spot(row(page, 'Quick tasks'), 0.4), await spot(row(page, 'Food and water'), 0.4, 0.2))
+  await carry(page, await spot(row(page, 'Quick tasks'), 0.4), await spot(row(page, 'Focus timer'), 0.4, 0.2))
   await page.mouse.up()
   await expect.poll(() => names(page)).toEqual(START)
 })
@@ -133,28 +134,28 @@ test('when another tab changes the order while a card is held, it still goes to 
   await other.setViewportSize({ width: 1920, height: 1080 })
   await openEdit(other)
   await openEdit(page)
-  const second = await spot(row(page, 'Food and water'), 0.4)
+  const second = await spot(row(page, 'Focus timer'), 0.4)
   await carry(page, await spot(row(page, 'Quote'), 0.4), second)
   await expect.poll(async () => (await names(page))[1]).toBe('Quote')
 
-  // Food and water, before which it would go, is suddenly far below.
-  await toggle(other, 'Food and water').focus()
+  // The focus timer, before which it would go, is suddenly far below.
+  await toggle(other, 'Focus timer').focus()
   for (let i = 0; i < 8; i += 1) await other.keyboard.press('Control+ArrowDown')
-  await expect.poll(async () => (await names(page)).indexOf('Food and water')).toBeGreaterThan(8)
-  await expect.poll(async () => (await names(page)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Sleep'])
+  await expect.poll(async () => (await names(page)).indexOf('Focus timer')).toBeGreaterThan(8)
+  await expect.poll(async () => (await names(page)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Food and water'])
   await page.mouse.up()
   await expect(message(page)).toContainText('Quote moved')
-  await expect.poll(async () => (await names(other)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Sleep'])
+  await expect.poll(async () => (await names(other)).slice(0, 3)).toEqual(['Quick tasks', 'Quote', 'Food and water'])
 })
 
 test('the message after a move says the new place, also after dragging', async ({ page }) => {
   await openEdit(page)
   await toggle(page, 'Sleep').focus()
   await page.keyboard.press('Control+ArrowDown')
-  await expect(message(page)).toContainText('Sleep moved to 4 of 12')
+  await expect(message(page)).toContainText('Sleep moved to 5 of 13')
   await carry(page, await spot(row(page, 'Habits'), 0.4), await spot(row(page, 'Food and water'), 0.4, 0.3))
   await page.mouse.up()
-  await expect(message(page)).toContainText('Habits moved to 2 of 12')
+  await expect(message(page)).toContainText('Habits moved to 3 of 13')
 })
 
 for (const [how, end] of Object.entries({
@@ -168,7 +169,7 @@ for (const [how, end] of Object.entries({
   test(`${how}, and nothing is said`, async ({ page }) => {
     await openEdit(page)
     await carry(page, await spot(row(page, 'Sleep'), 0.4), await spot(row(page, 'Quitting'), 0.4, 0.7))
-    await expect.poll(async () => (await names(page))[3]).toBe('Sleep')
+    await expect.poll(async () => (await names(page))[4]).toBe('Sleep')
     await end(page)
     await expect(page.locator('.in-hand')).toHaveCount(0)
     expect(await names(page)).toEqual(START)
@@ -209,9 +210,8 @@ test('everything works with the keys', async ({ page }) => {
   // The list is one stop for Tab.
   await page.keyboard.press('Tab')
   await expect(toggle(page, 'Quick tasks')).toBeFocused()
-  await expect(toggle(page, 'Quick tasks')).toHaveAccessibleName('Quick tasks, 1 of 12')
-  await page.keyboard.press('ArrowDown')
-  await page.keyboard.press('ArrowDown')
+  await expect(toggle(page, 'Quick tasks')).toHaveAccessibleName('Quick tasks, 1 of 13')
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowDown')
   await expect(toggle(page, 'Sleep')).toBeFocused()
 
   await page.keyboard.press('Space')
@@ -223,18 +223,15 @@ test('everything works with the keys', async ({ page }) => {
   await page.keyboard.press('Space')
   await expect(toggle(page, 'Sleep')).toBeChecked()
 
-  await page.keyboard.press('Control+ArrowUp')
-  await page.keyboard.press('Control+ArrowUp')
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('Control+ArrowUp')
   await expect(message(page)).toContainText('Sleep moved')
   await expect(toggle(page, 'Sleep')).toBeFocused()
-  await expect(toggle(page, 'Sleep')).toHaveAccessibleName('Sleep, 1 of 12')
+  await expect(toggle(page, 'Sleep')).toHaveAccessibleName('Sleep, 1 of 13')
   // There is nothing above it.
   await page.keyboard.press('Control+ArrowUp')
-  expect((await names(page)).slice(0, 4)).toEqual(['Sleep', 'Quick tasks', 'Food and water', 'Quitting'])
+  expect((await names(page)).slice(0, 4)).toEqual(['Sleep', 'Quick tasks', 'Focus timer', 'Food and water'])
   await page.keyboard.press('Control+ArrowDown')
-  await page.keyboard.press('Control+z')
-  await page.keyboard.press('Control+z')
-  await page.keyboard.press('Control+z')
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Control+z')
   await expect.poll(() => names(page)).toEqual(START)
 
   await page.keyboard.press('End')
@@ -282,7 +279,7 @@ test('back to the start order is one step', async ({ page }) => {
   await size(page, 'Quote', 'Wide').click()
   await toggle(page, 'Quote').focus()
   await page.keyboard.press('Control+ArrowUp')
-  const changed = [...START.slice(0, 2), '(Sleep)', ...START.slice(3, 10), 'Quote', 'My projects']
+  const changed = [...START.slice(0, 3), '(Sleep)', ...START.slice(4, 11), 'Quote', 'My projects']
   await expect.poll(() => names(page)).toEqual(changed)
   await reset(page).click()
   await expect(message(page)).toContainText('Back to the start order')
@@ -342,11 +339,11 @@ test('it is saved on the server', async ({ page }) => {
   await toggle(page, 'Quote').focus()
   await page.keyboard.press('Control+ArrowUp')
   await expect.poll(() => cardOnTwin(page, 'sleep')).toMatchObject({ visible: false })
-  await expect.poll(() => cardOnTwin(page, 'quote')).toMatchObject({ size: 'wide', sort: 110 })
+  await expect.poll(() => cardOnTwin(page, 'quote')).toMatchObject({ size: 'wide', sort: 120 })
   await forgetCopy(page)
   await page.reload()
   await list(page).waitFor()
-  expect(await names(page)).toEqual([...START.slice(0, 2), '(Sleep)', ...START.slice(3, 10), 'Quote', 'My projects'])
+  expect(await names(page)).toEqual([...START.slice(0, 3), '(Sleep)', ...START.slice(4, 11), 'Quote', 'My projects'])
 })
 
 test('the page is only loaded when it is opened', async ({ page }) => {
@@ -363,12 +360,12 @@ test('the page is only loaded when it is opened', async ({ page }) => {
 test('with less motion the rows and boxes are in their new places at once', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('look', JSON.stringify({ color: 'phthalo', sound: false, lessMotion: true })))
   await openEdit(page)
-  const quit = page.locator('.small-box[data-card="quit"]')
-  const old = (await quit.boundingBox())!
-  const sleep = (await page.locator('.small-box[data-card="sleep"]').boundingBox())!
-  await toggle(page, 'Sleep').click()
-  const now = (await quit.boundingBox())!
-  expect(now.x).toBeCloseTo(sleep.x, 0)
+  const sleep = page.locator('.small-box[data-card="sleep"]')
+  const old = (await sleep.boundingBox())!
+  const food = (await page.locator('.small-box[data-card="food"]').boundingBox())!
+  await toggle(page, 'Food and water').click()
+  const now = (await sleep.boundingBox())!
+  expect(now.x).toBeCloseTo(food.x, 0)
   expect(now.x).toBeLessThan(old.x - 50)
 })
 
@@ -385,7 +382,7 @@ test.describe('with a finger on a phone', () => {
     await hand.down(await spot(row(page, 'Quitting'), 0.4, 0.3))
     await expect(page.locator('.in-hand')).toHaveCount(1)
     await hand.move(await spot(row(page, 'Sleep'), 0.4, 0.1))
-    await expect.poll(async () => (await names(page)).slice(2, 4)).toEqual(['Quitting', 'Sleep'])
+    await expect.poll(async () => (await names(page)).slice(3, 5)).toEqual(['Quitting', 'Sleep'])
     await hand.up()
     await expect(message(page)).toContainText('Quitting moved')
     expect(await scrolled()).toBe(before)

@@ -143,7 +143,7 @@ async function isKept(page: Page) {
   expect(await drawn(page)).toEqual(rows)
   return rows
 }
-const ON_A_LAPTOP = ['quit 6', 'quick_tasks 6', 'food 4, move 2', 'supplements 2, habits 2, reading 2', 'people 3, calm 3', 'projects 4, quote 2']
+const ON_A_LAPTOP = ['quit 6', 'quick_tasks 6', 'focus 2, food 4', 'move 2, supplements 2, habits 2', 'reading 2, people 2, calm 2', 'projects 4, quote 2']
 
 test.describe('hidden, sized and moved, and still there after the local copy was deleted', () => {
   test('with the mouse', async ({ page }) => {
@@ -153,7 +153,7 @@ test.describe('hidden, sized and moved, and still there after the local copy was
     await still(page)
     await carry(page, await spot(row(page, 'Quitting'), 0.4), await spot(row(page, 'Quick tasks'), 0.4, 0.2))
     await page.mouse.up()
-    await expect(message(page)).toContainText('Quitting moved to 1 of 12')
+    await expect(message(page)).toContainText('Quitting moved to 1 of 13')
     expect(await isKept(page)).toEqual(ON_A_LAPTOP)
   })
 
@@ -163,9 +163,9 @@ test.describe('hidden, sized and moved, and still there after the local copy was
     await page.getByRole('main').focus()
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
-    for (const key of ['ArrowDown', 'ArrowRight', 'ArrowDown', 'Space', 'ArrowDown']) await page.keyboard.press(key)
-    for (let i = 0; i < 3; i += 1) await page.keyboard.press('Control+ArrowUp')
-    await expect(message(page)).toContainText('Quitting moved to 1 of 12')
+    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'Space', 'ArrowDown']) await page.keyboard.press(key)
+    for (let i = 0; i < 4; i += 1) await page.keyboard.press('Control+ArrowUp')
+    await expect(message(page)).toContainText('Quitting moved to 1 of 13')
     expect(await isKept(page)).toEqual(ON_A_LAPTOP)
   })
 
@@ -183,8 +183,8 @@ test.describe('hidden, sized and moved, and still there after the local copy was
       await expect(page.locator('.in-hand')).toHaveCount(1)
       await hand.move(await spot(row(page, 'Quick tasks'), 0.4, 0.1))
       await hand.up()
-      await expect(message(page)).toContainText('Quitting moved to 1 of 12')
-      const names = ['quit', 'quick_tasks', 'food', 'move', 'supplements', 'habits', 'reading', 'people', 'calm', 'projects', 'quote']
+      await expect(message(page)).toContainText('Quitting moved to 1 of 13')
+      const names = ['quit', 'quick_tasks', 'focus', 'food', 'move', 'supplements', 'habits', 'reading', 'people', 'calm', 'projects', 'quote']
       expect(await isKept(page)).toEqual(names.map((name) => `${name} 6`))
     })
   })

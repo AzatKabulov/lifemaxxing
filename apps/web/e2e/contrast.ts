@@ -80,7 +80,8 @@ function findText(): Piece[] {
   }
   for (const field of document.querySelectorAll('input, textarea')) {
     if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.closest('[inert], [aria-disabled="true"]')) continue
-    if (!field.value && !field.placeholder) continue
+    // A checkbox has the value "on", but it shows no words.
+    if ((!field.value && !field.placeholder) || field.type === 'checkbox') continue
     const color = getComputedStyle(field, field.value ? undefined : '::placeholder').color
     const { paddingLeft, paddingTop, lineHeight, fontSize } = getComputedStyle(field)
     const [side, top] = [Number.parseFloat(paddingLeft), Number.parseFloat(paddingTop)]

@@ -31,6 +31,7 @@ import {
   type World,
 } from '@lifemaxxing/core'
 import { useId } from 'react'
+import { FocusButton } from '../focus/FocusButton.tsx'
 import { Button } from '../parts/Button.tsx'
 import { Caption, Field, LongField } from '../parts/Field.tsx'
 import { iconNamed } from '../parts/icons.ts'
@@ -135,6 +136,7 @@ export function LineSheet({ world, id, onClose }: LineSheetProps) {
             item={item}
             fields={fields}
             onChange={setFields}
+            onStart={close}
           />
         </form>
       )}
@@ -174,9 +176,11 @@ interface LineFieldsProps {
   /** What was changed so far. */
   fields: Draft
   onChange: (fields: Draft) => void
+  /** Keeps what was changed and closes the sheet, right before a focus round starts. */
+  onStart: () => void
 }
 
-function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
+function LineFields({ world, item, fields, onChange, onStart }: LineFieldsProps) {
   const { rows } = world
   const set = (more: Draft) => onChange({ ...fields, ...more })
   const { scope, repeat, ...own } = fields
@@ -254,7 +258,7 @@ function LineFields({ world, item, fields, onChange }: LineFieldsProps) {
         value={fields.title ?? item.title}
         onChange={(event) => set({ title: event.target.value })}
       />
-      {/* "Start a focus round" has its place here, right below what it is about. */}
+      {!isOn && <FocusButton item={item} onStart={onStart} />}
       {!isOn && <SmallSteps world={world} task={item} />}
       <div>
         <Caption aria-hidden="true">When</Caption>

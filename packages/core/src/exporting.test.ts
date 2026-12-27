@@ -4,6 +4,7 @@ import { set, undo, type Change, type World } from './changes.ts'
 import { finishCheckIn, placeLeftovers, saveGoodThing, setBigThings } from './checkins.ts'
 import { exportName, exportOf, type ExportedTable } from './exporting.ts'
 import { saveFeeling } from './feelings.ts'
+import { countRounds, startFocus } from './focus.ts'
 import { setGoal } from './goals.ts'
 import { addHabit, removeHabit, tickHabit } from './habit-actions.ts'
 import { addProject, addStep, removeProject } from './projects.ts'
@@ -187,4 +188,22 @@ test('is in the order of the days, and every device writes the same file', () =>
 test('the file is named after the day it was made on', () => {
   expect(exportName(startedWorld())).toBe('lifemaxxing-2027-03-10.json')
   expect(exportName(startedWorld({ now: '2027-03-10T02:00:00.000Z' }))).toBe('lifemaxxing-2027-03-09.json')
+})
+
+const round = (now: World, item_id: string | null) => startFocus(now, { work_min: 25, break_min: 5, item_id })
+const anHourLater = (now: World) => ({ ...now, now: new Date(now.now.getTime() + 3_600_000) })
+
+test('a round of focus is there, also without a line or when its line was removed', () => {
+  let world = doing(startedWorld(), (now) => round(now, null))
+  world = plan(anHourLater(world), 'Write')
+  world = anHourLater(doing(world, (now) => round(now, find(now, 'Write').id)))
+  world = doing(world, (now) => countRounds(now))
+  const { tables } = exportOf(world)
+  expect(tables.focus_presets).toHaveLength(4)
+  expect(tables.focus_sessions).toHaveLength(2)
+  expect(tables.focus_sessions[1]).toMatchObject({ item_id: find(world, 'Write').id, work_min: 25, ends_at: '2027-03-10T10:25:00.000Z' })
+  expect(tables.logs.map(({ source_id }) => source_id)).toEqual(tables.focus_sessions.map(({ id }) => id))
+  const without = exportOf(doing(world, (now) => removeItem(now, { id: find(now, 'Write').id }))).tables
+  expect(without.focus_sessions).toHaveLength(2)
+  expect(without.focus_sessions[1]).not.toHaveProperty('item_id')
 })

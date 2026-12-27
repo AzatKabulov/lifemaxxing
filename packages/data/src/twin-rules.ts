@@ -131,6 +131,37 @@ export const SHAPES: Record<Table, z.ZodType> = {
     sealed_at: moment.nullable(),
   }),
   cards: z.object({ ...own, key: text(40, 1), visible: yes, sort: number, size: z.enum(['small', 'wide']), settings: object }),
+  notes: z.object({
+    ...own,
+    ...removable,
+    title: text(300),
+    body: object,
+    plain: text(200_000),
+    pinned: yes,
+    day: day.nullable(),
+    edited_at: moment,
+  }),
+  focus_presets: z.object({
+    ...own,
+    ...removable,
+    name: text(40),
+    work_min: z.int().min(1).max(600),
+    break_min: z.int().min(0).max(240),
+    sort: number,
+  }),
+  focus_sessions: z
+    .object({
+      ...own,
+      ...removable,
+      item_id: id.nullable(),
+      work_min: z.int().min(1).max(600),
+      break_min: z.int().min(0).max(240),
+      started_at: moment,
+      ends_at: moment,
+      paused_at: moment.nullable(),
+      stopped_at: moment.nullable(),
+    })
+    .refine(({ started_at, ends_at }) => Date.parse(ends_at) > Date.parse(started_at)),
   client_errors: z.object({
     ...own,
     at: moment,
@@ -149,6 +180,7 @@ export const LINKS: Partial<Record<Table, Record<string, Table>>> = {
   habits: { area_id: 'areas', metric_id: 'metrics' },
   items: { area_id: 'areas', project_id: 'projects', habit_id: 'habits', metric_id: 'metrics', parent_id: 'items' },
   item_days: { item_id: 'items' },
+  focus_sessions: { item_id: 'items' },
 }
 
 /** What one person can have only once. */

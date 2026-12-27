@@ -101,7 +101,7 @@ Every table has `user_id`, `created_at` and `updated_at`, and row level security
 | `goals` | year, title, area, kind (`number`, `habit`, `steps`, `yes_no`), metric, target, dates, rank 1 to 10 |
 | `area_ratings` | month, area, own rating 1 to 10 |
 | `weeks` | weekly check-in answers, medals, summary |
-| `notes` | title, body, plain text for search, pinned, linked day, tags |
+| `notes` | title, body, plain text for search, pinned, linked day, when it was last written in |
 | `cards` | Today layout: visible, order, size, settings |
 | `patterns` | see section 9 |
 | `coach_messages`, `ai_runs` | chat history, and one line per AI call for limits and debugging |
@@ -142,7 +142,7 @@ Left menu, as high as the window: Today, My week, Tasks, Goals, Notes, Coaches, 
 
 **Today.** Top: the date and the day score. The color circles are on the page Me, and the greeting is in the morning check-in. Then the day list with "next up", the "Tell me your day" box, and the rings. Then cards: my mind today, food and water, sleep, move my body, supplements, habits and habit of the week, quitting, quick tasks, reading, focus timer, people I love, calm mind with breathing, my projects (each active project with its next steps), medals, how was your week, quote (a list the owner can edit), small year view. Past days open from the week strip and can still be changed.
 
-**Ctrl+K, on every page.** One box to add, find, or go to a page or a day. The round button at the top of each page opens it too. What is there already comes first, then "Add" with what it understood. It finds lines, quick tasks, steps, projects and habits, and later notes.
+**Ctrl+K, on every page.** One box to add, find, or go to a page or a day. The round button at the top of each page opens it too. What is there already comes first, then "Add" with what it understood. It finds lines, quick tasks, steps, projects, habits and notes, and begins a new note.
 
 **Morning check-in.** Opens on the first visit of a life day. Sleep dial, energy and mood, leftovers, 3 big things (suggested from due tasks, goals and leftovers), start. Can be skipped at every step.
 

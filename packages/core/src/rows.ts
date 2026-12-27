@@ -130,6 +130,33 @@ export interface Rows {
     sealed_at: Moment | null
   }
   cards: Own & { key: string; visible: boolean; sort: number; size: 'small' | 'wide'; settings: JsonObject }
+  notes: Own & {
+    title: string
+    /** The text with its headings and lists, the way the editor keeps it. Nothing written yet: {}. */
+    body: JsonObject
+    /** The words of `body` alone, for the search and for previews. */
+    plain: string
+    pinned: boolean
+    /** The life day it is linked to. */
+    day: Day | null
+    /** When its words were last changed. */
+    edited_at: Moment
+    deleted_at: Moment | null
+  }
+  focus_presets: Own & { name: string; work_min: number; break_min: number; sort: number; deleted_at: Moment | null }
+  focus_sessions: Own & {
+    item_id: string | null
+    work_min: number
+    break_min: number
+    started_at: Moment
+    /** When the work is over and the break begins. A pause moves it. */
+    ends_at: Moment
+    /** Since when it waits. */
+    paused_at: Moment | null
+    /** When the owner ended it by hand: the work before its time, or the break. */
+    stopped_at: Moment | null
+    deleted_at: Moment | null
+  }
   client_errors: Own & { at: Moment; message: string; stack: string; place: string; version: string }
 }
 
@@ -140,6 +167,9 @@ export type Metric = Rows['metrics']
 export type Log = Rows['logs']
 export type Item = Rows['items']
 export type Project = Rows['projects']
+export type Note = Rows['notes']
+export type FocusPreset = Rows['focus_presets']
+export type FocusSession = Rows['focus_sessions']
 
 const OWN: Own = { id: '', user_id: '', created_at: '', updated_at: '' }
 
@@ -232,6 +262,19 @@ export const BLANK: { readonly [T in Table]: Rows[T] } = {
     sealed_at: null,
   },
   cards: { ...OWN, key: '', visible: true, sort: 0, size: 'small', settings: {} },
+  notes: { ...OWN, title: '', body: {}, plain: '', pinned: false, day: null, edited_at: '', deleted_at: null },
+  focus_presets: { ...OWN, name: '', work_min: 25, break_min: 5, sort: 0, deleted_at: null },
+  focus_sessions: {
+    ...OWN,
+    item_id: null,
+    work_min: 25,
+    break_min: 5,
+    started_at: '',
+    ends_at: '',
+    paused_at: null,
+    stopped_at: null,
+    deleted_at: null,
+  },
   client_errors: { ...OWN, at: '', message: '', stack: '', place: '', version: '' },
 }
 

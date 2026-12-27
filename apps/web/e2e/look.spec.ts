@@ -329,7 +329,7 @@ test('a card has the same icon on Today and on Edit', async ({ page }) => {
   await openDay(page)
   // The drop and the moon are filled on Today, and the card for quitting has the name of the habit and no icon.
   const { food: _food, sleep: _sleep, quit: _quit, ...today } = await icons('[data-card]', '.card-head svg')
-  expect(Object.keys(today)).toHaveLength(9)
+  expect(Object.keys(today)).toHaveLength(10)
   await page.goto('/edit')
   await page.getByRole('list', { name: 'Cards of Today' }).waitFor()
   expect(await icons('[data-line]', '.edit-icon')).toMatchObject(today)

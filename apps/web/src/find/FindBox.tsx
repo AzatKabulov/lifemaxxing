@@ -6,6 +6,7 @@ import { HabitSheet } from '../cards/HabitSheet.tsx'
 import { ProjectSheet } from '../cards/ProjectSheet.tsx'
 import { LineSheet } from '../day/LineSheet.tsx'
 import { useWriteDown } from '../day/useWriteDown.ts'
+import { useFocusActs } from '../focus/useFocusActs.ts'
 import { Dialog } from '../parts/Layer.tsx'
 import { usePlannerState } from '../planner/usePlanner.ts'
 import { useWorld } from '../planner/useWorld.ts'
@@ -39,6 +40,7 @@ export function FindBox({ path, open, turn, slot, onClose }: FindBoxProps) {
   const world = useWorld()
   const today = todayOf(world)
   const navigate = useNavigate()
+  const { start } = useFocusActs()
   const [opened, setOpened] = useState<Opened>(null)
   /** What is typed on Today is about the day that is open there. */
   const shown = useRouterState({ select: ({ location }) => (location.search as { day?: unknown }).day })
@@ -52,6 +54,8 @@ export function FindBox({ path, open, turn, slot, onClose }: FindBoxProps) {
     openItem: show('item'),
     openHabit: show('habit'),
     openProject: show('project'),
+    openNote: (note) => void navigate({ to: '/notes', search: { note } }),
+    startFocus: () => start({ item_id: null, says: true }),
   }
   const idOf = (kind: NonNullable<Opened>['kind']) => (opened?.kind === kind ? opened.id : null)
   const close = () => setOpened(null)
