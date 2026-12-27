@@ -12,7 +12,6 @@ import {
   quitOn,
   stepClock,
   targetOn,
-  weekdayName,
   type Day,
   type Habit,
   type MetricKey,
@@ -26,6 +25,7 @@ import { ICON_NAMES, iconNamed } from '../parts/icons.ts'
 import { Pills } from '../parts/Pills.tsx'
 import { StepField } from '../parts/StepField.tsx'
 import { Suggestions } from '../parts/Suggestions.tsx'
+import { Weekdays } from '../parts/Weekdays.tsx'
 import { changesFor, findIn, type HabitTarget, type SheetFields } from './habitDraft.ts'
 import { ideasOf, type HabitPlace } from './habitIdeas.ts'
 import { AMOUNTS, habitIcon } from './habitWords.ts'
@@ -275,24 +275,6 @@ function CleanSince({ rows, shown, day, onChange }: { rows: Tables; shown: Habit
       }}
       help={`${days} ${days === 1 ? 'day' : 'days'} now${best > days ? `, best run ${best}` : ''}`}
     />
-  )
-}
-
-/** The seven days, from the first day of the owner's week on. One always stays. */
-function Weekdays({ start, picked, onChange }: { start: Weekday; picked: readonly Weekday[]; onChange: (days: Weekday[]) => void }) {
-  const days = Array.from({ length: 7 }, (_, i) => (((start - 1 + i) % 7) + 1) as Weekday)
-  const toggle = (day: Weekday) => {
-    const next = picked.includes(day) ? picked.filter((one) => one !== day) : [...picked, day]
-    if (next.length > 0) onChange(next)
-  }
-  return (
-    <div role="group" aria-label="Which days" className="weekday-pills">
-      {days.map((day) => (
-        <button key={day} type="button" className="pill" aria-pressed={picked.includes(day)} aria-label={weekdayName(day)} onClick={() => toggle(day)}>
-          {weekdayName(day).slice(0, 3)}
-        </button>
-      ))}
-    </div>
   )
 }
 
