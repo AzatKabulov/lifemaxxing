@@ -1,7 +1,7 @@
-import { isDay, todayOf, understand, type Day, type World } from '@lifemaxxing/core'
+import { clockWords, formatDay, isDay, todayOf, understand, type Day, type World } from '@lifemaxxing/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CornerDownLeft, Plus } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { HabitSheet } from '../cards/HabitSheet.tsx'
 import { ProjectSheet } from '../cards/ProjectSheet.tsx'
 import { LineSheet } from '../day/LineSheet.tsx'
@@ -12,26 +12,37 @@ import { useWorld } from '../planner/useWorld.ts'
 import { SOURCES, type Found, type Go } from './sources.ts'
 
 const MOST_LINES = 3
+/** These pages have a place for what has no day: the tray, and the inbox. */
+const HAS_LOOSE: ReadonlySet<string> = new Set(['/week', '/tasks'])
+
+/** An empty place in the week that was clicked. */
+export interface Slot {
+  day: Day
+  /** Null is above the hours, where things have no time. */
+  start_min: number | null
+}
 
 export interface FindBoxProps {
   path: string
   open: boolean
   /** Another one for every time it opens. */
   turn: number
+  /** Then it only adds something there. */
+  slot: Slot | null
   onClose: () => void
 }
 
 /** What is open on top of the page after something was picked. */
 type Opened = { kind: 'item' | 'habit' | 'project'; id: string } | null
 
-export function FindBox({ path, open, turn, onClose }: FindBoxProps) {
+export function FindBox({ path, open, turn, slot, onClose }: FindBoxProps) {
   const world = useWorld()
   const today = todayOf(world)
   const navigate = useNavigate()
   const [opened, setOpened] = useState<Opened>(null)
   /** What is typed on Today is about the day that is open there. */
   const shown = useRouterState({ select: ({ location }) => (location.search as { day?: unknown }).day })
-  const day = path === '/' && typeof shown === 'string' && isDay(shown) ? shown : today
+  const pageDay = path === '/' && typeof shown === 'string' && isDay(shown) ? shown : today
 
   // Only when the box is gone and the page has the keys again. So they go back there when the sheet closes too.
   const show = (kind: NonNullable<Opened>['kind']) => (id: string) => requestAnimationFrame(() => setOpened({ kind, id }))
@@ -49,9 +60,9 @@ export function FindBox({ path, open, turn, onClose }: FindBoxProps) {
 
   return (
     <>
-      <Dialog open={open} onClose={onClose} title="Find or add">
+      <Dialog open={open} onClose={onClose} title={slot ? formatDay(slot.day) : 'Find or add'}>
         {/* It begins empty, also when the last one is still on its way out. */}
-        <Search key={turn} world={world} day={day} go={go} onClose={onClose} />
+        <Search key={turn} world={world} day={slot?.day ?? pageDay} loose={!slot && HAS_LOOSE.has(path)} slot={slot} go={go} onClose={onClose} />
       </Dialog>
       <LineSheet world={world} id={idOf('item')} onClose={close} />
       <HabitSheet world={world} day={today} today={today} open={target} onClose={close} />
@@ -68,16 +79,19 @@ interface Option extends Omit<Found, 'title' | 'pick'> {
 interface SearchProps {
   world: World
   day: Day
+  loose: boolean
+  slot: Slot | null
   go: Go
   onClose: () => void
 }
 
 /** The keys stay in the field. Up and down go through what was found, and Enter takes it. */
-function Search({ world, day, go, onClose }: SearchProps) {
+function Search({ world, day, loose, slot, go, onClose }: SearchProps) {
   const isThere = usePlannerState(({ rows }) => rows !== null)
   const write = useWriteDown()
   const id = useId()
-  const [text, setText] = useState('')
+  // The time of the slot stands there already, and what is typed goes before it.
+  const [text, setText] = useState(slot && slot.start_min !== null ? ` ${clockWords(world.rows, slot.start_min)}` : '')
   const [at, setAt] = useState(0)
   const list = useRef<HTMLDivElement>(null)
   const typed = text.trim()
@@ -85,9 +99,13 @@ function Search({ world, day, go, onClose }: SearchProps) {
   // One that was still on its way out can only take the keys when it is all there again.
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => field.current?.focus({ preventScroll: true }), [])
+  // Before the first letter can come, or that one would end up behind the others.
+  useLayoutEffect(() => {
+    if (slot) field.current?.setSelectionRange(0, 0)
+  }, [slot])
 
-  const found = useMemo(() => SOURCES.map(({ name, find }) => ({ name, all: find(world, typed) })), [world, typed])
-  const meant = useMemo(() => understand(world, { text: typed, day }), [world, typed, day])
+  const found = useMemo(() => (slot ? [] : SOURCES.map(({ name, find }) => ({ name, all: find(world, typed) }))), [world, typed, slot])
+  const meant = useMemo(() => understand(world, { text: typed, day, loose }), [world, typed, day, loose])
   const weekly = useMemo(() => (meant.couldRepeat ? understand(world, { text: `${typed} every week`, day }) : null), [world, typed, day, meant.couldRepeat])
 
   const groups: { name: string; options: Option[] }[] = found.map(({ name, all }) => ({
@@ -107,7 +125,7 @@ function Search({ world, day, go, onClose }: SearchProps) {
     icon: Plus,
     lines: lines.length > MOST_LINES ? [...lines.slice(0, MOST_LINES - 1), `and ${lines.length - MOST_LINES + 1} more`] : lines,
     run() {
-      if (write(words, day)) onClose()
+      if (write({ text: words, day, loose })) onClose()
     },
   })
   if (isThere && meant.lines.length > 0) {
@@ -142,12 +160,12 @@ function Search({ world, day, go, onClose }: SearchProps) {
         ref={field}
         className="field"
         role="combobox"
-        aria-label="Find or add"
+        aria-label={slot ? 'Add' : 'Find or add'}
         aria-expanded={options.length > 0}
         aria-controls={`${id}-list`}
         aria-activedescendant={options.length > 0 ? `${id}-${active}` : undefined}
         aria-describedby={`${id}-words`}
-        placeholder={'Try "mum" or "gym every mon 7am"'}
+        placeholder={slot ? 'Try "gym" or "call mum 20 min"' : 'Try "mum" or "gym every mon 7am"'}
         autoComplete="off"
         spellCheck={false}
         maxLength={2000}

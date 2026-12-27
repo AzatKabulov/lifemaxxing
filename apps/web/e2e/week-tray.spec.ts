@@ -101,3 +101,49 @@ test('of what repeats only the one day is moved', { tag: '@safari' }, async ({ p
   await undo(page)
   await expect(page.getByRole('button', { name: /^Morning run, 06:00 to 06:45/ })).toHaveCount(7)
 })
+
+const adding = (page: Page, day: string) => page.getByRole('dialog', { name: day, exact: true }).getByRole('combobox', { name: 'Add' })
+
+test('a click on an empty hour adds something there', { tag: '@safari' }, async ({ page }) => {
+  await openWeek(page)
+  await still(page)
+  // Between 15:30 and 16:00, on the day before today and on the one after.
+  await page.mouse.click(...(await timeOf(page, 'Sunday, 12 September', 15.8, 0)))
+  await expect(adding(page, 'Sunday, 12 September')).toBeFocused()
+  await expect(adding(page, 'Sunday, 12 September')).toHaveValue(' 15:30')
+  await page.keyboard.type('ice cream')
+  await expect(page.getByRole('option')).toHaveText(['Ice cream, Sun 12 Sep 15:30'])
+  await page.keyboard.press('Enter')
+  await expect(block(page, 'Ice cream', '2027-09-12')).toHaveAccessibleName(/^Ice cream, 15:30 to 16:00/)
+  await expect(adding(page, 'Sunday, 12 September')).toHaveCount(0)
+
+  // Above the hours it has no time. What was forgotten on a day that is over can be added too.
+  const box = (await page.getByRole('group', { name: 'Tuesday, 7 September, anytime' }).boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 4)
+  await expect(adding(page, 'Tuesday, 7 September')).toHaveValue('')
+  await page.keyboard.type('laundry')
+  await page.keyboard.press('Enter')
+  await expect(block(page, 'Laundry', '2027-09-07')).toHaveAccessibleName(/^Laundry, anytime/)
+})
+
+test('a drag that ends on an empty hour asks for nothing, and Ctrl+K is the whole box again', async ({ page }) => {
+  await openWeek(page)
+  await still(page)
+  await carry(page, await spot(block(page, 'Gym'), 0.4, 0.3), await timeOf(page, 'Friday, 10 September', 15, 5))
+  await page.mouse.up()
+  await expect(message(page)).toContainText('Gym: 14:00 to')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await still(page)
+  await page.mouse.click(...(await timeOf(page, 'Sunday, 12 September', 16.2, 0)))
+  await expect(adding(page, 'Sunday, 12 September')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('Control+k')
+  await expect(page.getByRole('combobox', { name: 'Find or add' })).toHaveValue('')
+  // Without a word for the day it waits in the tray, and not on today.
+  await page.keyboard.type('stamps, taxes by friday')
+  await expect(page.getByRole('option')).toHaveText(['StampsTaxes, due Fri 17 Sep'])
+  await page.keyboard.press('Enter')
+  await expect(loose(page, 'Stamps')).toBeVisible()
+  await expect(loose(page, 'Taxes')).toBeVisible()
+})

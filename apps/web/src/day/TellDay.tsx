@@ -48,7 +48,7 @@ export function TellDay({ world, day, field }: TellDayProps) {
   const send = () => {
     field.current?.focus()
     if (!text.trim()) return
-    const isClear = write(text, day)
+    const isClear = write({ text, day })
     setAsked(!isClear)
     if (isClear) setText('')
   }

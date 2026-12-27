@@ -202,6 +202,11 @@
       color-mix(in srgb, var(--ln) 14%, transparent) calc(var(--hour) - 1px) var(--hour)
     );
   }
+  /* A click on an empty place adds something there. */
+  .week-column,
+  .week-anytime > div {
+    cursor: cell;
+  }
   .week-column[data-today] {
     background-color: rgb(255 255 255 / 0.05);
   }

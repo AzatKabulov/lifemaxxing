@@ -3,12 +3,18 @@ import { useEffect, useState, useSyncExternalStore, type ComponentType } from 'r
 import { RoundButton } from '../parts/Button.tsx'
 import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'
-import type { FindBoxProps } from './FindBox.tsx'
+import type { FindBoxProps, Slot } from './FindBox.tsx'
 
-/** `turn` counts how often it was opened. */
-let state = { isOpen: false, turn: 0 }
+interface State {
+  isOpen: boolean
+  /** Counts how often it was opened. */
+  turn: number
+  slot: Slot | null
+}
+
+let state: State = { isOpen: false, turn: 0, slot: null }
 const listeners = new Set<() => void>()
-const change = (next: typeof state) => {
+const change = (next: State) => {
   state = next
   for (const tell of listeners) tell()
 }
@@ -17,7 +23,8 @@ const listen = (tell: () => void) => {
   return () => listeners.delete(tell)
 }
 
-export const openFind = () => change({ isOpen: true, turn: state.turn + 1 })
+/** With a slot it only adds something there. */
+export const openFind = (slot: Slot | null = null) => change({ isOpen: true, turn: state.turn + 1, slot })
 const closeFind = () => change({ ...state, isOpen: false })
 
 /** The first page doesn't wait for the box. It comes a moment later, so it is there when the keys are pressed. */
@@ -26,7 +33,7 @@ const load = () => import('./FindBox.tsx').then(({ FindBox }) => FindBox)
 
 /** One box on every page to add, find or go somewhere. Ctrl+K opens and closes it. */
 export function Find({ path }: { path: string }) {
-  const { isOpen, turn } = useSyncExternalStore(listen, () => state)
+  const { isOpen, turn, slot } = useSyncExternalStore(listen, () => state)
   const [Box, setBox] = useState<ComponentType<FindBoxProps> | null>(null)
 
   useEffect(() => {
@@ -61,11 +68,11 @@ export function Find({ path }: { path: string }) {
     )
   }, [isOpen, Box])
 
-  return Box && <Box path={path} open={isOpen} turn={turn} onClose={closeFind} />
+  return Box && <Box path={path} open={isOpen} turn={turn} slot={slot} onClose={closeFind} />
 }
 
 export const FindButton = () => (
-  <RoundButton label="Find or add (Ctrl+K)" aria-keyshortcuts="Control+K" onClick={openFind}>
+  <RoundButton label="Find or add (Ctrl+K)" aria-keyshortcuts="Control+K" onClick={() => openFind()}>
     <Search className="size-5" />
   </RoundButton>
 )

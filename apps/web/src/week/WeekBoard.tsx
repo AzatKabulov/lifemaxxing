@@ -1,6 +1,8 @@
 import {
   apply,
   areasIn,
+  clockTime,
+  dayStartOf,
   itemLine,
   itemOf,
   placeItem,
@@ -11,13 +13,14 @@ import {
   type Item,
   type World,
 } from '@lifemaxxing/core'
-import { useMemo, useRef, type PointerEvent } from 'react'
+import { useMemo, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { useLineActs } from '../day/useLineActs.ts'
+import { openFind } from '../find/Find.tsx'
 import { useAct, type Make } from '../planner/useAct.ts'
 import { InHand } from './InHand.tsx'
 import { useLineSheets } from './useLineSheets.tsx'
 import { useStretch } from './useStretch.ts'
-import { useWeekDrag } from './useWeekDrag.ts'
+import { minuteAt, useWeekDrag } from './useWeekDrag.ts'
 import { useWeekKeys } from './useWeekKeys.ts'
 import { boxOf, dayOfKey, idOfKey, viewOf, viewWith } from './views.ts'
 import { WeekCard } from './WeekCard.tsx'
@@ -39,6 +42,9 @@ function useWeekActs() {
   }, [tell])
 }
 
+/** A click on an empty hour begins at the half hour above it. (min) */
+const HALF = 30
+
 interface WeekBoardProps {
   world: World
   /** All seven. */
@@ -51,7 +57,7 @@ interface WeekBoardProps {
 }
 
 /**
- * The week and all that can be done with it. A click opens a block. It can be dragged to another day and time, into the
+ * The week and all that can be done with it. A click opens a block, and on an empty place it adds one. It can be dragged to another day and time, into the
  * tray and out of it, and its lower edge can be pulled.
  */
 export function WeekBoard({ world, days, today, areas, onGoTo }: WeekBoardProps) {
@@ -83,7 +89,20 @@ export function WeekBoard({ world, days, today, areas, onGoTo }: WeekBoardProps)
     return week.map((view) => (view.day === goal.to?.day ? viewWith(view, viewOf(moved, view.day, isIn), id) : view))
   }, [week, pulled, id, goal, moved, rows, world, isIn])
 
+  const pressed = useRef<EventTarget | null>(null)
+  const onClick = ({ target, clientY }: MouseEvent) => {
+    // After a drag there is a click too, on whatever lies around both places. The hand didn't mean that.
+    if (target !== pressed.current) return
+    const places = [...board.current!.querySelectorAll('.week-column, .week-anytime > div')]
+    const place = places.indexOf(target as Element)
+    if (place < 0) return
+    const hasTime = (target as Element).matches('.week-column')
+    const start = dayStartOf(rows)
+    const at = Math.floor((minuteAt(board.current!, start, clientY) - start) / HALF) * HALF + start
+    openFind({ day: days[place % days.length]!, start_min: hasTime ? clockTime(at) : null })
+  }
   const onPointerDown = ({ nativeEvent: press }: PointerEvent) => {
+    pressed.current = press.target
     const box = boxOf(press.target)
     if (!box) return
     if ((press.target as Element).closest('[data-edge]')) pull(press, box)
@@ -100,6 +119,7 @@ export function WeekBoard({ world, days, today, areas, onGoTo }: WeekBoardProps)
       className="cards cards-week"
       data-hand={leaves === 'no' ? 'drags' : pulled ? 'pulls' : undefined}
       onPointerDown={onPointerDown}
+      onClick={onClick}
       onKeyDown={keys.onKeyDown}
       onFocus={keys.onFocus}
       onBlur={keys.onBlur}
