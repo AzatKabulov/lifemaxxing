@@ -3,10 +3,9 @@ import { ArrowUp, PenLine } from 'lucide-react'
 import { useId, useMemo, useState, type ComponentProps, type KeyboardEvent, type RefObject } from 'react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
-import { say } from '../parts/messages.ts'
 import { Suggestions, type Offer } from '../parts/Suggestions.tsx'
-import { useAct } from '../planner/useAct.ts'
 import { useSteady } from './useSteady.ts'
+import { useWriteDown } from './useWriteDown.ts'
 
 const MOST_LINES = 5
 
@@ -29,7 +28,7 @@ function DayOffers(props: ComponentProps<typeof Suggestions>) {
 
 /** Type what you want to do or what you did. Below the field you see how it is understood, before anything happens. */
 export function TellDay({ world, day, field }: TellDayProps) {
-  const { tell } = useAct()
+  const write = useWriteDown()
   const id = useId()
   const [text, setText] = useState('')
   /** Enter was pressed, but it is not clear what is meant. */
@@ -49,19 +48,9 @@ export function TellDay({ world, day, field }: TellDayProps) {
   const send = () => {
     field.current?.focus()
     if (!text.trim()) return
-    let isClear = false
-    const step = tell(
-      () => (lines.length === 1 ? lines[0]! : `${lines.length} things written down`),
-      (now) => {
-        const meant = understand(now, { text, day })
-        isClear = meant.problem === null
-        return meant.changes
-      },
-    )
+    const isClear = write(text, day)
     setAsked(!isClear)
-    if (!isClear) return
-    setText('')
-    if (!step) say('It is like that already.')
+    if (isClear) setText('')
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
