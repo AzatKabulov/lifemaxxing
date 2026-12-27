@@ -6,7 +6,7 @@
 
 **Ready?**
 - [ ] Phase 1 is finished and on `main`
-- [ ] The website has its own address on Vercel
+- [x] The website has its own address on Vercel
 - [ ] You have signed in once, ticked a line, reloaded, and it was still ticked
 - [ ] Sign-ups are closed
 
