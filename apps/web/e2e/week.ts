@@ -132,6 +132,9 @@ export async function openWeek(page: Page, { at = '13:10', path = '/week', color
   await page.getByRole('region', { name: path.includes('month') ? 'Month' : 'Week', exact: true }).waitFor()
 }
 
+/** Something in the tray. */
+export const loose = (page: Page, title: string) =>
+  page.getByRole('region', { name: 'Without a day' }).getByRole('button', { name: new RegExp(`^${title}`) })
 export const hours = (page: Page) => page.getByRole('region', { name: 'Hours' })
 /** One of the seven columns: "Friday, 10 September". */
 export const column = (page: Page, day: string) => page.getByRole('group', { name: day, exact: true })

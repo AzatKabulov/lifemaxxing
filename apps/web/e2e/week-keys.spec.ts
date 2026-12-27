@@ -9,7 +9,7 @@ const press = async (page: Page, ...keys: string[]) => {
   for (const key of keys) await page.keyboard.press(key)
 }
 
-test('the week is one stop for Tab, and the arrows go from block to block', { tag: '@safari' }, async ({ page }) => {
+test('the week is one stop for Tab, and the arrows go from block to block', async ({ page }) => {
   await openWeek(page)
   await expect(page.locator('[data-block][tabindex="0"]')).toHaveCount(1)
   await block(page, 'Gym').focus()

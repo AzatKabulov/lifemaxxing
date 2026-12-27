@@ -68,7 +68,7 @@ test('late in the evening the hours are already scrolled to the time it is now',
   await expect(page.locator('.week-now-time')).toHaveText('23:30')
 })
 
-test('from week to week, and the address remembers it', { tag: '@safari' }, async ({ page }) => {
+test('from week to week, and the address remembers it', async ({ page }) => {
   await openWeek(page)
   await button(page, 'Week after').click()
   await expect(page).toHaveURL('/week?day=2027-09-17')
@@ -88,7 +88,7 @@ test('from week to week, and the address remembers it', { tag: '@safari' }, asyn
   await expect(page.locator('.page-head')).toContainText('6 to 12 September')
 })
 
-test('the head of a day opens that day', { tag: '@safari' }, async ({ page }) => {
+test('the head of a day opens that day', async ({ page }) => {
   await openWeek(page)
   await page.getByRole('link', { name: 'Open Saturday, 11 September' }).click()
   await expect(page).toHaveURL('/?day=2027-09-11')
