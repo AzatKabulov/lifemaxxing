@@ -10,6 +10,9 @@ const root = createRootRoute({ component: Shell })
 const page = <const Path extends string>(path: Path, component: RouteComponent) =>
   createRoute({ getParentRoute: () => root, path, component })
 
+/** The shape of the ids that the database takes. */
+const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/
+
 /** "/?day=2027-03-10" opens another day than today. Nonsense has to be taken out by name, or the router keeps it. */
 const today = createRoute({
   getParentRoute: () => root,
@@ -38,6 +41,17 @@ const week = createRoute({
   }),
 })
 
+/** "/notes?note=<id>" opens that note, or a new one when there is none with this id. `day` is the day a new one is for. */
+const notes = createRoute({
+  getParentRoute: () => root,
+  path: '/notes',
+  component: lazyRouteComponent(() => import('./pages/NotesPage.tsx'), 'NotesPage'),
+  validateSearch: ({ note, day }: Record<string, unknown>): { note?: string | undefined; day?: Day | undefined } => ({
+    note: typeof note === 'string' && ID.test(note) ? note : undefined,
+    day: typeof day === 'string' && isDay(day) ? day : undefined,
+  }),
+})
+
 const soon = (title: string, phase: string, words: string): RouteComponent =>
   function Soon() {
     return <SoonPage title={title} phase={phase} words={words} />
@@ -58,7 +72,7 @@ const pages = [
   week,
   tasks,
   page('/goals', soon('Goals', 'Phase 3', 'Your top 10 for the year, the life wheel, your habits and 365 dots, one for each day.')),
-  page('/notes', soon('Notes', 'Phase 2', 'Write something down, find it again, or tie it to a day.')),
+  notes,
   page('/coaches', soon('Coaches', 'Phase 4', 'Four coaches for sleep, food, movement and planning. They look at your real numbers.')),
   // Rarely opened, so the first page doesn't wait for it.
   page('/edit', lazyRouteComponent(() => import('./pages/EditPage.tsx'), 'EditPage')),
@@ -68,6 +82,9 @@ const pages = [
 // The page with every part in every color is only for us. The real site doesn't have it.
 const PARTS = import.meta.env.MODE !== 'production'
 const partsPage = page('/parts', PARTS ? lazyRouteComponent(() => import('./pages/PartsPage.tsx'), 'PartsPage') : TodayPage)
+
+// Loaded a little later than the first page, so a note can also be opened and written when the connection is gone by then.
+window.addEventListener('load', () => setTimeout(() => void import('./pages/NotesPage.tsx').catch(() => undefined), 3000), { once: true })
 
 export const router = createRouter({ routeTree: root.addChildren(PARTS ? [...pages, partsPage] : pages) })
 

@@ -38,7 +38,7 @@
   }
   .task-box > .pills small {
     font-size: 1rem;
-    opacity: 0.8;
+    opacity: 0.95;
   }
 
   /* Its edges lie a little outside the words, so what is held has room for its frame. */
@@ -96,7 +96,7 @@
     font-size: 1.0625rem;
     line-height: 1.5rem;
     /* A little lighter than the color itself, so it can be read where the light falls on the card. */
-    color: color-mix(in srgb, var(--a) 75%, white);
+    color: color-mix(in srgb, var(--a) 65%, white);
   }
   .task-list > li[data-added] > * {
     animation: glow var(--quick) var(--ease);
@@ -117,6 +117,10 @@
   }
   .task-list .line-box:not([data-done]) {
     cursor: grab;
+  }
+  /* Here a whole list can be done, up to where the light falls on the card. */
+  .task-list .line-box[data-done] .line-title {
+    color: rgb(255 255 255 / 0.82);
   }
   .task-list .line-words {
     align-self: stretch;
@@ -171,7 +175,7 @@
     transition: background-color var(--quick) var(--ease);
   }
   span.board-day {
-    color: rgb(255 255 255 / 0.55);
+    color: rgb(255 255 255 / 0.65);
   }
   button.board-day {
     cursor: pointer;

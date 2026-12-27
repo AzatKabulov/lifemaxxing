@@ -1,0 +1,127 @@
+/* The card "Focus timer". 16px in design/preview.html is 1rem here. */
+
+.focus-card {
+  display: flex;
+  flex-direction: column;
+}
+/* In a narrow card, what it is for stands below the title. */
+.focus-card .card-head {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+/* The ring and the buttons stand side by side, and below each other where there is no room. */
+.focus {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 1.25rem 1.75rem;
+  margin-top: 1rem;
+}
+.focus-ring {
+  flex: none;
+  width: 15rem;
+  height: 15rem;
+}
+.focus-ring > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.focus-ring text {
+  fill: rgb(255 255 255 / 0.8);
+}
+.focus-track {
+  fill: rgb(0 0 0 / 0.2);
+  stroke: rgb(255 255 255 / 0.15);
+  stroke-width: 11;
+}
+.focus-arc {
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 11;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--a));
+}
+/* While it runs, every second has its own place. Only a start and an end move it further. */
+.focus-ring:is([data-is='ready'], [data-is='paused']) .focus-arc {
+  transition: stroke-dashoffset var(--draw) var(--ease-out);
+}
+.focus-ring[data-is='paused'] .focus-arc {
+  stroke: color-mix(in srgb, var(--a) 55%, transparent);
+  filter: none;
+}
+.focus-ring[data-is='break'] .focus-arc {
+  stroke: #fff;
+  filter: drop-shadow(0 0 6px var(--halo));
+}
+
+.focus-side {
+  flex: 1 1 14rem;
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+/* The times keep their room while a round runs, so nothing jumps under the hand. */
+.focus-words {
+  display: grid;
+  align-items: center;
+}
+.focus-words > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.focus-pick {
+  display: grid;
+  gap: 0.55rem;
+}
+.focus-pick[inert] {
+  visibility: hidden;
+}
+.focus-own,
+.focus-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.focus-buttons > .button {
+  min-width: 6.5rem;
+}
+.focus-now {
+  pointer-events: none;
+}
+.focus-now > b {
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 2rem;
+}
+.focus-now > p,
+.focus-minutes > p {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  color: rgb(255 255 255 / 0.8);
+}
+.focus-minutes {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+/* What it is for, at the right end of the title. */
+.focus-for {
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+@media (hover: hover) {
+  .focus-for:hover {
+    background: rgb(255 255 255 / 0.17);
+  }
+}
+.focus-task {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

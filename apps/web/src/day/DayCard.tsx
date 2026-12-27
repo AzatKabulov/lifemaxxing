@@ -4,6 +4,7 @@ import type { HabitTarget } from '../cards/habitDraft.ts'
 import { HabitSheet } from '../cards/HabitSheet.tsx'
 import { Card } from '../parts/Card.tsx'
 import { DayList } from './DayList.tsx'
+import { DayNotes } from './DayNotes.tsx'
 import { HabitGroup } from './HabitGroup.tsx'
 import { LineSheet } from './LineSheet.tsx'
 import { MovedOn } from './MovedOn.tsx'
@@ -49,6 +50,7 @@ export function DayCard({ world, day, today, onPick, onPlan }: DayCardProps) {
           onPlan={onPlan}
         />
         <MovedOn world={world} day={day} />
+        <DayNotes world={world} day={day} />
       </Card>
       <LineSheet world={world} id={opened} onClose={() => setOpened(null)} />
       <HabitGroup world={world} day={day} today={today} ids={group} onOpen={(id) => setHabit({ id })} onClose={() => setGroup(null)} />

@@ -39,6 +39,14 @@ const GOALS: { metric: MetricKey; value: number; value_to?: number }[] = [
   { metric: 'pages', value: 20 },
 ]
 
+/** The first times of the focus timer. The owner can change and remove them, and add others. */
+const FOCUS = [
+  { name: 'Classic', work_min: 25, break_min: 5 },
+  { name: 'Deep', work_min: 50, break_min: 10 },
+  { name: 'Long', work_min: 90, break_min: 20 },
+  { name: 'Quick', work_min: 10, break_min: 2 },
+]
+
 /** The start goals count for every day, also for days before the first visit. */
 const ALWAYS: Day = '2000-01-01'
 
@@ -65,6 +73,7 @@ export const firstStart: Action<Laptop> = (world, laptop) => {
     once('metric_targets', `target:${metric}:${ALWAYS}`, { metric_id, from_day: ALWAYS, value, value_to })
   }
   for (const [i, { key, size }] of CARDS.entries()) once('cards', `card:${key}`, { key, size, sort: placeOf(i) })
+  for (const [i, preset] of FOCUS.entries()) once('focus_presets', `focus:${preset.name.toLowerCase()}`, { ...preset, sort: i + 1 })
   return changes
 }
 

@@ -357,7 +357,8 @@ const byId = (rows: object[]) => (rows as Row[]).toSorted((a, b) => (a.id < b.id
 
 test('the download has every row that is not removed, and the id of the owner is nowhere in it', async ({ page }) => {
   await openDay(page, { at: '21:30' })
-  // Something of everything: a line and a habit that are taken back, a goal, a check-in and a line that moves on.
+  // Something of everything: a focus round, a line and a habit that are taken back, a goal, a check-in and a line that moves on.
+  await page.getByRole('region', { name: 'Focus timer' }).getByRole('button', { name: 'Start' }).click()
   await page.getByRole('checkbox', { name: 'Evening close', exact: true }).click()
   await field(page).fill('secret plan')
   await page.keyboard.press('Enter')

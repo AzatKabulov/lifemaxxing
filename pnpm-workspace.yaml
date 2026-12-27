@@ -16,6 +16,11 @@ catalog:
   '@supabase/supabase-js': 2.121.0
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-router': 1.172.1
+  '@tiptap/extension-list': 3.35.3
+  '@tiptap/extensions': 3.35.3
+  '@tiptap/pm': 3.35.3
+  '@tiptap/react': 3.35.3
+  '@tiptap/starter-kit': 3.35.3
   '@types/node': 26.6.12
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0

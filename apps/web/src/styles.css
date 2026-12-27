@@ -8,6 +8,7 @@
 @import './look/body.css' layer(components);
 @import './look/quiet.css' layer(components);
 @import './look/lists.css' layer(components);
+@import './look/focus.css' layer(components);
 @import './look/checkin.css' layer(components);
 @import './look/find.css' layer(components);
 @import './look/moves.css' layer(components);

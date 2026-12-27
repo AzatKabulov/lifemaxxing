@@ -1,5 +1,7 @@
+import { COLORS } from '@lifemaxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { goTo, layer } from './checkin.ts'
+import { weakText } from './contrast.ts'
 import { check, message, sheet, undo } from './day.ts'
 import { carry, clickFast, spot } from './hand.ts'
 import { still } from './still.ts'
@@ -358,5 +360,22 @@ test('on a small laptop the days and the end of the list are in sight, and on a 
 test('what is changed here reaches the server', async ({ page }) => {
   await openTasks(page)
   await add(page, 'Stamps by Friday')
-  await expect.poll(async () => (await onTwin(page, 'items')).some((one) => 'title' in one && one.title === 'Stamps' && one.due_day === '2027-09-17')).toBe(true)
+  await expect.poll(async () => (await onTwin(page, 'items')).some((one) => 'due_day' in one && one.title === 'Stamps' && one.due_day === '2027-09-17')).toBe(true)
+})
+
+test.describe('the look', () => {
+  test.describe.configure({ timeout: 40_000 })
+  for (const { key: color, name } of COLORS) {
+    test(`all text of the lists can be read in ${name}`, async ({ page }) => {
+      await openTasks(page, { color })
+      await expect(page.locator('html')).toHaveAttribute('data-color', color)
+      for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
+        await pill(page, list).click()
+        await expect(pill(page, list)).toBeChecked()
+        await page.mouse.move(2, 2)
+        await still(page)
+        expect(await weakText(page), list).toEqual([])
+      }
+    })
+  }
 })

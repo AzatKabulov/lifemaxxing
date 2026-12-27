@@ -1,6 +1,6 @@
 # Lifemaxxing: the plan
 
-Written on 25 December 2026. Status: approved. Phase 1 is built and online.
+Written on 25 December 2026. Status: approved. Phases 1 and 2 are built and online.
 
 This is a planner for one person: you. You open it in the morning, close your day in it at night, and everything you plan lives in between. Laptop first. The phone app comes after, with the same account and the same data.
 

@@ -145,7 +145,7 @@ test('up and down go round, and a sheet that is open stays', async ({ page }) =>
   await page.keyboard.press('ArrowUp')
   await expect(picked(page)).toHaveText('Me')
   await page.keyboard.press('ArrowDown')
-  await expect(picked(page)).toHaveText('Today')
+  await expect(options(page).first()).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('Escape')
 
   await words(page, 'Call Mum').click()

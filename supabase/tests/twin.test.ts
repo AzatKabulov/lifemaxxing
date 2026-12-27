@@ -42,7 +42,10 @@ const GOOD: { [T in Table]: Partial<Rows[T]> } = {
   item_days: { item_id, day: DAY },
   days: { day: DAY },
   cards: { key: 'garden' },
+  notes: { title: 'A note', edited_at: AT },
   client_errors: { at: AT, message: 'Oops' },
+  focus_presets: { work_min: 45, break_min: 15 },
+  focus_sessions: { item_id, started_at: AT, ends_at: '2027-03-10T08:25:00.000Z' },
 }
 
 let db: TestDatabase

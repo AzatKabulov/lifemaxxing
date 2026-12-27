@@ -16,7 +16,9 @@ import {
   MINUTES_PER_DAY,
   NO_ROWS,
   nowOf,
+  pinNote,
   rowId,
+  saveNote,
   slip,
   tickHabit,
   todayOf,
@@ -35,6 +37,7 @@ import { makeTwin } from '@lifemaxxing/data/twin'
 import { getLook } from '../look/look.ts'
 import { timezone } from '../now.ts'
 import { checkedIn } from './demoCheckIns.ts'
+import { NOTES } from './demoNotes.ts'
 
 // The demo copy: no login, a made-up day, and a made-up server that keeps its rows in this browser. Not part of the real site.
 
@@ -160,6 +163,13 @@ function madeUpDay(start: World): Change[] {
   for (let glass = 0; glass < 4; glass++) act(logMetric, { metric: 'water_ml', value: GLASS })
   act(logMetric, { metric: 'steps', value: STEPS })
   night(today, h(23, 30), h(7))
+  for (const { hoursAgo, pinned, inDays, ...note } of NOTES) {
+    const at = new Date(world.now.getTime() - hoursAgo * 3_600_000)
+    const id = world.newId()
+    changes.push(...saveNote({ ...world, now: at }, { id, ...note, day: inDays === undefined ? null : addDays(today, inDays) }))
+    world = { ...world, rows: apply(world.rows, changes.slice(-1)) }
+    if (pinned) act(pinNote, { id, pinned })
+  }
   return [...changes, ...checkedIn(world)]
 }
 
