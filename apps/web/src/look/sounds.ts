@@ -81,28 +81,39 @@ let device: { audio: AudioContext; speaker: AudioNode } | null = null
 let sleep = 0
 
 function open() {
-  if (!device) {
-    const audio = new AudioContext({ latencyHint: 'interactive' })
-    const softer = audio.createBiquadFilter()
-    softer.type = 'lowpass'
-    softer.frequency.value = 6500
-    softer.connect(audio.destination)
-    device = { audio, speaker: softer }
+  try {
+    device ??= start()
+  } catch {
+    // There is no sound here, as in Safari when it is locked down. Every click has to work all the same.
   }
   return device
+}
+
+function start() {
+  const audio = new AudioContext({ latencyHint: 'interactive' })
+  const softer = audio.createBiquadFilter()
+  softer.type = 'lowpass'
+  softer.frequency.value = 6500
+  softer.connect(audio.destination)
+  return { audio, speaker: softer }
 }
 
 /** The first start takes the laptop about 70 ms. So it happens while nothing moves, and not on the first click. */
 export function prepareSound(): () => void {
   const timer = setTimeout(() => {
-    if (getLook().sound) requestIdleCallback(open, { timeout: 2000 })
+    if (!getLook().sound) return
+    // Safari can't tell when nothing moves.
+    if ('requestIdleCallback' in window) requestIdleCallback(open, { timeout: 2000 })
+    else open()
   }, 1500)
   return () => clearTimeout(timer)
 }
 
 export function play(sound: Sound): void {
   if (!getLook().sound) return
-  const { audio, speaker } = open()
+  const opened = open()
+  if (!opened) return
+  const { audio, speaker } = opened
   // Browsers keep the sound asleep until the first click, and we send it back to sleep when it is quiet:
   // an open sound would keep the whole laptop awake.
   if (audio.state === 'suspended') void audio.resume()

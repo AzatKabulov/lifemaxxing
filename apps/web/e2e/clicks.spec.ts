@@ -140,6 +140,20 @@ test.describe('on the Today page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yesterday')
     expect((await dayList(page)).Done).toHaveLength(4)
   })
+
+  test('without any sound, as in Safari when it is locked down, every click works', async ({ page }) => {
+    await page.addInitScript(() => {
+      for (const name of ['AudioContext', 'requestIdleCallback']) Reflect.deleteProperty(window, name)
+    })
+    await openDay(page)
+    // The sound gets ready a moment after the page is there. That may not end in an error either.
+    await page.waitForTimeout(1700)
+    const dial = page.getByRole('slider', { name: 'Sleep' })
+    await dial.press('ArrowRight')
+    await expect(dial).toHaveAttribute('aria-valuetext', '7 h 45 min, good')
+    await check(page, 'Gym').click()
+    await expect(page.getByRole('region', { name: 'Rings' })).toContainText('4 of 7 done')
+  })
 })
 
 test('ten fast clicks on one button are ten', async ({ page }) => {
