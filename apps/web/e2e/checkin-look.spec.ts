@@ -22,6 +22,7 @@ test.describe('contrast', () => {
       }
       await openDay(page, { at: '08:00', morning: true })
       await expect(page.locator('html')).toHaveAttribute('data-color', color)
+      await expect(layer(page)).toBeVisible()
       for (let left = await steps(page); left > 0; left--) {
         // With one answer, so both looks of it are there.
         const answer = step(page).locator('[role="radio"], .leftovers .pill, .ideas .pill').nth(1)
