@@ -116,7 +116,7 @@ test.describe('sleep', () => {
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowRight')
     await page.evaluate(() => history.back())
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Good')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friday, 10 September')
     await expect.poll(() => values(page, 'sleep_min', '2027-09-09')).toEqual([435])
     expect(await values(page, 'sleep_min')).toEqual([])
     await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Not logged yet')
@@ -586,7 +586,7 @@ const heading = (page: Page) => page.getByRole('heading', { level: 1 })
 const openFriday = async (page: Page) => {
   await openDay(page, { empty: true, path: '/?day=2027-09-09' })
   await day(page, /^Friday, 10/).click()
-  await expect(heading(page)).toContainText('Good')
+  await expect(heading(page)).toHaveText('Friday, 10 September')
 }
 
 test.describe('another day opens under a sheet', () => {

@@ -6,7 +6,6 @@ import {
   formatClock,
   formatDay,
   formatLength,
-  greeting,
   isDay,
   lifeDay,
   minutesOfDay,
@@ -160,20 +159,9 @@ describe('clock', () => {
   })
 })
 
-describe('days and greetings in words', () => {
+describe('days in words', () => {
   test('a day reads like on a calendar', () => {
     expect(formatDay('2027-09-10')).toBe('Friday, 10 September')
     expect(formatDay('2027-01-01', 'short')).toBe('Fri 1 Jan')
-  })
-
-  test('the greeting follows the clock, and 01:00 is still evening', () => {
-    expect([h(4), h(11, 59), h(12), h(17, 59), h(18), h(1)].map((at) => greeting(at))).toEqual([
-      'Good morning',
-      'Good morning',
-      'Good afternoon',
-      'Good afternoon',
-      'Good evening',
-      'Good evening',
-    ])
   })
 })

@@ -121,7 +121,7 @@ test('the very first start without a server says so, and goes on when it is ther
   await page.clock.install()
   await page.addInitScript(() => localStorage.setItem('twin-off', ''))
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Good')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/day, \d+ /)
   const again = page.getByRole('button', { name: 'Try again' })
   await expect(page.getByLabel('Loading')).toBeVisible()
   await expect(again).toHaveCount(0)

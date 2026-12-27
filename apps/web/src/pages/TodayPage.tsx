@@ -1,4 +1,4 @@
-import { addDays, dayScoreOf, dayStartOf, formatDay, greeting, minutesOfDay, profileOf, todayOf, weekdayName, weekdayOf, type Day, type World } from '@lifemaxxing/core'
+import { addDays, dayScoreOf, formatDay, todayOf, weekdayName, weekdayOf, type Day } from '@lifemaxxing/core'
 import { useRef } from 'react'
 import { CardGrid, QuietGrid } from '../cards/CardGrid.tsx'
 import { CheckInButton, CheckInOver, EveningCard } from '../checkin/CheckIns.tsx'
@@ -13,11 +13,10 @@ import { ScoreRing } from '../parts/Rings.tsx'
 import { usePlannerState } from '../planner/usePlanner.ts'
 import { useWorld } from '../planner/useWorld.ts'
 import { Waiting } from '../planner/Waiting.tsx'
-import { ColorPicker } from '../shell/ColorPicker.tsx'
 import { PageHead } from '../shell/PageHead.tsx'
 
-/** "Good afternoon, Sam" today, and on other days which one it is. */
-function Title({ world, day, today }: { world: World; day: Day; today: Day }) {
+/** The date today, and on other days which one it is. */
+function Title({ day, today }: { day: Day; today: Day }) {
   if (day !== today) {
     const names = new Map([
       [addDays(today, -1), 'Yesterday'],
@@ -25,12 +24,10 @@ function Title({ world, day, today }: { world: World; day: Day; today: Day }) {
     ])
     return <b className="font-medium">{names.get(day) ?? weekdayName(weekdayOf(day))}</b>
   }
-  const [good, part] = greeting(minutesOfDay(world.now, world.timezone), dayStartOf(world.rows)).split(' ')
-  const name = profileOf(world.rows)?.name
+  const [weekday, date] = formatDay(day).split(', ')
   return (
     <>
-      {good} <b className="font-medium">{part}</b>
-      {name && <span className="wrap-anywhere">, {name}</span>}
+      <b className="font-medium">{weekday}</b>, {date}
     </>
   )
 }
@@ -48,11 +45,10 @@ export function TodayPage() {
   return (
     <>
       <PageHead
-        small={longDate(day, today)}
-        title={<Title world={world} day={day} today={today} />}
+        small={day !== today && longDate(day, today)}
+        title={<Title day={day} today={today} />}
         beside={day === today ? isThere && <CheckInButton {...checkIns} /> : <Button onClick={() => open(today)}>Back to today</Button>}
       >
-        <ColorPicker isShort={Boolean(profileOf(world.rows)?.name)} />
         <div className="flex items-center gap-[1.125rem] text-lg text-soft">
           {day === today && checkIns.stands.evening === 'done' ? 'Day closed' : 'Day score'}
           <ScoreRing score={dayScoreOf(world, day)} />

@@ -21,8 +21,7 @@ const FRIDAY = {
 
 test('the day stands in four parts, with what comes next, the rings and the score', async ({ page }) => {
   await openDay(page)
-  await expect(page.getByText('Friday, 10 September')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good afternoon')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friday, 10 September')
   await expect(page.getByRole('img', { name: 'Day score 55 of 100' })).toBeVisible()
   expect(await dayList(page)).toEqual(FRIDAY)
   await expect(page.getByRole('region', { name: 'Morning' })).toContainText('All done')
@@ -555,7 +554,7 @@ test('every day has its own address', async ({ page }) => {
   await expect(page.getByText('Saturday, 1 January 2028')).toBeVisible()
   for (const nonsense of ['nonsense', '2027-02-30', '5', '']) {
     await page.goto(`/?day=${nonsense}`)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good afternoon')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friday, 10 September')
   }
 })
 
@@ -571,9 +570,8 @@ test('a day keeps its place while its page fades away', async ({ page }) => {
 test('the page turns to the new day at four in the morning', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-09-11T03:58:00Z') })
   await page.goto('/')
-  await expect(page.getByText('Friday, 10 September')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friday, 10 September')
   await page.clock.runFor('02:30')
-  await expect(page.getByText('Saturday, 11 September')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good morning')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saturday, 11 September')
   await expect(page.getByText('Nothing planned yet.')).toBeVisible()
 })
