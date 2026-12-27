@@ -40,10 +40,10 @@ test('typed words say what they mean before they add it, and then it stands on i
   await expect(line(page, 'Stretch')).toHaveCount(0)
   await nextWeek(page)
   await go(page, /^Monday, 13/)
-  await expect(check(page, 'Stretch')).toBeVisible()
+  await expect(line(page, 'Stretch')).toHaveCount(1)
   await nextWeek(page)
   await go(page, /^Monday, 20/)
-  await expect(check(page, 'Stretch')).toBeVisible()
+  await expect(line(page, 'Stretch')).toHaveCount(1)
   await go(page, /^Friday, 24/)
   await expect(line(page, 'Stretch')).toHaveCount(0)
 

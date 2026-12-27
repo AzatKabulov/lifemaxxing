@@ -81,7 +81,7 @@ export function RepeatFields({ world, day, repeat, onChange }: RepeatFieldsProps
               empty="no end"
             />
           </div>
-          <p className="text-lg text-soft">{`It comes ${repeatWords(repeat, day)}.`}</p>
+          <p className="mt-3 text-lg text-soft">{`It comes ${repeatWords(repeat, day)}.`}</p>
         </>
       )}
     </div>
