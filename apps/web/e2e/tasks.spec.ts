@@ -367,8 +367,7 @@ test.describe('the look', () => {
   test.describe.configure({ timeout: 40_000 })
   for (const { key: color, name } of COLORS) {
     test(`all text of the lists can be read in ${name}`, async ({ page }) => {
-      await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color, sound: false })
-      await openTasks(page)
+      await openTasks(page, { color })
       await expect(page.locator('html')).toHaveAttribute('data-color', color)
       for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
         await pill(page, list).click()

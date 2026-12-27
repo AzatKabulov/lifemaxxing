@@ -15,6 +15,7 @@ import {
   tickSmallStep,
   type Action,
   type Change,
+  type ColorKey,
   type ItemFields,
   type World,
 } from '@lifemaxxing/core'
@@ -33,9 +34,10 @@ interface TaskOptions {
   at?: string
   /** So many more without a day, called "Task 1" and so on. */
   many?: number
+  color?: ColorKey
 }
 
-function madeUpTasks(world: World, many: number): Change[] {
+function madeUpTasks(world: World, many: number, color: ColorKey): Change[] {
   const all: Change[] = []
   const act = <Input>(action: Action<Input>, input: Input): string => {
     const changes = action(world, input)
@@ -45,7 +47,7 @@ function madeUpTasks(world: World, many: number): Change[] {
   }
   const task = (title: string, fields: ItemFields = {}) => act(addItem, { title, ...fields })
 
-  act(firstStart, { timezone: 'UTC', color: 'phthalo', sound: false, less_motion: false })
+  act(firstStart, { timezone: 'UTC', color, sound: false, less_motion: false })
   // It is not the first day here, so the morning check-in can come.
   const [profile] = world.rows.profiles.values()
   act((_, created_at: string) => set('profiles', profile!, { created_at }), `${addDays(TODAY, -15)}T08:00:00Z`)
@@ -78,14 +80,14 @@ function madeUpTasks(world: World, many: number): Change[] {
 }
 
 /** The made-up server has these tasks before the page is opened for the first time. */
-export async function putTasks(page: Page, many = 0): Promise<void> {
+export async function putTasks(page: Page, many = 0, color: ColorKey = 'phthalo'): Promise<void> {
   let next = 0
   const newId = () => `00000000-0000-4000-9000-${String((next += 1)).padStart(12, '0')}`
   let twin = ''
   const keep = { getItem: () => twin || null, setItem: (_: string, text: string) => void (twin = text) }
   const before = new Date(`${TODAY}T06:00:00Z`)
   await makeTwin({ userId: OWNER, now: () => before, keep }).save(
-    madeUpTasks({ rows: NO_ROWS, now: before, timezone: 'UTC', userId: OWNER, newId }, many),
+    madeUpTasks({ rows: NO_ROWS, now: before, timezone: 'UTC', userId: OWNER, newId }, many, color),
   )
   await page.addInitScript((text) => {
     if (localStorage.getItem('twin') === null) localStorage.setItem('twin', text)
@@ -93,8 +95,8 @@ export async function putTasks(page: Page, many = 0): Promise<void> {
 }
 
 /** Opens the page with made-up tasks. */
-export async function openTasks(page: Page, { path = '/tasks', at = '13:10', many = 0 }: TaskOptions = {}): Promise<void> {
-  await putTasks(page, many)
+export async function openTasks(page: Page, { path = '/tasks', at = '13:10', many = 0, color }: TaskOptions = {}): Promise<void> {
+  await putTasks(page, many, color)
   await page.clock.setFixedTime(new Date(`${TODAY}T${at}:00Z`))
   await page.goto(path)
   if (path.startsWith('/tasks')) await lists(page).waitFor()
