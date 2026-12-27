@@ -101,7 +101,7 @@ Every table has `user_id`, `created_at` and `updated_at`, and row level security
 | `goals` | year, title, area, kind (`number`, `habit`, `steps`, `yes_no`), metric, target, dates, rank 1 to 10 |
 | `area_ratings` | month, area, own rating 1 to 10 |
 | `weeks` | weekly check-in answers, medals, summary |
-| `notes` | title, body, plain text for search, pinned, linked day, tags |
+| `notes` | title, body, plain text for search, pinned, linked day, when it was last written in |
 | `cards` | Today layout: visible, order, size, settings |
 | `patterns` | see section 9 |
 | `coach_messages`, `ai_runs` | chat history, and one line per AI call for limits and debugging |
