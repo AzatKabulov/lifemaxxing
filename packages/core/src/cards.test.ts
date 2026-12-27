@@ -138,6 +138,9 @@ describe('the owner arranges the cards', () => {
     expect(shown(hidden)).toEqual(START.filter((key) => key !== 'sleep'))
     expect(order(hidden)).toEqual(START)
     expect(shown(after(hidden, showCard(hidden, { key: 'sleep', visible: true })))).toEqual(START)
+    // Another tab was faster: then the same again changes nothing.
+    expect(showCard(world, { key: 'sleep', visible: true })).toEqual([])
+    expect(showCard(hidden, { key: 'sleep', visible: false })).toEqual([])
   })
 
   test('picks a size, but not for quick tasks, which always have a row of their own', () => {
@@ -187,6 +190,10 @@ describe('the owner arranges the cards', () => {
     const world: World = { ...base, rows: { ...base.rows, cards: new Map([...base.rows.cards].map(([id, card]) => [id, card.key === 'move' ? { ...card, key: 'later' } : card])) } }
     const next = after(world, moveCard(world, { key: 'quote', before: 'food' }))
     expect(order(next)).toEqual(['quick_tasks', 'quote', ...START.slice(1, -1).filter((key) => key !== 'move')])
-    expect([...next.rows.cards.values()].some(({ key }) => key === 'later')).toBe(true)
+    const all = [...next.rows.cards.values()].toSorted((a, b) => a.sort - b.sort)
+    expect(new Set(all.map(({ sort }) => sort)).size).toBe(all.length)
+    expect(all.map(({ key }) => key)).toEqual(['quick_tasks', 'quote', ...START.slice(1, -1).map((key) => (key === 'move' ? 'later' : key))])
+    // And nothing can be put before a card that is not there.
+    expect(moveCard(world, { key: 'quote', before: 'move' })).toEqual([])
   })
 })

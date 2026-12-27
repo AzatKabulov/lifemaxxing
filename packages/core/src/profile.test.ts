@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { addItem, changeItem, changeProfile, finishItem, logMetric, type ItemFields } from './actions.ts'
+import { addItem, changeItem, finishItem, logMetric, type ItemFields } from './actions.ts'
 import { undo, type World } from './changes.ts'
 import { profileOf, todayOf } from './day.ts'
 import { changeDayStart, changeName } from './profile.ts'
@@ -13,7 +13,6 @@ const h = (hours: number, minutes = 0) => hours * 60 + minutes
 const at = (world: World, moment: string): World => ({ ...world, now: new Date(moment) })
 const planned = (world: World, ...lines: (ItemFields & { title: string })[]) => lines.reduce((now, line) => after(now, addItem(now, line)), world)
 const days = (world: World) => Object.fromEntries([...world.rows.items.values()].map(({ title, day }) => [title, day]))
-const starting = (day_start: number, world = startedWorld()) => after(world, changeProfile(world, { day_start }))
 
 describe('when the day starts', () => {
   test('later, an early line stays on the same morning', () => {
@@ -65,6 +64,13 @@ describe('when the day starts', () => {
     expect(days(next)).toEqual({ Taxi: TOMORROW, Snack: TODAY })
   })
 
+  test('a line that begins right now stays on the open day', () => {
+    const morning = planned(at(startedWorld(), '2027-03-10T04:30:00.000Z'), { title: 'Early bus', day: TODAY, start_min: h(4, 30) })
+    const next = after(morning, changeDayStart(morning, { day_start: h(5) }))
+    expect(todayOf(next)).toBe('2027-03-09')
+    expect(days(next)).toEqual({ 'Early bus': '2027-03-09' })
+  })
+
   test('moves no log', () => {
     const world = after(startedWorld(), logMetric(startedWorld(), { metric: 'water_ml', value: 250 }))
     const next = after(world, changeDayStart(world, { day_start: h(12) }))
@@ -74,7 +80,9 @@ describe('when the day starts', () => {
   test('is between midnight and noon, and the same again is no change', () => {
     const world = startedWorld()
     for (const day_start of [-5, h(12) + 1, Number.NaN, 4.5, h(4)]) expect(changeDayStart(world, { day_start })).toEqual([])
-    expect(profileOf(starting(h(6)).rows)?.day_start).toBe(h(6))
+    for (const day_start of [0, h(6), 720]) {
+      expect(profileOf(after(world, changeDayStart(world, { day_start })).rows)?.day_start).toBe(day_start)
+    }
   })
 
   test('keeps a flexible line in its night too', () => {

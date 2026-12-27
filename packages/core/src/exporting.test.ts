@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest'
 import { addItem, finishItem, logMetric, noteError, removeItem, type ItemFields } from './actions.ts'
-import { undo, type Change, type World } from './changes.ts'
+import { set, undo, type Change, type World } from './changes.ts'
 import { finishCheckIn, placeLeftovers, saveGoodThing, setBigThings } from './checkins.ts'
 import { exportName, exportOf, type ExportedTable } from './exporting.ts'
 import { saveFeeling } from './feelings.ts'
 import { setGoal } from './goals.ts'
+import { addHabit, removeHabit } from './habit-actions.ts'
 import { addProject, addStep, removeProject } from './projects.ts'
 import { BLANK } from './rows.ts'
 import { after, startedWorld } from './testing.ts'
@@ -117,6 +118,17 @@ test('a finished step of a removed project stays, without its project', () => {
   expect(tables.items[0]).not.toHaveProperty('project_id')
 })
 
+const habitOf = (world: World) => [...world.rows.habits.values()].find(({ name }) => name === 'Gym')!.id
+
+test('a line whose habit was removed stays, without its habit', () => {
+  const world = doing(startedWorld(), (now) => addHabit(now, { name: 'Gym' }), (now) => addItem(now, { title: 'Gym', day: TODAY, habit_id: habitOf(now) }))
+  expect(exportOf(world).tables.items).toMatchObject([{ title: 'Gym', habit_id: habitOf(world) }])
+  const { tables } = exportOf(doing(world, (now) => removeHabit(now, { id: habitOf(now) })))
+  expect(tables.habits).toEqual([])
+  expect(tables.items).toHaveLength(1)
+  expect(tables.items[0]).not.toHaveProperty('habit_id')
+})
+
 test('rows that Undo has emptied say nothing either', () => {
   const world = plan(startedWorld(), 'Read', { day: YESTERDAY })
   const place = placeLeftovers(world, [{ id: find(world, 'Read').id, day: YESTERDAY, to: { day: TODAY } }])
@@ -131,9 +143,20 @@ test('rows that Undo has emptied say nothing either', () => {
   expect(tables.item_days).toEqual([])
 })
 
+const glass = (now: World, hour: string, value: number) => logMetric({ ...now, now: new Date(`2027-03-10T${hour}:00.000Z`) }, { metric: 'water_ml', value })
+
 test('is in the order of the days, and every device writes the same file', () => {
   const world = plan(plan(plan(startedWorld(), 'Late', { start_min: 1200 }), 'Early', { start_min: 480 }), 'Before', { day: YESTERDAY })
   expect(titles(world)).toEqual(['Before', 'Late', 'Early'])
+  // What was logged stands in the order in which it happened, also when it was written down later.
+  const night = doing(
+    startedWorld(),
+    (now) => glass(now, '06:00', 1),
+    (now) => glass(now, '07:00', 3),
+    (now) => glass(now, '08:00', 2),
+    (now) => set('logs', [...now.rows.logs.values()].at(-1)!, { at: '2027-03-10T06:30:00.000Z' }),
+  )
+  expect(exportOf(night).tables.logs.map(({ value }) => value)).toEqual([1, 2, 3])
   const turned = {
     ...world,
     rows: {
