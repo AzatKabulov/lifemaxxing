@@ -29,7 +29,8 @@ function findText(): Piece[] {
       const style = getComputedStyle(up)
       if (style.visibility === 'hidden' || style.display === 'none') return
       opacity *= Number(style.opacity)
-      if (style.overflowY === 'visible' || element instanceof SVGElement) continue
+      // A drawing hides what is outside of it, but its words are always inside.
+      if (style.overflowY === 'visible' || up instanceof SVGElement) continue
       const { left, top, right, bottom } = up.getBoundingClientRect()
       seen.left = Math.max(seen.left, left)
       seen.top = Math.max(seen.top, top)
