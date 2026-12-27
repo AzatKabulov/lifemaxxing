@@ -1,4 +1,4 @@
-import { dayStartOf, lengthOf, lifeMinutes, stretchTo, type Item, type World } from '@lifemaxxing/core'
+import { dayStartOf, itemOf, lengthOf, lifeMinutes, stretchTo, type Item, type World } from '@lifemaxxing/core'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { hoursScroll, minuteAt } from './useWeekDrag.ts'
 import { idOfKey } from './views.ts'
@@ -19,7 +19,7 @@ export function useStretch({ rows }: World, board: RefObject<HTMLElement | null>
 
   const start = (press: PointerEvent, box: HTMLElement) => {
     const key = box.dataset.block!
-    const item = rows.items.get(idOfKey(key))
+    const item = itemOf(rows, idOfKey(key))
     if (press.button !== 0 || !press.isPrimary || item?.status !== 'open' || item.start_min === null) return
     end.current()
     const { pointerId, clientY } = press
