@@ -14,6 +14,9 @@ const openIn = async (page: Page, color: string, path: string) => {
   await expect(page.locator('html')).toHaveAttribute('data-color', color)
 }
 
+/** How far the biggest and the smallest are apart. */
+const apart = (sizes: number[]) => Math.max(...sizes) - Math.min(...sizes)
+
 for (const { key: color, name } of COLORS) {
   test(`all text can be read in ${name}`, async ({ page }) => {
     // High enough to have the whole page in one picture.
@@ -68,6 +71,50 @@ test.describe('on the Today page', () => {
       await read()
     })
   }
+
+  // The background stands still while the cards move over it, so a word that is fine here can be too weak a bit further up.
+  for (const color of ['phthalo', 'gold']) {
+    test(`on a phone the example words of a field can be read wherever they are scrolled to: ${color}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.addInitScript((look) => localStorage.setItem('look', JSON.stringify(look)), { color, sound: false })
+      await openDay(page)
+      await page.getByRole('region', { name: 'Quick tasks' }).getByRole('button', { name: 'New quick task' }).click()
+      const empty = page.getByRole('region', { name: 'Quick tasks' }).getByRole('textbox')
+      await expect(empty).toBeVisible()
+      for (const top of [650, 500, 350, 200]) {
+        await empty.evaluate((it, to) => {
+          it.closest('.page')!.scrollBy({ top: it.getBoundingClientRect().top - to, behavior: 'instant' })
+        }, top)
+        await still(page)
+        expect(await weakText(page), `field at ${top}`).toEqual([])
+      }
+    })
+  }
+
+  test('the heads of all cards are alike, and stay inside their cards', async ({ page }) => {
+    await openDay(page)
+    for (const width of [1920, 1280, 1100, 1024, 768, 390, 360]) {
+      await page.setViewportSize({ width, height: 900 })
+      await still(page)
+      const heads = await page.locator('.card-place > .card:has(> .card-head)').evaluateAll((cards) =>
+        cards.map((card) => {
+          const { top, right } = card.getBoundingClientRect()
+          const edge = right - Number.parseFloat(getComputedStyle(card).paddingRight)
+          const title = card.querySelector('.card-head h2')!.getBoundingClientRect()
+          const parts = [...card.querySelectorAll('.card-head :is(h2, .chip, button)')].map((part) => part.getBoundingClientRect())
+          return {
+            title: title.top + title.height / 2 - top,
+            buttons: [...card.querySelectorAll('.card-head .button-round')].map((button) => button.getBoundingClientRect().height),
+            over: Math.max(...parts.map((part) => part.right - edge)),
+          }
+        }),
+      )
+      expect(heads.length).toBeGreaterThan(5)
+      expect(apart(heads.map(({ title }) => title)), `titles at ${width}`).toBeLessThan(1)
+      expect(apart(heads.flatMap(({ buttons }) => buttons)), `buttons at ${width}`).toBeLessThan(1)
+      expect(Math.max(...heads.map(({ over }) => over)), `out of the card at ${width}`).toBeLessThan(1)
+    }
+  })
 
   test('the contrast check leaves out words that are scrolled out of sight', async ({ page }) => {
     await openDay(page)
