@@ -1,12 +1,12 @@
 import { CARDS, type CardKey } from '@lifemaxxing/core'
 import {
   BookOpen,
-  CalendarCheck,
   Droplet,
-  Dumbbell,
-  FolderKanban,
+  FolderOpen,
+  Footprints,
   Heart,
   Layers,
+  ListChecks,
   Moon,
   Pill,
   Quote,
@@ -21,13 +21,13 @@ export const CARD_ICONS: Record<CardKey, LucideIcon> = {
   food: Droplet,
   sleep: Moon,
   quit: ShieldCheck,
-  move: Dumbbell,
+  move: Footprints,
   supplements: Pill,
-  habits: CalendarCheck,
+  habits: ListChecks,
   reading: BookOpen,
   people: Heart,
   calm: Wind,
-  projects: FolderKanban,
+  projects: FolderOpen,
   quote: Quote,
 }
 

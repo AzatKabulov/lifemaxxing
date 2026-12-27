@@ -300,3 +300,25 @@ test('in a low window the end of the page and the whole menu can still be reache
   await last.click()
   await expect(page).toHaveURL('/me')
 })
+
+test('a card has the same icon on Today and on Edit', async ({ page }) => {
+  /** The drawing of each icon, by the key of its card. */
+  const icons = (cards: string, icon: string) =>
+    page.locator(cards).evaluateAll(
+      (all, inside) =>
+        Object.fromEntries(
+          all.flatMap((one) => {
+            const drawing = one.querySelector(inside)
+            return drawing ? [[one.getAttribute('data-card') ?? one.getAttribute('data-line'), drawing.innerHTML]] : []
+          }),
+        ),
+      icon,
+    )
+  await openDay(page)
+  // The drop and the moon are filled on Today, and the card for quitting has the name of the habit and no icon.
+  const { food: _food, sleep: _sleep, quit: _quit, ...today } = await icons('[data-card]', '.card-head svg')
+  expect(Object.keys(today)).toHaveLength(9)
+  await page.goto('/edit')
+  await page.getByRole('list', { name: 'Cards of Today' }).waitFor()
+  expect(await icons('[data-line]', '.edit-icon')).toMatchObject(today)
+})
