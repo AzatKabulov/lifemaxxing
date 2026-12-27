@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { DEMO } from './port.ts'
+import { weekRows } from './week.ts'
 
 const LIMIT = 16.7
 const WORST = 100
@@ -255,6 +256,74 @@ const ON_EDIT = {
   },
 }
 
+/** A block of the week with 30 blocks, and a place in it. */
+const block = (page, title) => page.locator('.week-block').filter({ hasText: title }).first()
+async function blockSpot(page, title) {
+  const box = await block(page, title).boundingBox()
+  return [box.x + box.width * 0.4, box.y + 9]
+}
+
+/** Takes a block and pulls it through the whole week, over other blocks that make room, and up and down. */
+async function dragBlock(page, title) {
+  const from = await blockSpot(page, title)
+  const { x, y, width, height } = await page.locator('.week-hours').boundingBox()
+  const places = [
+    [x + width * 0.9, y + height * 0.45],
+    [x + width * 0.75, y + height * 0.3],
+    [x + width * 0.2, y + height * 0.55],
+    [x + width * 0.45, y + height * 0.3],
+    from,
+  ]
+  await page.mouse.move(...from)
+  await page.mouse.down()
+  await page.waitForTimeout(160)
+  let at = from
+  for (const to of places) {
+    await glide(page, at, to, 50)
+    at = to
+  }
+}
+
+const ON_WEEK = {
+  // 30 blocks and 7 habits. The slot jumps along in steps, and the others make room.
+  'drag a block through the week': async (page) => {
+    await dragBlock(page, 'Gym')
+    await page.mouse.move(...(await middle(block(page, 'Brunch'))), { steps: 20 })
+    await page.mouse.up()
+    await page.waitForTimeout(500)
+  },
+  'drag a block while the hours scroll': async (page) => {
+    const from = await blockSpot(page, 'Bike ride')
+    const { x, y, width, height } = await page.locator('.week-hours').boundingBox()
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.waitForTimeout(160)
+    await glide(page, from, [x + width * 0.6, y + height - 20], 40)
+    await page.waitForTimeout(1200)
+    await glide(page, [x + width * 0.6, y + height - 20], [x + width * 0.3, y + 15], 40)
+    await page.waitForTimeout(1200)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    await page.waitForTimeout(500)
+  },
+  'pull the lower edge of a block': async (page) => {
+    const box = await block(page, 'Tidy up').boundingBox()
+    const edge = [box.x + box.width / 2, box.y + box.height - 2]
+    await page.mouse.move(...edge)
+    await page.mouse.down()
+    await glide(page, edge, [edge[0], edge[1] + 60], 30)
+    await glide(page, [edge[0], edge[1] + 60], [edge[0], edge[1] - 300], 60)
+    await page.mouse.up()
+    await page.waitForTimeout(400)
+  },
+  'the next week, and back': async (page) => {
+    for (const name of ['Week after', 'Week before']) {
+      await click(page, button(page, name))
+      await page.waitForTimeout(500)
+    }
+  },
+}
+
 // A graphics card learns every kind of drawing once, and the browser keeps that for good. Here it starts empty.
 
 async function warmParts(page) {
@@ -338,6 +407,18 @@ async function warmEdit(page) {
   await page.waitForTimeout(500)
 }
 
+async function warmWeek() {
+  const page = await newPage('13:10')
+  await page.addInitScript((twin) => localStorage.setItem('twin', twin), weekRows())
+  await page.goto(`${DEMO}/week`)
+  await page.waitForTimeout(1900)
+  await dragBlock(page, 'Tidy up')
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+  return page
+}
+
 /** Runs in the page: it is always this time on the day of the approved preview, so the same lines are open. */
 const sameDay = (time) => {
   const Real = Date
@@ -404,6 +485,7 @@ try {
     [warmMorning, ON_CHECK_INS],
     [warmEvening, AT_NIGHT],
     [warmEdit, ON_EDIT],
+    [warmWeek, ON_WEEK],
   ]) {
     const moves = Object.entries(all).filter(([name]) => !only || name.includes(only))
     if (moves.length === 0) continue
