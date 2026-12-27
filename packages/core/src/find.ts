@@ -49,8 +49,8 @@ export function findItems(world: World, text: string, most = MOST): Item[] {
   const single = [...rows.items.values()].filter(
     (item) => item.repeat === null && !item.deleted_at && item.status !== 'dropped' && howWell(item.title, text) !== null && !occurrenceOf(rows, item.id),
   )
-  /** Without a day it waits for right now. */
-  const far = ({ day }: Item) => (day === null ? 0 : Math.abs(daysBetween(today, day)))
+  /** Without a day it could be done now, but what is planned for today comes before it. */
+  const far = ({ day }: Item) => (day === null ? 0.5 : Math.abs(daysBetween(today, day)))
   const all = bestOf(
     [...single, ...daysOfSeries(rows, today)],
     text,

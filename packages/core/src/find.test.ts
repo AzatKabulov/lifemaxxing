@@ -36,7 +36,14 @@ test('the best one comes first, then what is open, then what is near', () => {
   world = plan(world, 'Book a table', { day: TOMORROW, start_min: 600 }).world
   world = plan(world, 'Book', { day: YESTERDAY }).world
   world = plan(world, 'Sell the book').world
-  expect(found(world, 'book')).toEqual(['Book, yesterday', 'Book a table, tomorrow 10:00', 'Sell the book, today', 'Read a book, Sat 20 Mar'])
+  world = after(world, addItem(world, { title: 'Find the book' }))
+  expect(found(world, 'book')).toEqual([
+    'Book, yesterday',
+    'Book a table, tomorrow 10:00',
+    'Sell the book, today',
+    'Find the book, quick task',
+    'Read a book, Sat 20 Mar',
+  ])
 })
 
 test('what was done many times is there once, with its last day', () => {
