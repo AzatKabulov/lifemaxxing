@@ -317,6 +317,21 @@ const ON_WEEK = {
     await page.mouse.up()
     await page.waitForTimeout(400)
   },
+  'drag a task out of the tray into the week': async (page) => {
+    const from = await middle(page.locator('.week-tray .week-chip').first())
+    const { x, y, width, height } = await page.locator('.week-hours').boundingBox()
+    const [over, to] = [
+      [x + width * 0.3, y + height * 0.6],
+      [x + width * 0.8, y + height * 0.4],
+    ]
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.waitForTimeout(160)
+    await glide(page, from, over, 60)
+    await glide(page, over, to, 50)
+    await page.mouse.up()
+    await page.waitForTimeout(500)
+  },
   'the next week, and back': async (page) => {
     for (const name of ['Week after', 'Week before']) {
       await click(page, button(page, name))
