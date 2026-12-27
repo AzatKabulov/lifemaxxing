@@ -11,6 +11,7 @@ import {
   firstStart,
   NO_ROWS,
   rowId,
+  set,
   tickSmallStep,
   type Action,
   type Change,
@@ -28,6 +29,8 @@ const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
 interface TaskOptions {
   path?: string
+  /** The clock stands still there. */
+  at?: string
   /** So many more without a day, called "Task 1" and so on. */
   many?: number
 }
@@ -42,7 +45,10 @@ function madeUpTasks(world: World, many: number): Change[] {
   }
   const task = (title: string, fields: ItemFields = {}) => act(addItem, { title, ...fields })
 
-  act(firstStart, { timezone: 'UTC' })
+  act(firstStart, { timezone: 'UTC', color: 'phthalo', sound: false, less_motion: false })
+  // It is not the first day here, so the morning check-in can come.
+  const [profile] = world.rows.profiles.values()
+  act((_, created_at: string) => set('profiles', profile!, { created_at }), `${addDays(TODAY, -15)}T08:00:00Z`)
   task('Buy milk')
   task('Water the plants', { length_min: 10 })
   const photos = task('Sort the photos')
@@ -71,21 +77,41 @@ function madeUpTasks(world: World, many: number): Change[] {
   return all
 }
 
-/** Opens the page with made-up tasks. */
-export async function openTasks(page: Page, { path = '/tasks', many = 0 }: TaskOptions = {}): Promise<void> {
-  const now = new Date(`${TODAY}T13:10:00Z`)
+/** The made-up server has these tasks before the page is opened for the first time. */
+export async function putTasks(page: Page, many = 0): Promise<void> {
   let next = 0
   const newId = () => `00000000-0000-4000-9000-${String((next += 1)).padStart(12, '0')}`
   let twin = ''
   const keep = { getItem: () => twin || null, setItem: (_: string, text: string) => void (twin = text) }
-  const before = new Date(`${TODAY}T08:00:00Z`)
+  const before = new Date(`${TODAY}T06:00:00Z`)
   await makeTwin({ userId: OWNER, now: () => before, keep }).save(
     madeUpTasks({ rows: NO_ROWS, now: before, timezone: 'UTC', userId: OWNER, newId }, many),
   )
-  await page.clock.setFixedTime(now)
   await page.addInitScript((text) => {
     if (localStorage.getItem('twin') === null) localStorage.setItem('twin', text)
   }, twin)
-  await page.goto(path)
-  await page.getByRole('region', { name: 'Lists' }).waitFor()
 }
+
+/** Opens the page with made-up tasks. */
+export async function openTasks(page: Page, { path = '/tasks', at = '13:10', many = 0 }: TaskOptions = {}): Promise<void> {
+  await putTasks(page, many)
+  await page.clock.setFixedTime(new Date(`${TODAY}T${at}:00Z`))
+  await page.goto(path)
+  if (path.startsWith('/tasks')) await lists(page).waitFor()
+}
+
+export const lists = (page: Page) => page.getByRole('region', { name: 'Lists' })
+export const pill = (page: Page, name: string) => lists(page).getByRole('radio', { name: new RegExp(`^${name}`) })
+export const row = (page: Page, title: string) => lists(page).locator('[data-line]').filter({ hasText: title })
+export const planDay = (page: Page, day: string) => page.locator(`[data-plan-day="${day}"]`)
+
+/** What stands in the open list: titles of its parts, and tasks with their small words. A star is a tick. */
+export const listed = (page: Page): Promise<string[]> =>
+  lists(page)
+    .locator('.task-list > li')
+    .evaluateAll((all) =>
+      all
+        .map((one) => ({ one, top: Number.parseFloat((one as HTMLElement).style.translate.split(' ')[1]!) }))
+        .toSorted((a, b) => a.top - b.top)
+        .map(({ one }) => (one as HTMLElement).innerText.replaceAll('\n', ', ') + (one.querySelector('[aria-checked="true"]') ? ' *' : '')),
+    )
