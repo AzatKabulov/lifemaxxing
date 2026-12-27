@@ -200,18 +200,19 @@ test.describe('with a finger', () => {
     const hand = await finger(page)
     const [x, y] = await grab(page, 'Bike ride')
     const before = await hours(page).evaluate((it) => it.scrollTop)
+    const rests = hours(page).evaluate((it) => new Promise<void>((done) => it.addEventListener('scrollend', () => done(), { once: true })))
     await hand.down([x, y])
     await hand.move([x, y - 150])
     await hand.up()
     await expect.poll(() => hours(page).evaluate((it) => it.scrollTop)).toBeGreaterThan(before + 60)
     await expect(inHand(page)).toHaveCount(0)
 
+    // A finger that comes down while the hours still glide only stops them, and Chrome takes it away at its first move.
+    await rests
     await still(page)
     const from = await grab(page, 'Bike ride')
     await hand.down(from)
     await expect(inHand(page)).toHaveCount(1)
-    // Chrome takes the finger away when a slow computer still draws this and doesn't answer to the first move.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     await hand.move([(await placeAt(page, 'Friday, 10 September', 15))[0], from[1] + 2])
     await hand.up()
     await expect(message(page)).toContainText('Bike ride: Sat to Fri')
