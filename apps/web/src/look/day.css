@@ -124,6 +124,8 @@
   overflow-wrap: anywhere;
 }
 .next-words em {
+  /* "Next up" stays together on a small phone. */
+  white-space: nowrap;
   margin-right: 1rem;
   font-size: 1.125rem;
   font-style: normal;
