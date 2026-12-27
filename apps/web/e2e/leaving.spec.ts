@@ -4,7 +4,7 @@ import { test } from './test.ts'
 import { unplug } from './twin.ts'
 
 // Nobody presses "OK" before a tab is closed or loaded again. What stands in a field then has to be there afterwards.
-// Safari doesn't finish what a page begins to write in its last moment, so this is also worth a try in its engine.
+// Safari doesn't finish what a page begins to write in its last moment, so all of this also runs in its engine.
 
 test.use({ timezoneId: 'UTC' })
 
@@ -36,7 +36,7 @@ const FIELDS: { field: string; path: string; open: (page: Page) => Promise<unkno
 ]
 
 for (const { field, path, open, type, is } of FIELDS) {
-  test(`${field} is still there when the page is loaded again in the middle of it, also without a connection`, async ({ page }) => {
+  test(`${field} is still there when the page is loaded again in the middle of it, also without a connection`, { tag: '@safari' }, async ({ page }) => {
     await openDay(page)
     await page.goto(path)
     await open(page)
@@ -50,7 +50,7 @@ for (const { field, path, open, type, is } of FIELDS) {
   })
 }
 
-test('what is typed stays when the tab is closed, and other tabs show it a moment later', async ({ page, context }) => {
+test('what is typed stays when the tab is closed, and other tabs show it a moment later', { tag: '@safari' }, async ({ page, context }) => {
   await openDay(page)
   const tab = await context.newPage()
   await tab.clock.setFixedTime(new Date('2027-09-10T13:10:00Z'))
