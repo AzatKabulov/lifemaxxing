@@ -244,7 +244,7 @@ test('the list never takes the focus by itself', async ({ page }) => {
   await check(page, 'Gym').click()
   const nobody = () => page.evaluate(() => document.activeElement === document.body)
   // The empty part of the menu
-  await page.mouse.click(150, 700)
+  await page.mouse.click(150, 890)
   expect(await nobody()).toBe(true)
   await page.keyboard.press('Control+z')
   await expect(message(page)).toContainText('Undone: Gym done')

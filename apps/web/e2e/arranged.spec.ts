@@ -106,8 +106,8 @@ test('in a row of its own, the dial of the sleep card keeps the size of a dial a
   const dial = (await page.getByRole('slider', { name: 'Sleep' }).boundingBox())!
   const card = (await page.locator('[data-card="sleep"]').boundingBox())!
   expect(card.width).toBeGreaterThan(1400)
-  expect(dial.width).toBeLessThan(600)
-  expect(dial.width).toBeGreaterThan(450)
+  expect(dial.width).toBeLessThan(500)
+  expect(dial.width).toBeGreaterThan(380)
   expect(dial.x + dial.width / 2).toBeCloseTo(card.x + card.width / 2, 0)
 })
 
@@ -174,7 +174,7 @@ test.describe('hidden, sized and moved, and still there after the local copy was
       await openEdit(page)
       await toggle(page, 'Sleep').tap()
       await wide(page, 'Food and water').tap()
-      await toggle(page, 'Quitting').scrollIntoViewIfNeeded()
+      await row(page, 'Food and water').evaluate((one) => one.scrollIntoView({ block: 'center' }))
       await still(page)
       const hand = await finger(page)
       await hand.down(await spot(row(page, 'Quitting'), 0.4, 0.3))

@@ -339,11 +339,11 @@ test('with less motion it still follows the mouse, but it does not fly', async (
 })
 
 test('held at the edge of a narrow window, the page scrolls along as far as the card goes', async ({ page }) => {
-  await page.setViewportSize({ width: 640, height: 740 })
+  await page.setViewportSize({ width: 640, height: 640 })
   await openStill(page)
   const [x, y] = await spot(line(page, 'Read 20 pages'), 0.4)
   await expect(line(page, 'Evening close')).not.toBeInViewport()
-  await carry(page, [x, y], [x + 270, 730])
+  await carry(page, [x, y], [x + 270, 630])
   // It scrolls below the resting hand, so the line goes on into the evening.
   await expect.poll(async () => (await dayList(page)).Evening).toHaveLength(2)
   await page.waitForTimeout(500)
