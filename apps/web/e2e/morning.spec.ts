@@ -11,7 +11,11 @@ import { forgetCopy, onTwin } from './twin.ts'
 test.use({ timezoneId: 'UTC' })
 
 const place = (page: Page, n: number) => layer(page).locator('.big-things li').nth(n - 1)
-const idea = (page: Page, name: string) => layer(page).getByRole('group', { name: 'Ideas' }).getByRole('button', { name, exact: true })
+/** What is due says so behind its name. */
+const idea = (page: Page, name: string) =>
+  layer(page)
+    .getByRole('group', { name: 'Ideas' })
+    .getByRole('button', { name: new RegExp(`^${name}( (was )?due .+)?$`) })
 
 const TODAY = '2027-09-10'
 const YESTERDAY = '2027-09-09'
