@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { drawn } from './cards.ts'
 import { message, undo } from './day.ts'
 import { carry, clickFast, finger, spot } from './hand.ts'
 import { still } from './still.ts'
@@ -44,19 +45,6 @@ const names = (page: Page) =>
       return li.querySelector('[aria-checked="false"][role="switch"]') ? `(${name})` : name
     }),
   )
-
-/** The rows of a grid as they are drawn: "food 2, sleep 2, quit 2". The number is how many of the 6 parts it takes. */
-const drawn = (page: Page) =>
-  page.locator('.card-grid').evaluate((grid) => {
-    const { width } = grid.getBoundingClientRect()
-    const rows = new Map<number, string[]>()
-    for (const card of grid.querySelectorAll<HTMLElement>(':scope > [data-card]')) {
-      const line = rows.get(card.offsetTop) ?? []
-      rows.set(card.offsetTop, line)
-      line.push(`${card.dataset.card} ${Math.round((card.offsetWidth / width) * 6)}`)
-    }
-    return [...rows.values()].map((line) => line.join(', '))
-  })
 
 const cardOnTwin = async (page: Page, key: string) => (await onTwin(page, 'cards')).find((card) => 'key' in card && card.key === key)
 
