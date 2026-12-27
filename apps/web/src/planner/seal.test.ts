@@ -22,15 +22,16 @@ async function loggedBefore(...days: string[]) {
   laptop.closeAll()
 }
 
-function keep(store: Store, isHidden = () => false, isBusy = () => false) {
-  const keeper = sealKeeper({ isHidden, isBusy, wait: 5, every: 20 })
+function keep(store: Store, isHidden = () => false, isBusy = () => false, every = 20) {
+  const keeper = sealKeeper({ isHidden, isBusy, wait: 5, every })
   return { ...keeper, stop: keeper.tieTo(store) }
 }
 
 test('every day that is over is sealed by itself, however many there are, and Undo leaves them alone', async () => {
   await loggedBefore(...Array.from({ length: 40 }, (_, i) => daysAgo(i)))
   const store = await ready(laptop.open())
-  keep(store)
+  // It begins at once and goes on by itself, not only once a minute.
+  keep(store, undefined, undefined, 60_000)
   await until(() => sealed(store).length === 39, () => sealed(store).length)
   await settled(store)
   expect(sealed(store)).not.toContain(DAY)
@@ -90,12 +91,13 @@ test('a page that nobody sees does nothing, and neither does one that was closed
   expect(sealed(store)).toHaveLength(1)
 })
 
-test('as long as somebody types or drags, nothing is looked through', async () => {
+test('as long as somebody types or drags, nothing is looked through, but right after it', async () => {
   await loggedBefore(daysAgo(1))
   const store = await settled(laptop.open())
   let isBusy = true
   const world = vi.spyOn(store, 'quietly')
-  const { stop } = keep(store, () => false, () => isBusy)
+  // It doesn't have to wait for the next minute.
+  const { stop } = keep(store, () => false, () => isBusy, 60_000)
   store.act(drink(daysAgo(2)))
   await moment(60)
   expect(world).not.toHaveBeenCalled()
