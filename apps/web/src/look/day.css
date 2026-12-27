@@ -286,6 +286,25 @@
   color: rgb(255 255 255 / 0.8);
 }
 
+/* Notes that are linked to this day. A very long name is cut off, the note itself shows all of it. */
+.day-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+.day-notes li {
+  min-width: 0;
+  max-width: 100%;
+}
+.day-notes .pill {
+  max-width: 100%;
+}
+.day-notes .pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Tell me your day ---------------------------------------------------------- */
 .tell-head {
   display: flex;

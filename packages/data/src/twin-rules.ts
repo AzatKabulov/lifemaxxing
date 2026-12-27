@@ -131,6 +131,16 @@ export const SHAPES: Record<Table, z.ZodType> = {
     sealed_at: moment.nullable(),
   }),
   cards: z.object({ ...own, key: text(40, 1), visible: yes, sort: number, size: z.enum(['small', 'wide']), settings: object }),
+  notes: z.object({
+    ...own,
+    ...removable,
+    title: text(300),
+    body: object,
+    plain: text(200_000),
+    pinned: yes,
+    day: day.nullable(),
+    edited_at: moment,
+  }),
   client_errors: z.object({
     ...own,
     at: moment,

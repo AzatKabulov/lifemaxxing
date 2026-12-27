@@ -42,6 +42,7 @@ const GOOD: { [T in Table]: Partial<Rows[T]> } = {
   item_days: { item_id, day: DAY },
   days: { day: DAY },
   cards: { key: 'garden' },
+  notes: { title: 'A note', edited_at: AT },
   client_errors: { at: AT, message: 'Oops' },
 }
 

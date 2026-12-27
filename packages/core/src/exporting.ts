@@ -23,7 +23,7 @@ const HELP =
 
 /** What belongs together stands together, and the biggest tables come last. */
 const ORDER: readonly ExportedTable[] = [
-  'profiles', 'areas', 'metrics', 'metric_targets', 'cards', 'projects', 'habits', 'days', 'item_days', 'items', 'logs',
+  'profiles', 'areas', 'metrics', 'metric_targets', 'cards', 'projects', 'habits', 'days', 'item_days', 'notes', 'items', 'logs',
 ]
 
 type Fields = Record<string, unknown>
@@ -47,6 +47,7 @@ const isEmpty = (value: unknown) =>
 /** Undo can't hide the row of a day or a goal, it can only empty them. */
 const saysSomething = (table: ExportedTable, row: Fields): boolean => {
   if (table === 'metric_targets') return row.value !== 0
+  if (table === 'notes') return Boolean(row.title ?? row.plain)
   if (table !== 'days' && table !== 'item_days') return true
   const blank = BLANK[table] as unknown as Fields
   return Object.keys(row).some((name) => !KEPT.has(name) && row[name] !== blank[name])

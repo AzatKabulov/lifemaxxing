@@ -52,6 +52,7 @@ export function FindBox({ path, open, turn, slot, onClose }: FindBoxProps) {
     openItem: show('item'),
     openHabit: show('habit'),
     openProject: show('project'),
+    openNote: (note) => void navigate({ to: '/notes', search: { note } }),
   }
   const idOf = (kind: NonNullable<Opened>['kind']) => (opened?.kind === kind ? opened.id : null)
   const close = () => setOpened(null)

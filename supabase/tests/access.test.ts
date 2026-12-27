@@ -21,6 +21,7 @@ const ROWS: Record<string, Row> = {
   item_days: { id: id(16), item_id: ITEM, day: '2027-03-10' },
   days: { id: id(17), day: '2027-03-10' },
   cards: { id: id(18), key: 'food' },
+  notes: { id: id(20), title: 'A note', body: { type: 'doc' }, plain: 'Some words' },
   client_errors: { id: id(19), message: 'Something went wrong' },
 }
 

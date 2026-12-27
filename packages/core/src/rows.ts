@@ -130,6 +130,19 @@ export interface Rows {
     sealed_at: Moment | null
   }
   cards: Own & { key: string; visible: boolean; sort: number; size: 'small' | 'wide'; settings: JsonObject }
+  notes: Own & {
+    title: string
+    /** The text with its headings and lists, the way the editor keeps it. Nothing written yet: {}. */
+    body: JsonObject
+    /** The words of `body` alone, for the search and for previews. */
+    plain: string
+    pinned: boolean
+    /** The life day it is linked to. */
+    day: Day | null
+    /** When its words were last changed. */
+    edited_at: Moment
+    deleted_at: Moment | null
+  }
   client_errors: Own & { at: Moment; message: string; stack: string; place: string; version: string }
 }
 
@@ -140,6 +153,7 @@ export type Metric = Rows['metrics']
 export type Log = Rows['logs']
 export type Item = Rows['items']
 export type Project = Rows['projects']
+export type Note = Rows['notes']
 
 const OWN: Own = { id: '', user_id: '', created_at: '', updated_at: '' }
 
@@ -232,6 +246,7 @@ export const BLANK: { readonly [T in Table]: Rows[T] } = {
     sealed_at: null,
   },
   cards: { ...OWN, key: '', visible: true, sort: 0, size: 'small', settings: {} },
+  notes: { ...OWN, title: '', body: {}, plain: '', pinned: false, day: null, edited_at: '', deleted_at: null },
   client_errors: { ...OWN, at: '', message: '', stack: '', place: '', version: '' },
 }
 
