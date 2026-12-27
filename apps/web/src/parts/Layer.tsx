@@ -48,10 +48,11 @@ interface LayerProps {
 
 type Kind = 'side' | 'middle' | 'wide'
 
+/** Never wider than the window, however long a word is. */
 const ROOT: Record<Kind, string> = {
-  side: 'justify-items-end p-4',
-  middle: 'place-items-center p-7',
-  wide: 'place-items-center sm:p-7',
+  side: 'grid-cols-1 justify-items-end p-4',
+  middle: 'grid-cols-1 place-items-center p-7',
+  wide: 'grid-cols-1 place-items-center sm:p-7',
 }
 const PANEL: Record<Kind, string> = {
   side: 'h-full w-full max-w-[32rem] rounded-card',
