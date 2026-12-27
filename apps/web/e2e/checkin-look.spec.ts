@@ -1,5 +1,5 @@
 import { COLORS } from '@lifemaxxing/core'
-import { expect } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
 import { enter, goTo, layer, main, step, steps } from './checkin.ts'
 import { weakText } from './contrast.ts'
 import { openDay } from './day.ts'
@@ -74,14 +74,51 @@ test('on a phone it fills the screen, the buttons stay in their place, and nothi
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
 
+/** Where its words begin, not its box. */
+const wordsOf = (one: Locator) =>
+  one.evaluate((element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return range.getBoundingClientRect().left
+  })
+
+test('in every window size all words begin on one line, and the ring around a field touches nothing', async ({ page }) => {
+  await openDay(page, { at: '08:00', morning: true })
+  await goTo(page, 'Your 3 big things today')
+  await step(page).locator('.ideas .pill').first().click()
+  await step(page).getByRole('textbox').focus()
+  for (const [width, height] of [[1920, 950], [1280, 720], [1024, 768], [390, 844]] as const) {
+    await page.setViewportSize({ width, height })
+    await still(page)
+    const from = await wordsOf(step(page).locator('h3'))
+    expect(Math.abs((await wordsOf(layer(page).locator('h2'))) - from)).toBeLessThan(2)
+    expect(Math.abs((await wordsOf(layer(page).getByRole('button', { name: 'Back' }))) - from)).toBeLessThan(2)
+    const free = await step(page).locator('.big-things li:has(input)').evaluate((field) => {
+      const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(field)
+      const gap = field.getBoundingClientRect().top - field.previousElementSibling!.getBoundingClientRect().bottom
+      return outlineStyle === 'solid' ? gap - parseFloat(outlineWidth) - parseFloat(outlineOffset) : 0
+    })
+    expect(free).toBeGreaterThan(4)
+  }
+})
+
 test('with less motion the steps only fade, and the score is there at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await openDay(page, { at: '21:30' })
-  await enter(page)
-  for (let left = await steps(page); left > 1; left--) {
-    await main(page).click()
-    expect(await step(page).evaluate((one) => getComputedStyle(one).transform)).toBe('none')
+  const onlyFades = async () => {
+    for (let left = await steps(page); left > 1; left--) {
+      await main(page).click()
+      expect(await step(page).evaluate((one) => getComputedStyle(one).transform)).toBe('none')
+    }
   }
+  await openDay(page, { at: '08:00', morning: true })
+  await expect(layer(page)).toBeVisible()
+  await onlyFades()
+  await main(page).click()
+  await expect(layer(page)).toHaveCount(0)
+  await page.clock.setFixedTime(new Date('2027-09-10T21:30:00Z'))
+  await page.reload()
+  await enter(page)
+  await onlyFades()
   const [shown, said] = await layer(page).locator('.score-number > span').allTextContents()
   expect(said).toBe(`Day score ${shown} of 100`)
   await expect(page.locator('.effects > *')).toHaveCount(0)

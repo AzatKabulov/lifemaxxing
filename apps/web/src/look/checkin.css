@@ -59,6 +59,10 @@
   padding: 1.25rem 2rem;
   border-top: 1px solid var(--line);
 }
+/* "Back" has room around its words. They still begin where all others do. */
+.checkin > footer .button-quiet {
+  margin-left: -0.6rem;
+}
 .checkin-next {
   min-width: 9rem;
   margin-left: auto;
@@ -165,9 +169,10 @@
 /* The morning ---------------------------------------------------------------- */
 
 /* Three places that are always there, so nothing below them moves. */
+/* Between two of them there is room for the ring of the field, so it doesn't melt into a white one. */
 .big-things {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.9rem;
   counter-reset: big;
 }
 .big-things li {
