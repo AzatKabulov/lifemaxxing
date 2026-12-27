@@ -251,6 +251,25 @@ test('the keys alone find and open a note', async ({ page }) => {
   await expect(page.getByText('Nothing found.')).toBeVisible()
 })
 
+test('Ctrl+K finds a note by a word in it, and begins a new one', async ({ page }) => {
+  await openDay(page)
+  const box = page.getByRole('combobox', { name: 'Find or add' })
+  await page.keyboard.press('Control+k')
+  await box.fill('garlic')
+  await expect(page.getByRole('group', { name: 'Notes' }).getByRole('option')).toHaveText([/^Tomato soup that worked\s*Wed 8 Sep$/])
+  await page.keyboard.press('Enter')
+  await expect(title(page)).toHaveValue('Tomato soup that worked')
+
+  await page.keyboard.press('Control+k')
+  await box.fill('new note')
+  await page.keyboard.press('Enter')
+  await expect(title(page)).toHaveValue('')
+  await expect(title(page)).toBeFocused()
+  await page.keyboard.type('Found quickly')
+  await expect(row(page, 'Found quickly')).toBeVisible()
+  await expect(title(page)).toBeFocused()
+})
+
 /** The computers of GitHub are much slower than the laptop. */
 const LIMIT = process.env.CI ? 250 : 100
 

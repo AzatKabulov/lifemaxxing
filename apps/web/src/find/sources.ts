@@ -1,5 +1,7 @@
-import { dayNamed, findHabits, findItems, findProjects, foundWords, formatDay, howWell, type Day, type World } from '@lifemaxxing/core'
-import { CalendarDays, Circle, CircleCheck, FolderOpen, type LucideIcon } from 'lucide-react'
+import {
+  dayNamed, dayWords, editedWords, findHabits, findItems, findProjects, foundWords, formatDay, howWell, noteName, searchNotes, type Day, type World,
+} from '@lifemaxxing/core'
+import { CalendarDays, Circle, CircleCheck, FolderOpen, SquarePen, type LucideIcon } from 'lucide-react'
 import { habitIcon } from '../cards/habitWords.ts'
 import { iconNamed } from '../parts/icons.ts'
 import { MENU, type PagePath } from '../shell/pages.ts'
@@ -16,6 +18,8 @@ export interface Go {
   openItem: (id: string) => void
   openHabit: (id: string) => void
   openProject: (id: string) => void
+  /** On its page. An id that has no note yet begins a new one. */
+  openNote: (id: string) => void
 }
 
 export interface Found {
@@ -44,7 +48,11 @@ interface FindAction {
   run: (go: Go) => void
 }
 
-export const ACTIONS: readonly FindAction[] = []
+export const ACTIONS: readonly FindAction[] = [
+  { title: 'New note', words: 'write', icon: SquarePen, run: (go) => go.openNote(crypto.randomUUID()) },
+]
+
+const MOST_NOTES = 6
 
 const pages: readonly Found[] = MENU.map(({ path, name, icon }) => ({ key: path, title: name, icon, pick: (go) => go.toPage(path) }))
 const actions: readonly (Found & { words: string })[] = ACTIONS.map(({ title, words = '', icon, run }) => ({
@@ -97,4 +105,20 @@ export const SOURCES: readonly Source[] = [
       })),
   },
   { name: 'Go to', find: (_, text) => pages.filter(({ title }) => text === '' || howWell(title, text) !== null) },
+  // The last ones, because a few letters are soon somewhere in a long text.
+  {
+    name: 'Notes',
+    find: (world, text) =>
+      text === ''
+        ? []
+        : searchNotes(world.rows, text)
+            .slice(0, MOST_NOTES)
+            .map((note) => ({
+              key: note.id,
+              title: noteName(note),
+              small: note.day ? dayWords(world, note.day) : editedWords(world, note),
+              icon: SquarePen,
+              pick: (go) => go.openNote(note.id),
+            })),
+  },
 ]
