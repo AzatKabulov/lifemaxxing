@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { check, dayList, message, openDay, sheet, field as typing, undo, words } from './day.ts'
-import { carry, clickFast, finger, flick, freeze, spot } from './hand.ts'
+import { carry, clickFast, finger, flick, freeze, likeSafari, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 
@@ -440,6 +440,15 @@ test('"+" adds one after the other, and Esc closes it', async ({ page }) => {
 
   for (let i = 0; i < 3; i += 1) await done(page).click()
   await expect(cards(page)).toHaveText(['Buy stamps'])
+})
+
+test('"+" closes its empty field in Safari too', async ({ page }) => {
+  await likeSafari(page)
+  await openStill(page)
+  await plus(page).click()
+  await expect(field(page)).toBeFocused()
+  await plus(page).click()
+  await expect(field(page)).toHaveCount(0)
 })
 
 test('what stands in the field for a new one stays there while you click on something else', async ({ page }) => {

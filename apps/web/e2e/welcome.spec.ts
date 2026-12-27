@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
+import { TICK_WAIT } from '../src/look/timing.ts'
 import { openDay } from './day.ts'
-import { clickFast, finger, spot } from './hand.ts'
+import { clickFast, finger, likeSafari, spot } from './hand.ts'
 import { still } from './still.ts'
 import { test } from './test.ts'
 
@@ -68,4 +69,17 @@ test.describe('on a phone', () => {
       await expect.poll(() => added(page, card)).toEqual(wanted)
     })
   }
+
+  test('after a tap the suggestions wait for the next one, on an iPhone too', async ({ page }) => {
+    await likeSafari(page)
+    const { wanted } = await look(page, 'Supplements')
+    const first = offers(page, 'Supplements').first()
+    await first.tap()
+    await page.waitForTimeout(TICK_WAIT + 800)
+    expect(await added(page, 'Supplements')).toEqual([wanted[0]])
+    // A second tap takes it back.
+    await first.tap()
+    await expect.poll(() => added(page, 'Supplements')).toEqual([])
+    await expect(first).toBeVisible()
+  })
 })

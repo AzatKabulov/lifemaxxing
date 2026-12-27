@@ -71,6 +71,19 @@ export async function carry(page: Page, from: Place, to: Place) {
   await page.mouse.move(...to, { steps: 6 })
 }
 
+/** Safari never gives the keys to a button that is clicked, only to what lies around it. So a field that loses them can't tell where they went. */
+export const likeSafari = (page: Page) =>
+  page.addInitScript(() =>
+    window.addEventListener('mousedown', (event) => {
+      const button = (event.target as Element).closest('button:not([tabindex])')
+      if (!button || event.defaultPrevented) return
+      event.preventDefault()
+      const around = button.closest<HTMLElement>('[tabindex]')
+      if (around) around.focus({ preventScroll: true })
+      else (document.activeElement as HTMLElement | null)?.blur()
+    }),
+  )
+
 /** A finger. The browser itself hears it, so the page scrolls below it like on a real phone. */
 export async function finger(page: Page) {
   const hand = await page.context().newCDPSession(page)
