@@ -272,7 +272,7 @@
       display: none;
     }
   }
-  @container (width < 4rem) {
+  @container (width < 5rem) {
     .week-block:not([data-low]) > .week-mark {
       display: none;
     }
