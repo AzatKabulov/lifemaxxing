@@ -54,7 +54,12 @@ const NUMBERS: Record<string, number> = {
 const STEP = `(?:(${Object.keys(NUMBERS).join('|')}|\\d+)(?:st|nd|rd|th)? )?`
 const stepOf = (word = '') => (word === '' ? 1 : (NUMBERS[word.toLowerCase()] ?? Number(word)))
 
+/** "Plan weekends away" is a title. Words like that only say how often at an end, behind "on", or in front of a time. */
+const THEN = '(?= ?(?:$|\\d|(?:at|on|in|for|from|until|till|starting|before|after|around|between|every|each|morning|afternoon|evening|night)\\b))'
+const some = (words: string) => `(?:(?:^|(?<=^# )|\\b(?:on|at) )${words}\\b|\\b${words}\\b${THEN})`
+
 const FULL = '(?:mon|tues|wednes|thurs|fri|satur|sun)days'
+const FULLS = `${FULL}(?:(?: ?[,/&+] ?(?:and )?| and | )${FULL})*`
 const ALL = new RegExp(WEEKDAY, 'gi')
 const weekdaysIn = (text: string): Weekday[] => [...new Set([...text.matchAll(ALL)].map(([name]) => weekdayFrom(name)))].toSorted((a, b) => a - b)
 
@@ -108,10 +113,15 @@ const PATTERNS: [words: RegExp, read: (found: RegExpExecArray) => Often | null][
     of(`\\b(?:on )?${EACH} ${STEP}(${WEEKDAYS}|${WEEKDAY})s?\\b${MAYBE_PART}`),
     ([, step, list = '', part]) => ({ every: 'week', step: stepOf(step), weekdays: weekdaysIn(list), part: partFrom(part) }),
   ],
-  [of(`\\b(?:on )?(?:${EACH} (?:week[ -]?day|work(?:ing )?day)|weekdays|workdays)\\b${MAYBE_PART}`), ([, part]) => ({ every: 'week', weekdays: WORKDAYS, part: partFrom(part) })],
-  [of(`\\b(?:(?:on|at) )?(?:${EACH} weekend|weekends)\\b${MAYBE_PART}`), ([, part]) => ({ every: 'week', weekdays: [6, 7], part: partFrom(part) })],
+  [of(`(?:\\b(?:on )?${EACH} (?:week[ -]?day|work(?:ing )?day)\\b|${some('(?:weekdays|workdays)')})${MAYBE_PART}`), ([, part]) => ({ every: 'week', weekdays: WORKDAYS, part: partFrom(part) })],
+  [of(`(?:\\b(?:(?:on|at) )?${EACH} weekend\\b|${some('weekends')})${MAYBE_PART}`), ([, part]) => ({ every: 'week', weekdays: [6, 7], part: partFrom(part) })],
+  // "mondays every 2 weeks"
+  [
+    of(`\\b(?:on )?(${FULLS}) ${EACH} ${STEP}weeks?\\b${MAYBE_PART}`),
+    ([, list = '', step, part]) => ({ every: 'week', step: stepOf(step), weekdays: weekdaysIn(list), part: partFrom(part) }),
+  ],
   // "mondays and thursdays"
-  [of(`\\b(?:on )?(${FULL}(?:(?: ?[,/&+] ?(?:and )?| and | )${FULL})*)\\b${MAYBE_PART}`), ([, list = '', part]) => ({ every: 'week', weekdays: weekdaysIn(list), part: partFrom(part) })],
+  [of(`\\b(?:on )?(${FULLS})\\b${MAYBE_PART}`), ([, list = '', part]) => ({ every: 'week', weekdays: weekdaysIn(list), part: partFrom(part) })],
   [of(`\\b${EACH} (morning|afternoon|evening|night)\\b`), ([, part]) => ({ every: 'day', part: partFrom(part) })],
   [
     of(`\\b${EACH} (?:single )?${STEP}(day|week|month|year|fortnight|quarter)s?\\b(?! of\\b)`),
