@@ -232,6 +232,8 @@ test('a task that is due stands first among the ideas of the morning', async ({ 
 })
 
 test('500 tasks: only what can be seen is on the page, and all of them can be reached', async ({ page }) => {
+  // On GitHub every picture is drawn without a graphics card.
+  test.slow()
   await openTasks(page, { many: 500 })
   await expect(pill(page, 'Inbox')).toHaveAccessibleName('Inbox 503')
   const rows = lists(page).locator('[data-line]')
@@ -246,8 +248,8 @@ test('500 tasks: only what can be seen is on the page, and all of them can be re
         return Boolean(at(top + 30) && at((top + bottom) / 2) && at(bottom - 30))
       })
   await page.mouse.move(...(await spot(rows.nth(3))))
-  for (let i = 0; i < 12; i += 1) {
-    await page.mouse.wheel(0, 2000)
+  for (let i = 0; i < 6; i += 1) {
+    await page.mouse.wheel(0, 4000)
     await expect.poll(isFull).toBe(true)
   }
   await check(page, 'Task 250').or(rows.first()).first().waitFor()
@@ -259,6 +261,16 @@ test('500 tasks: only what can be seen is on the page, and all of them can be re
   await page.keyboard.press('Home')
   await expect(check(page, 'Buy milk')).toBeFocused()
   expect(await rows.count()).toBeLessThan(60)
+
+  // Two keys before the next picture: the line that is left behind must not take the focus back.
+  await check(page, 'Buy milk').evaluate((first) => {
+    const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    first.focus()
+    press('End')
+    press('Home')
+  })
+  await expect(check(page, 'Buy milk')).toBeInViewport()
+  await expect(check(page, 'Buy milk')).toBeFocused()
 
   // A new one is at the end, and the list goes there.
   await add(page, 'The last one')

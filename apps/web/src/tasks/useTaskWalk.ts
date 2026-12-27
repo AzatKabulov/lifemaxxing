@@ -15,6 +15,8 @@ export function useTaskWalk(box: RefObject<HTMLElement | null>, all: readonly st
   const stop = last !== null && all.includes(last) ? last : all[0]
 
   const focus = (id: string) => {
+    // The line it comes from can leave the page right now. It must not take the focus back.
+    here.current = null
     flushSync(() => setLast(id))
     box.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"] [role="checkbox"]`)?.focus()
   }
