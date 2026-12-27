@@ -1,5 +1,5 @@
 import { changeProfile, firstStart } from '@lifemaxxing/core'
-import { NoAnswer, openStore, type Server, type Store } from '@lifemaxxing/data'
+import { isInPocket, NoAnswer, openStore, type Server, type Store } from '@lifemaxxing/data'
 import { getLook } from '../look/look.ts'
 import { timezone } from '../now.ts'
 import { isCovered } from '../parts/Layer.tsx'
@@ -21,6 +21,9 @@ window.addEventListener('unhandledrejection', ({ reason }) => note(reason))
 /** After so long without mouse and keys nobody is in the middle of something. */
 const QUIET = 1000
 
+/** By then the browser's database of another tab has a step for sure. When it still lies in the pocket, that tab was closed. (ms) */
+const SURELY_WRITTEN = 1000
+
 /** Opens the planner of one person and ties it to this browser: its connection, its keys, its look and its mistakes. */
 export function openPlanner(userId: string, server: Server): Store {
   const look = lookKeeper(userId)
@@ -31,6 +34,7 @@ export function openPlanner(userId: string, server: Server): Store {
     server,
     timezone,
     isHidden: () => document.hidden,
+    storage: localStorage,
     begin: (world) => {
       const { color, sound, lessMotion } = getLook()
       const laptop = { timezone: timezone(), color, sound, less_motion: lessMotion }
@@ -57,6 +61,16 @@ export function openPlanner(userId: string, server: Server): Store {
   window.addEventListener('online', wake, { signal })
   window.addEventListener('focus', wake, { signal })
   document.addEventListener('visibilitychange', wake, { signal })
+  let looking = 0
+  window.addEventListener(
+    'storage',
+    ({ key, newValue }) => {
+      if (!isInPocket(key) || newValue === null) return
+      clearTimeout(looking)
+      looking = window.setTimeout(store.takeOver, SURELY_WRITTEN)
+    },
+    { signal },
+  )
   document.addEventListener(
     'keydown',
     (event) => {
@@ -83,6 +97,7 @@ export function openPlanner(userId: string, server: Server): Store {
     },
     close() {
       page.abort()
+      clearTimeout(looking)
       for (const stop of stops) stop()
       store.close()
     },
