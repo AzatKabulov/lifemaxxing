@@ -1,4 +1,4 @@
-import { addToList, occurrenceId, understandTask, type TaskList, type World } from '@lifemaxxing/core'
+import { addToList, occurrenceId, understandTask, type TaskList, type World } from '@lifemaxxxing/core'
 import { Plus } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { RoundButton } from '../parts/Button.tsx'

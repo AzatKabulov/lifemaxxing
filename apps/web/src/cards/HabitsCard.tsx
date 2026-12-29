@@ -1,4 +1,4 @@
-import type { HabitDay } from '@lifemaxxing/core'
+import type { HabitDay } from '@lifemaxxxing/core'
 import { Flame, ListChecks, Plus } from 'lucide-react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'

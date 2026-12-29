@@ -1,4 +1,4 @@
-import { amountOn, countMore, targetOn } from '@lifemaxxing/core'
+import { amountOn, countMore, targetOn } from '@lifemaxxxing/core'
 import { BookOpen, SlidersHorizontal } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { play } from '../look/sounds.ts'

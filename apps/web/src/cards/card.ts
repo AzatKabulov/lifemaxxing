@@ -1,4 +1,4 @@
-import type { CardKey, Day, World } from '@lifemaxxing/core'
+import type { CardKey, Day, World } from '@lifemaxxxing/core'
 import type { FC } from 'react'
 import { QuickTasks } from '../day/QuickTasks.tsx'
 import { FoodCard } from './FoodCard.tsx'

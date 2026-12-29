@@ -1,4 +1,4 @@
-import { understand, type ToUnderstand } from '@lifemaxxing/core'
+import { understand, type ToUnderstand } from '@lifemaxxxing/core'
 import { useCallback } from 'react'
 import { say } from '../parts/messages.ts'
 import { useAct } from '../planner/useAct.ts'

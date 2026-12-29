@@ -1,5 +1,5 @@
 {
-  "name": "@lifemaxxing/web",
+  "name": "@lifemaxxxing/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "@fontsource-variable/outfit": "catalog:",
-    "@lifemaxxing/core": "workspace:*",
-    "@lifemaxxing/data": "workspace:*",
+    "@lifemaxxxing/core": "workspace:*",
+    "@lifemaxxxing/data": "workspace:*",
     "@tanstack/react-router": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",

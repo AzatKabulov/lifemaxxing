@@ -1,5 +1,5 @@
-import { sealDays, todayOf, type Change, type Day, type Tables } from '@lifemaxxing/core'
-import type { Store } from '@lifemaxxing/data'
+import { sealDays, todayOf, type Change, type Day, type Tables } from '@lifemaxxxing/core'
+import type { Store } from '@lifemaxxxing/data'
 
 const WAIT = 1000
 const MINUTE = 60_000

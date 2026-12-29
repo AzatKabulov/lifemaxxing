@@ -1,4 +1,4 @@
-import { countsOf, NOT_YET, removeHabit, ruleOn, tickHabit, type Day, type Habit, type HabitDay } from '@lifemaxxing/core'
+import { countsOf, NOT_YET, removeHabit, ruleOn, tickHabit, type Day, type Habit, type HabitDay } from '@lifemaxxxing/core'
 import { useMemo } from 'react'
 import { say } from '../parts/messages.ts'
 import { useAct } from '../planner/useAct.ts'

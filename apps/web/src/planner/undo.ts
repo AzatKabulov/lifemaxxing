@@ -1,4 +1,4 @@
-import type { Store } from '@lifemaxxing/data'
+import type { Store } from '@lifemaxxxing/data'
 import { say } from '../parts/messages.ts'
 
 /** In a text field, Ctrl+Z belongs to the text. */

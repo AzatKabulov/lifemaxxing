@@ -1,4 +1,4 @@
-import { clockWords, lengthWords, linesOf, nextUp, todayOf, type Line, type World } from '@lifemaxxing/core'
+import { clockWords, lengthWords, linesOf, nextUp, todayOf, type Line, type World } from '@lifemaxxxing/core'
 import { useEffect, useState } from 'react'
 import { burst, pop } from '../look/effects.ts'
 import { play } from '../look/sounds.ts'

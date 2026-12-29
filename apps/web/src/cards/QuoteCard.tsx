@@ -1,4 +1,4 @@
-import { changeSettings, quoteOf, QUOTES, quotesFrom, settingsOf, type World } from '@lifemaxxing/core'
+import { changeSettings, quoteOf, QUOTES, quotesFrom, settingsOf, type World } from '@lifemaxxxing/core'
 import { Quote, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button, RoundButton } from '../parts/Button.tsx'

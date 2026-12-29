@@ -10,7 +10,7 @@ import {
   type Day,
   type Line,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { Link } from '@tanstack/react-router'
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { AnytimeChip, DayColumn, type Ghost } from './DayColumn.tsx'

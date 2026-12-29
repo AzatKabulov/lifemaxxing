@@ -1,5 +1,5 @@
-import { addItem } from '@lifemaxxing/core'
-import { startedWorld } from '@lifemaxxing/core/testing'
+import { addItem } from '@lifemaxxxing/core'
+import { startedWorld } from '@lifemaxxxing/core/testing'
 import { expect, test } from 'vitest'
 import type { Step } from './disk.ts'
 import { openPocket } from './pocket.ts'

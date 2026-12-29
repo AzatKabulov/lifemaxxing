@@ -23,11 +23,11 @@ interface Kept {
 const PLACE = '-step-'
 
 /** Whether something under this name in `localStorage` is a step in a pocket. */
-export const isInPocket = (name: string | null): boolean => Boolean(name?.startsWith('lifemaxxing-') && name.includes(PLACE))
+export const isInPocket = (name: string | null): boolean => Boolean(name?.startsWith('lifemaxxxing-') && name.includes(PLACE))
 
 /** Each step lies under a name of its own, so two tabs never write over each other. */
 export function openPocket(userId: string, storage: Storage | undefined): Pocket {
-  const start = `lifemaxxing-${userId}${PLACE}`
+  const start = `lifemaxxxing-${userId}${PLACE}`
   let count = 0
   /** What this tab has put in or read, and not dropped. */
   const seen = new Set<string>()

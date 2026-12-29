@@ -1,4 +1,4 @@
-import { dialPlace } from '@lifemaxxing/core'
+import { dialPlace } from '@lifemaxxxing/core'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { field, message, openDay, sheet, undo } from './day.ts'
 import { clickFast, spot } from './hand.ts'

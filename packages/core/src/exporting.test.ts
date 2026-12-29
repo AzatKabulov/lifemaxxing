@@ -54,7 +54,7 @@ test('has everything that is there, and nothing is lost on the way', () => {
 
 test('says what it is, and can be read as it is', () => {
   const file = exportOf(fullDay())
-  expect(file).toMatchObject({ app: 'Lifemaxxing', version: 1, made_at: '2027-03-10T09:00:00.000Z', help: expect.stringContaining('midnight') })
+  expect(file).toMatchObject({ app: 'Lifemaxxxing', version: 1, made_at: '2027-03-10T09:00:00.000Z', help: expect.stringContaining('midnight') })
   expect(JSON.parse(JSON.stringify(file))).toEqual(file)
 })
 
@@ -185,6 +185,6 @@ test('is in the order of the days, and every device writes the same file', () =>
 })
 
 test('the file is named after the day it was made on', () => {
-  expect(exportName(startedWorld())).toBe('lifemaxxing-2027-03-10.json')
-  expect(exportName(startedWorld({ now: '2027-03-10T02:00:00.000Z' }))).toBe('lifemaxxing-2027-03-09.json')
+  expect(exportName(startedWorld())).toBe('lifemaxxxing-2027-03-10.json')
+  expect(exportName(startedWorld({ now: '2027-03-10T02:00:00.000Z' }))).toBe('lifemaxxxing-2027-03-09.json')
 })

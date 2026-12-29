@@ -10,7 +10,7 @@ import {
   type TaskGroup,
   type TaskList,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useNavigate } from '@tanstack/react-router'
 import { SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'

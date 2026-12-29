@@ -1,4 +1,4 @@
-import { COLORS } from '@lifemaxxing/core'
+import { COLORS } from '@lifemaxxxing/core'
 import { expect, type Locator } from '@playwright/test'
 import { enter, goTo, layer, main, step, steps } from './checkin.ts'
 import { weakText } from './contrast.ts'

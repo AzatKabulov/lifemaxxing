@@ -1,4 +1,4 @@
-import { COLORS, formatLength, sleepWord } from '@lifemaxxing/core'
+import { COLORS, formatLength, sleepWord } from '@lifemaxxxing/core'
 import { ArrowUp, BookOpen, Check, Moon, Pill, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { burst } from '../look/effects.ts'

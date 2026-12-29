@@ -1,4 +1,4 @@
-import { addSmallStep, changeItem, moveSmallStep, removeItem, smallStepsOf, tickSmallStep, type Item, type World } from '@lifemaxxing/core'
+import { addSmallStep, changeItem, moveSmallStep, removeItem, smallStepsOf, tickSmallStep, type Item, type World } from '@lifemaxxxing/core'
 import { ArrowUp, Plus, X } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { burst } from '../look/effects.ts'

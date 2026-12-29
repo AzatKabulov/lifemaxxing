@@ -8,7 +8,7 @@ import {
   type Change,
   type Profile,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Card } from '../parts/Card.tsx'
 import { StepField } from '../parts/StepField.tsx'

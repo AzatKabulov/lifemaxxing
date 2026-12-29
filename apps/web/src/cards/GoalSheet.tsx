@@ -1,4 +1,4 @@
-import { dayWords, numberFrom, setGoal, targetOn, todayOf, type Day, type MetricKey, type World } from '@lifemaxxing/core'
+import { dayWords, numberFrom, setGoal, targetOn, todayOf, type Day, type MetricKey, type World } from '@lifemaxxxing/core'
 import { useId } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Sheet } from '../parts/Layer.tsx'

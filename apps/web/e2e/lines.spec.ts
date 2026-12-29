@@ -1,4 +1,4 @@
-import type { Habit, Item, Log } from '@lifemaxxing/core'
+import type { Habit, Item, Log } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { check, dayList, field, message, openDay, sheet, undo, words } from './day.ts'
 import { carry, spot } from './hand.ts'

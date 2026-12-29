@@ -1,4 +1,4 @@
-import type { Log } from '@lifemaxxing/core'
+import type { Log } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { message, openDay, sheet } from './day.ts'
 import { still } from './still.ts'

@@ -16,7 +16,7 @@ import {
   type Day,
   type Log,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { Trash2 } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { flushSync } from 'react-dom'

@@ -1,4 +1,4 @@
-import { CARDS, type CardKey } from '@lifemaxxing/core'
+import { CARDS, type CardKey } from '@lifemaxxxing/core'
 import {
   BookOpen,
   Droplet,

@@ -1,4 +1,4 @@
-import { changeNight, clockWords, nightWith, sleepGoalOn, type SleepGoal } from '@lifemaxxing/core'
+import { changeNight, clockWords, nightWith, sleepGoalOn, type SleepGoal } from '@lifemaxxxing/core'
 import { SlidersHorizontal } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { RoundButton } from '../parts/Button.tsx'

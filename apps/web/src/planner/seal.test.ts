@@ -1,6 +1,6 @@
-import { addDays, dayRowOf, finishCheckIn, logMetric, removeLog, type Change, type World } from '@lifemaxxing/core'
-import { Refused, type Store } from '@lifemaxxing/data'
-import { DAY, makeLaptop, moment, ready, settled, until, type Laptop } from '@lifemaxxing/data/testing'
+import { addDays, dayRowOf, finishCheckIn, logMetric, removeLog, type Change, type World } from '@lifemaxxxing/core'
+import { Refused, type Store } from '@lifemaxxxing/data'
+import { DAY, makeLaptop, moment, ready, settled, until, type Laptop } from '@lifemaxxxing/data/testing'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { sealKeeper } from './seal.ts'
 

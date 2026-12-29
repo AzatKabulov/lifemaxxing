@@ -1,4 +1,4 @@
-import type { Profile, Rows } from '@lifemaxxing/core'
+import type { Profile, Rows } from '@lifemaxxxing/core'
 import { expect, test as plain, type Page } from '@playwright/test'
 import { still } from './still.ts'
 import { test } from './test.ts'

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
-import { addItem, type Item, type World } from '@lifemaxxing/core'
-import { startedWorld } from '@lifemaxxing/core/testing'
+import { addItem, type Item, type World } from '@lifemaxxxing/core'
+import { startedWorld } from '@lifemaxxxing/core/testing'
 import { deleteDB, openDB } from 'idb'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { memoryDisk, openDisk, type Disk, type Step } from './disk.ts'
@@ -11,7 +11,7 @@ const USER = 'made-up-user'
 let world: World
 beforeEach(async () => {
   world = startedWorld()
-  await deleteDB(`lifemaxxing-${USER}`)
+  await deleteDB(`lifemaxxxing-${USER}`)
 })
 
 const step = (title: string): Step => ({ id: world.newId(), changes: addItem(world, { title }) })
@@ -134,7 +134,7 @@ describe('the copy in the browser', () => {
     await before.add(waiting)
     before.close()
     // As if an older version of the site had written them.
-    const db = await openDB(`lifemaxxing-${USER}`)
+    const db = await openDB(`lifemaxxxing-${USER}`)
     await db.put('facts', 'columns of last year', 'shape')
     db.close()
     expect(await (await openDisk(USER)).read()).toEqual({ rows: [], queue: [waiting], marks: null })
@@ -146,7 +146,7 @@ describe('the copy in the browser', () => {
     await disk.add(first)
     await disk.aside(first, 'It has no title')
     disk.close()
-    const db = await openDB(`lifemaxxing-${USER}`)
+    const db = await openDB(`lifemaxxxing-${USER}`)
     expect(await db.getAll('aside')).toEqual([{ step: first, why: 'It has no title', at: expect.any(String) }])
     // Until the owner signs out.
     await (await openDisk(USER)).clear()

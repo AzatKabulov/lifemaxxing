@@ -1,4 +1,4 @@
-import { clockWords, habitOn, habitsOf, itemsOn, standsFor, type Day, type HabitDay, type Tables, type World } from '@lifemaxxing/core'
+import { clockWords, habitOn, habitsOf, itemsOn, standsFor, type Day, type HabitDay, type Tables, type World } from '@lifemaxxxing/core'
 import { useState } from 'react'
 import { habitWords } from '../cards/habitWords.ts'
 import { useHabitActs } from '../cards/useHabitActs.ts'

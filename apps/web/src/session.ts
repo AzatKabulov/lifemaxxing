@@ -1,4 +1,4 @@
-import { connect, supabaseAuth, supabaseServer, type Auth, type Server } from '@lifemaxxing/data'
+import { connect, supabaseAuth, supabaseServer, type Auth, type Server } from '@lifemaxxxing/data'
 import { useEffect, useState } from 'react'
 import { config } from './config.ts'
 

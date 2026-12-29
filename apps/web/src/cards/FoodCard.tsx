@@ -12,7 +12,7 @@ import {
   waterWords,
   type Day,
   type Tables,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { SlidersHorizontal } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { burst } from '../look/effects.ts'

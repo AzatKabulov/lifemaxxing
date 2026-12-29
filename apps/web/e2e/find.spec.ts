@@ -1,4 +1,4 @@
-import type { Item } from '@lifemaxxing/core'
+import type { Item } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
 import { check, field, message, openDay, sheet, words } from './day.ts'

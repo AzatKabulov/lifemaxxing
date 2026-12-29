@@ -1,4 +1,4 @@
-import { feelingOf, saveFeeling, type CheckIn, type Day, type Feeling, type World } from '@lifemaxxing/core'
+import { feelingOf, saveFeeling, type CheckIn, type Day, type Feeling, type World } from '@lifemaxxxing/core'
 import { useId, useRef, type KeyboardEvent } from 'react'
 import { useAct } from '../planner/useAct.ts'
 

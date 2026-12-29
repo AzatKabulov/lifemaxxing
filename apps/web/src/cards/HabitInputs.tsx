@@ -19,7 +19,7 @@ import {
   type Tables,
   type Weekday,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { Caption, Field } from '../parts/Field.tsx'
 import { ICON_NAMES, iconNamed } from '../parts/icons.ts'
 import { Pills } from '../parts/Pills.tsx'

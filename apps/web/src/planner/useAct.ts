@@ -1,5 +1,5 @@
-import type { Change, World } from '@lifemaxxing/core'
-import type { Step, Words } from '@lifemaxxing/data'
+import type { Change, World } from '@lifemaxxxing/core'
+import type { Step, Words } from '@lifemaxxxing/data'
 import { useMemo } from 'react'
 import { say } from '../parts/messages.ts'
 import { usePlanner } from './usePlanner.ts'

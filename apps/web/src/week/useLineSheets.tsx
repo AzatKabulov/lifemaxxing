@@ -1,4 +1,4 @@
-import type { Day, Line, World } from '@lifemaxxing/core'
+import type { Day, Line, World } from '@lifemaxxxing/core'
 import { useCallback, useState, type ReactNode } from 'react'
 import type { HabitTarget } from '../cards/habitDraft.ts'
 import { HabitSheet } from '../cards/HabitSheet.tsx'

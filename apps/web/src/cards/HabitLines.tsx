@@ -1,4 +1,4 @@
-import { habitOn, habitsOf, type HabitDay } from '@lifemaxxing/core'
+import { habitOn, habitsOf, type HabitDay } from '@lifemaxxxing/core'
 import { ChevronRight } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type FocusEvent } from 'react'
 import { TICK_WAIT } from '../look/timing.ts'

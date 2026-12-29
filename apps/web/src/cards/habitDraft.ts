@@ -11,7 +11,7 @@ import {
   type HabitFields,
   type Tables,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { newAt, type HabitPlace } from './habitIdeas.ts'
 
 /** What is open: a habit that is there, or an empty one for this card. */

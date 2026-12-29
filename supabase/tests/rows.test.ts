@@ -1,4 +1,4 @@
-import { BLANK, type Table } from '@lifemaxxing/core'
+import { BLANK, type Table } from '@lifemaxxxing/core'
 import { beforeAll, expect, test } from 'vitest'
 import { openDatabase, type TestDatabase } from './database.ts'
 

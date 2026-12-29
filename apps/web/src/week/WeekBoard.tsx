@@ -12,7 +12,7 @@ import {
   type Day,
   type Item,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useMemo, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { useLineActs } from '../day/useLineActs.ts'
 import { openFind } from '../find/Find.tsx'

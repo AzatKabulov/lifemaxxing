@@ -1,4 +1,4 @@
-# Lifemaxxing: technical design
+# Lifemaxxxing: technical design
 
 For the sessions that build it. The simple version is [PLAN.md](PLAN.md). Written on 25 December 2026, approved the same day.
 

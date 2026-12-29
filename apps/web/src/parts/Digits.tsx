@@ -1,4 +1,4 @@
-import { DOT_ROWS, dotText, GLYPHS } from '@lifemaxxing/core'
+import { DOT_ROWS, dotText, GLYPHS } from '@lifemaxxxing/core'
 
 // Inside, dots are 10 apart. A dot is a little smaller than its place, like in the preview.
 const APART = 10

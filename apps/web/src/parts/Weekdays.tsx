@@ -1,4 +1,4 @@
-import { weekdayName, type Weekday } from '@lifemaxxing/core'
+import { weekdayName, type Weekday } from '@lifemaxxxing/core'
 
 interface WeekdaysProps {
   start: Weekday

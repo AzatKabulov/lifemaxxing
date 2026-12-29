@@ -11,8 +11,8 @@ import {
   type Project,
   type ProjectWithSteps,
   type World,
-} from '@lifemaxxing/core'
-import type { Step } from '@lifemaxxing/data'
+} from '@lifemaxxxing/core'
+import type { Step } from '@lifemaxxxing/data'
 import { ChevronRight, FolderOpen, Plus } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'

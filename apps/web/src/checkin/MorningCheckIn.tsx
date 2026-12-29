@@ -1,4 +1,4 @@
-import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn, MOST_BIG, profileOf, type Day } from '@lifemaxxing/core'
+import { addBigThing, bigThingsOf, feelingOf, finishCheckIn, lastLogOn, MOST_BIG, profileOf, type Day } from '@lifemaxxxing/core'
 import { useState } from 'react'
 import { useAct } from '../planner/useAct.ts'
 import { BigThingsStep } from './BigThingsStep.tsx'

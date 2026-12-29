@@ -1,4 +1,4 @@
-import { AREAS, isDay, type Day } from '@lifemaxxing/core'
+import { AREAS, isDay, type Day } from '@lifemaxxxing/core'
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, type RouteComponent } from '@tanstack/react-router'
 import { MePage } from './pages/MePage.tsx'
 import { SoonPage } from './pages/SoonPage.tsx'

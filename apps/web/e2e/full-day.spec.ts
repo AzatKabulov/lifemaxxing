@@ -1,4 +1,4 @@
-import { COLORS, type ColorKey, type Rows } from '@lifemaxxing/core'
+import { COLORS, type ColorKey, type Rows } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { enter, goTo, layer, main, question, step } from './checkin.ts'
 import { weakText, type Weak } from './contrast.ts'

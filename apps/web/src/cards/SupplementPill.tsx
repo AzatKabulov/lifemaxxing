@@ -1,4 +1,4 @@
-import type { Pill } from '@lifemaxxing/core'
+import type { Pill } from '@lifemaxxxing/core'
 import type { ReactNode } from 'react'
 
 const COLORS: Record<Pill['color'], string> = {

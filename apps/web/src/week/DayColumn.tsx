@@ -1,4 +1,4 @@
-import { areaOf, clockTime, clockWords, formatDay, lengthOf, lifeMinutes, type Block, type Day, type Line, type Tables } from '@lifemaxxing/core'
+import { areaOf, clockTime, clockWords, formatDay, lengthOf, lifeMinutes, type Block, type Day, type Line, type Tables } from '@lifemaxxxing/core'
 import { Check } from 'lucide-react'
 import { createElement, memo } from 'react'
 import { iconNamed } from '../parts/icons.ts'

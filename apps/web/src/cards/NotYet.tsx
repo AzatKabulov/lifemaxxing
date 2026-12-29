@@ -1,4 +1,4 @@
-import { NOT_YET } from '@lifemaxxing/core'
+import { NOT_YET } from '@lifemaxxxing/core'
 import type { KeyboardEvent, ReactNode, SyntheticEvent } from 'react'
 import { say } from '../parts/messages.ts'
 

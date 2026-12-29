@@ -1,4 +1,4 @@
-import type { Server, Store } from '@lifemaxxing/data'
+import type { Server, Store } from '@lifemaxxxing/data'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { openPlanner } from './open.ts'
 import { PlannerContext } from './usePlanner.ts'

@@ -1,5 +1,5 @@
-import { addItem, changeItem, findMetric, finishItem, firstStart, logMetric, type Change, type Item, type World } from '@lifemaxxing/core'
-import { after, makeWorld, startedWorld } from '@lifemaxxing/core/testing'
+import { addItem, changeItem, findMetric, finishItem, firstStart, logMetric, type Change, type Item, type World } from '@lifemaxxxing/core'
+import { after, makeWorld, startedWorld } from '@lifemaxxxing/core/testing'
 import { describe, expect, test } from 'vitest'
 import { NoAnswer, NOT_THERE, Refused } from './server.ts'
 import { makeTwin } from './twin.ts'

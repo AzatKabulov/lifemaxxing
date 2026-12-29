@@ -1,4 +1,4 @@
-import { projectsOf, type Item, type ItemFields, type World } from '@lifemaxxing/core'
+import { projectsOf, type Item, type ItemFields, type World } from '@lifemaxxxing/core'
 import { useId, useRef } from 'react'
 import { projectIcon } from '../cards/ProjectSheet.tsx'
 import { Button } from '../parts/Button.tsx'

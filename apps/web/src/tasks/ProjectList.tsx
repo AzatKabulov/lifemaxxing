@@ -1,4 +1,4 @@
-import { projectsOf, restingProjectsOf, type ProjectWithSteps, type World } from '@lifemaxxing/core'
+import { projectsOf, restingProjectsOf, type ProjectWithSteps, type World } from '@lifemaxxxing/core'
 import { ChevronRight, FolderOpen, Plus } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { NEW_PROJECT, projectIcon } from '../cards/ProjectSheet.tsx'

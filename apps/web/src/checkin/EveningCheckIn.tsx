@@ -1,4 +1,4 @@
-import { dayRowOf, dayScoreOf, feelingOf, finishCheckIn, saveGoodThing } from '@lifemaxxing/core'
+import { dayRowOf, dayScoreOf, feelingOf, finishCheckIn, saveGoodThing } from '@lifemaxxxing/core'
 import { useCallback, useState } from 'react'
 import { useAct } from '../planner/useAct.ts'
 import type { CheckInProps } from './checkIn.ts'

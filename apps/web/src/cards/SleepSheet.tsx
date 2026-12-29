@@ -16,7 +16,7 @@ import {
   type Day,
   type SleepGoal,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useId } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Caption } from '../parts/Field.tsx'

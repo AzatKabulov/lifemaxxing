@@ -107,10 +107,10 @@ importers:
       '@fontsource-variable/outfit':
         specifier: 'catalog:'
         version: 5.3.1
-      '@lifemaxxing/core':
+      '@lifemaxxxing/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@lifemaxxing/data':
+      '@lifemaxxxing/data':
         specifier: workspace:*
         version: link:../../packages/data
       '@tanstack/react-router':
@@ -165,7 +165,7 @@ importers:
 
   packages/data:
     dependencies:
-      '@lifemaxxing/core':
+      '@lifemaxxxing/core':
         specifier: workspace:*
         version: link:../core
       '@supabase/auth-js':
@@ -193,10 +193,10 @@ importers:
       '@electric-sql/pglite':
         specifier: 'catalog:'
         version: 0.6.4
-      '@lifemaxxing/core':
+      '@lifemaxxxing/core':
         specifier: workspace:*
         version: link:../packages/core
-      '@lifemaxxing/data':
+      '@lifemaxxxing/data':
         specifier: workspace:*
         version: link:../packages/data
       '@supabase/supabase-js':

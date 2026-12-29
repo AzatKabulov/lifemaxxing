@@ -1,4 +1,4 @@
-import { problemInAddress, type Auth, type SignInProblem } from '@lifemaxxing/data'
+import { problemInAddress, type Auth, type SignInProblem } from '@lifemaxxxing/data'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Logo } from '../parts/Logo.tsx'
 

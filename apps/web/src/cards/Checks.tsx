@@ -1,4 +1,4 @@
-import type { Habit } from '@lifemaxxing/core'
+import type { Habit } from '@lifemaxxxing/core'
 import { Plus } from 'lucide-react'
 import { onePress } from '../parts/Button.tsx'
 import { Suggestions } from '../parts/Suggestions.tsx'

@@ -29,7 +29,7 @@ import {
   type RepeatingFields,
   type Timing,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useId } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Caption, Field, LongField } from '../parts/Field.tsx'

@@ -10,7 +10,7 @@ import {
   type Item,
   type WeekPlace,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useMemo, useRef, useState, type RefObject } from 'react'
 import { FASTEST, near, useDrag, type Spot } from '../parts/useDrag.ts'
 import { blockKey, idOfKey, TRAY } from './views.ts'

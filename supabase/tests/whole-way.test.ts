@@ -41,9 +41,9 @@ import {
   type MetricKey,
   type Tables,
   type World,
-} from '@lifemaxxing/core'
-import { supabaseServer, type Server } from '@lifemaxxing/data'
-import { DAY, dice, find, itemsOf, makeLaptop, plain, settled, type Laptop } from '@lifemaxxing/data/testing'
+} from '@lifemaxxxing/core'
+import { supabaseServer, type Server } from '@lifemaxxxing/data'
+import { DAY, dice, find, itemsOf, makeLaptop, plain, settled, type Laptop } from '@lifemaxxxing/data/testing'
 import { createClient } from '@supabase/supabase-js'
 import { afterEach, beforeAll, expect, test } from 'vitest'
 import { openDatabase } from './database.ts'

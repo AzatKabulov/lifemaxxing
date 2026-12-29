@@ -1,4 +1,4 @@
-import type { Item, Rows } from '@lifemaxxing/core'
+import type { Item, Rows } from '@lifemaxxxing/core'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { check, dayList, field, message, openDay, sheet, suggestion, undo, words } from './day.ts'
 import { carry, spot } from './hand.ts'

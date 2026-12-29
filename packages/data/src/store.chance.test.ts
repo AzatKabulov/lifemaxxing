@@ -9,7 +9,7 @@ import {
   reopenItem,
   type Change,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { afterEach, expect, test } from 'vitest'
 import type { Step } from './disk.ts'
 import { NoAnswer, type Server } from './server.ts'

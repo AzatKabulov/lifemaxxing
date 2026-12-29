@@ -1,4 +1,4 @@
-import { COLORS } from '@lifemaxxing/core'
+import { COLORS } from '@lifemaxxxing/core'
 import { useRef, type KeyboardEvent } from 'react'
 import { spreadRing } from '../look/effects.ts'
 import { setLook, useLook } from '../look/look.ts'

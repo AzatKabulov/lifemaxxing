@@ -14,7 +14,7 @@ import {
   type Item,
   type RepeatingFields,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useMemo } from 'react'
 import { useAct, type Make } from '../planner/useAct.ts'
 

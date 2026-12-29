@@ -1,4 +1,4 @@
-import { addDays, formatDay, isSeries, isThere, itemsOfDay, profileOf, todayOf, weekdayName, weekdayOf, weekOf, type Day, type Item, type World } from '@lifemaxxing/core'
+import { addDays, formatDay, isSeries, isThere, itemsOfDay, profileOf, todayOf, weekdayName, weekdayOf, weekOf, type Day, type Item, type World } from '@lifemaxxxing/core'
 import { CalendarDays } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'

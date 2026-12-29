@@ -1,4 +1,4 @@
-import type { Rows } from '@lifemaxxing/core'
+import type { Rows } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { field, message, openDay, sheet, undo } from './day.ts'
 import { clickFast, spot } from './hand.ts'

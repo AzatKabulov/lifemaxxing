@@ -123,7 +123,7 @@ test('signing out leaves nothing on the laptop', async ({ page }) => {
         }),
     )
     return { login: localStorage.getItem('login'), ...Object.fromEntries((await Promise.all(kept)) as [string, IDBValidKey[]][]) }
-  }, `lifemaxxing-${OWNER}`)
+  }, `lifemaxxxing-${OWNER}`)
   // "shape" is the list of all columns, the same for everybody.
   expect(left).toEqual({ login: null, rows: [], queue: [], aside: [], facts: ['shape'] })
 })

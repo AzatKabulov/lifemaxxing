@@ -1,4 +1,4 @@
-import { habitsOf, NOT_YET, quitOn, slip, type QuitDay } from '@lifemaxxing/core'
+import { habitsOf, NOT_YET, quitOn, slip, type QuitDay } from '@lifemaxxxing/core'
 import { Plus } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { Steps } from '../parts/Bars.tsx'

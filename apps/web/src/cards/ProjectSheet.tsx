@@ -1,4 +1,4 @@
-import { addProject, changeProject, removeProject, rowId, type Project, type ProjectFields, type World } from '@lifemaxxing/core'
+import { addProject, changeProject, removeProject, rowId, type Project, type ProjectFields, type World } from '@lifemaxxxing/core'
 import { useId, useRef } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Caption, Field } from '../parts/Field.tsx'

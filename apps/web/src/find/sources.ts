@@ -1,4 +1,4 @@
-import { dayNamed, findHabits, findItems, findProjects, foundWords, formatDay, howWell, type Day, type World } from '@lifemaxxing/core'
+import { dayNamed, findHabits, findItems, findProjects, foundWords, formatDay, howWell, type Day, type World } from '@lifemaxxxing/core'
 import { CalendarDays, Circle, CircleCheck, FolderOpen, type LucideIcon } from 'lucide-react'
 import { habitIcon } from '../cards/habitWords.ts'
 import { iconNamed } from '../parts/icons.ts'

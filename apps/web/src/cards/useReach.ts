@@ -1,5 +1,5 @@
-import { amountOn, targetOn, type Day, type MetricKey, type World } from '@lifemaxxing/core'
-import type { Step } from '@lifemaxxing/data'
+import { amountOn, targetOn, type Day, type MetricKey, type World } from '@lifemaxxxing/core'
+import type { Step } from '@lifemaxxxing/data'
 import { useMemo, type RefObject } from 'react'
 import { burst } from '../look/effects.ts'
 import { useAct, type Make } from '../planner/useAct.ts'

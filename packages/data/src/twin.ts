@@ -1,4 +1,4 @@
-import { rowId, TABLES, type Change, type Row, type Table } from '@lifemaxxing/core'
+import { rowId, TABLES, type Change, type Row, type Table } from '@lifemaxxxing/core'
 import { NoAnswer, NOT_THERE, Refused, type Found, type Server } from './server.ts'
 import { LINKS, ONCE, SHAPES } from './twin-rules.ts'
 

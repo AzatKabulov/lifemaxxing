@@ -29,9 +29,9 @@ import {
   type ItemFields,
   type NewHabit,
   type World,
-} from '@lifemaxxing/core'
-import type { Server } from '@lifemaxxing/data'
-import { makeTwin } from '@lifemaxxing/data/twin'
+} from '@lifemaxxxing/core'
+import type { Server } from '@lifemaxxxing/data'
+import { makeTwin } from '@lifemaxxxing/data/twin'
 import { getLook } from '../look/look.ts'
 import { timezone } from '../now.ts'
 import { checkedIn } from './demoCheckIns.ts'

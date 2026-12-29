@@ -1,4 +1,4 @@
-# Lifemaxxing: the plan
+# Lifemaxxxing: the plan
 
 Written on 25 December 2026. Status: approved. Phase 1 is built and online.
 
@@ -222,7 +222,7 @@ From good to great.
 
 **Before phase 1**
 1. GitHub's command-line tool, installed and signed in. Done on 25 December.
-2. The Lifemaxxing repository stays public. It holds the code and these plans, never your data.
+2. The Lifemaxxxing repository stays public. It holds the code and these plans, never your data.
 3. A separate Supabase account for this project. Done on 25 December.
 
 **During phase 1**

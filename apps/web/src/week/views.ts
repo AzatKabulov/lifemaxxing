@@ -1,4 +1,4 @@
-import { anytimeOn, blocksOn, linesOf, type Block, type Day, type Line, type Tables } from '@lifemaxxing/core'
+import { anytimeOn, blocksOn, linesOf, type Block, type Day, type Line, type Tables } from '@lifemaxxxing/core'
 
 /** The same thing can stand on several days, so its day belongs to its name. */
 export const blockKey = (day: Day, id: string) => `${day}/${id}`

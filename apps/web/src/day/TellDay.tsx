@@ -1,4 +1,4 @@
-import { addItem, clockWords, linesOf, suggestionsOf, understand, type Day, type World } from '@lifemaxxing/core'
+import { addItem, clockWords, linesOf, suggestionsOf, understand, type Day, type World } from '@lifemaxxxing/core'
 import { ArrowUp, PenLine } from 'lucide-react'
 import { useId, useMemo, useState, type ComponentProps, type KeyboardEvent, type RefObject } from 'react'
 import { RoundButton } from '../parts/Button.tsx'

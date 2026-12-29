@@ -12,7 +12,7 @@ import {
   todayOf,
   type Change,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 
 // The check-ins of the made-up planner: two weeks that are sealed, and a morning that was finished at ten past seven.
 

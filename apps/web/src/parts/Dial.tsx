@@ -1,4 +1,4 @@
-import { DIAL_MAX, DIAL_STEP, dialMinutes, dialPlace, formatLength, sleepWord, type SleepGoal } from '@lifemaxxing/core'
+import { DIAL_MAX, DIAL_STEP, dialMinutes, dialPlace, formatLength, sleepWord, type SleepGoal } from '@lifemaxxxing/core'
 import { animate, motionValue } from 'motion/react'
 import { memo, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { lessMotion } from '../look/look.ts'
