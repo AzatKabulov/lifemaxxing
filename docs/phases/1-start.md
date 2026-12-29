@@ -6,8 +6,8 @@
 
 **Ready?**
 - [x] GitHub's command-line tool is installed and signed in
-- [x] The Lifemaxxing repository stays public
-- [x] A separate Supabase account with an empty project called Lifemaxxing, connected to this folder
+- [x] The Lifemaxxxing repository stays public
+- [x] A separate Supabase account with an empty project called Lifemaxxxing, connected to this folder
 
 You'll also make a free Vercel account during 1.1. You'll be told when.
 
@@ -15,7 +15,7 @@ You'll also make a free Vercel account during 1.1. You'll be told when.
 
 ## The prompt
 
-You are building phase 1 of Lifemaxxing, a planner for one person. This session is called "1. Today".
+You are building phase 1 of Lifemaxxxing, a planner for one person. This session is called "1. Today".
 
 **Read first, in this order:** `docs/PLAN.md`, `docs/DESIGN.md`, `docs/LATER.md`, then the newest file in `docs/handoffs` if there is one. Open `design/preview.html` in a browser: that is the approved look.
 
@@ -63,11 +63,11 @@ You are building phase 1 of Lifemaxxing, a planner for one person. This session 
 - Send the owner a short message with pictures, what they can do now, and the prompt for phase 2. Then stop.
 
 ### Supabase: two accounts, never mix them up
-- The project for this app exists, is empty and is on the free plan. This folder reaches it through the connection `supabase-lifemaxxing`, so its tools start with `mcp__supabase-lifemaxxing__`.
+- The project for this app exists, is empty and is on the free plan. This folder reaches it through the connection `supabase-lifemaxxxing`, so its tools start with `mcp__supabase-lifemaxxxing__`.
 - Another Supabase connector may be signed in to a different account with live apps. Never create, change, pause or delete anything through it.
 - The project id, and which tools belong to which account, are in Claude's memory note `supabase-accounts` on this laptop. They stay out of this repository.
-- If a session in another folder, such as a git worktree, doesn't have the connection: `claude mcp add --scope local --transport http supabase-lifemaxxing "https://mcp.supabase.com/mcp?project_ref=<project id>"`.
-- If it asks to sign in again: run `claude mcp login supabase-lifemaxxing --no-browser` in a terminal tab, open the address it prints in the app's own browser, and let the owner press Authorize there. Another browser may be signed in to the other account.
+- If a session in another folder, such as a git worktree, doesn't have the connection: `claude mcp add --scope local --transport http supabase-lifemaxxxing "https://mcp.supabase.com/mcp?project_ref=<project id>"`.
+- If it asks to sign in again: run `claude mcp login supabase-lifemaxxxing --no-browser` in a terminal tab, open the address it prints in the app's own browser, and let the owner press Authorize there. Another browser may be signed in to the other account.
 - Before the first change, check with `get_project_url` that the address starts with the project id, and with `list_tables` that it is empty.
 - Settings on the form when it was created: the data API is on, row level security turns on by itself for new tables, and new tables are **not** reachable from the app by themselves. So every migration must also grant access, for example `grant select, insert, update, delete on table ... to authenticated`.
 - The database password is with the owner. Never ask for, accept or type a password. If a step needs Supabase's website, the owner signs in there themselves.

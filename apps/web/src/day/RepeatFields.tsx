@@ -9,7 +9,7 @@ import {
   type Day,
   type Repeat,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { Caption } from '../parts/Field.tsx'
 import { Pills } from '../parts/Pills.tsx'
 import { StepField } from '../parts/StepField.tsx'

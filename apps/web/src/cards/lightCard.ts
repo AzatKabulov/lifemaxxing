@@ -1,4 +1,4 @@
-import type { CardKey } from '@lifemaxxing/core'
+import type { CardKey } from '@lifemaxxxing/core'
 import { lessMotion } from '../look/look.ts'
 
 /** Where the keys go: to what logs something. The button in the head of a card only opens its settings. */

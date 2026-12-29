@@ -1,4 +1,4 @@
-import { addDays, weekdayName, weekdayOf, type CheckIn, type Day } from '@lifemaxxing/core'
+import { addDays, weekdayName, weekdayOf, type CheckIn, type Day } from '@lifemaxxxing/core'
 import { Button } from '../parts/Button.tsx'
 import type { Answer, Leftovers } from './useLeftovers.ts'
 

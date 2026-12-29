@@ -1,5 +1,5 @@
-import { CARDS, type CardRow, type Row } from '@lifemaxxing/core'
-import { dice } from '@lifemaxxing/core/testing'
+import { CARDS, type CardRow, type Row } from '@lifemaxxxing/core'
+import { dice } from '@lifemaxxxing/core/testing'
 import type { Page } from '@playwright/test'
 import { forgetCopy } from './twin.ts'
 

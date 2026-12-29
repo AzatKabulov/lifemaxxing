@@ -1,5 +1,5 @@
-import { changeProfile, profileOf, type Change, type World } from '@lifemaxxing/core'
-import type { Store } from '@lifemaxxing/data'
+import { changeProfile, profileOf, type Change, type World } from '@lifemaxxxing/core'
+import type { Store } from '@lifemaxxxing/data'
 import { getLook, setLook, watchLook, type Look } from '../look/look.ts'
 
 const asRow = ({ color, sound, lessMotion }: Look) => ({ color, sound, less_motion: lessMotion })

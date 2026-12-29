@@ -1,4 +1,4 @@
-import type { CardKey, World } from '@lifemaxxing/core'
+import type { CardKey, World } from '@lifemaxxxing/core'
 import { CardRows } from '../edit/CardRows.tsx'
 import { SmallToday } from '../edit/SmallToday.tsx'
 import { useCardActs } from '../edit/useCardActs.ts'

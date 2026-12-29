@@ -1,4 +1,4 @@
-import type { Row, Table } from '@lifemaxxing/core'
+import type { Row, Table } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 
 // The demo copy of the site saves into a made-up server that keeps its rows in `localStorage`, under the name "twin".
@@ -51,7 +51,7 @@ export async function forgetCopy(page: Page): Promise<void> {
         db.close()
         if (isWaiting) return false
       }
-      for (const name of Object.keys(localStorage)) if (/^(?:look|lifemaxxing-)/.test(name)) localStorage.removeItem(name)
+      for (const name of Object.keys(localStorage)) if (/^(?:look|lifemaxxxing-)/.test(name)) localStorage.removeItem(name)
       return true
     })
   await expect.poll(forget, { message: 'The last changes did not reach the server' }).toBe(true)

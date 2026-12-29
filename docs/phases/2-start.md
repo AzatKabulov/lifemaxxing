@@ -14,7 +14,7 @@
 
 ## The prompt
 
-You are building phase 2 of Lifemaxxing, a planner for one person. This session is called "2. Plan".
+You are building phase 2 of Lifemaxxxing, a planner for one person. This session is called "2. Plan".
 
 **Read first, in this order:** `docs/PLAN.md`, `docs/DESIGN.md`, `docs/LATER.md`, `docs/phases/1-start.md` (the part "Supabase" and the working rules are still true), then the newest file in `docs/handoffs`. Open `design/preview.html` in a browser: that is the approved look.
 

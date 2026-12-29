@@ -1,4 +1,4 @@
-import { NO_ROWS, profileOf, type World } from '@lifemaxxing/core'
+import { NO_ROWS, profileOf, type World } from '@lifemaxxxing/core'
 import { useMemo } from 'react'
 import { timezone, useNow } from '../now.ts'
 import { usePlannerState } from './usePlanner.ts'

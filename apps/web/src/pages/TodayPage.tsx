@@ -1,4 +1,4 @@
-import { addDays, dayScoreOf, formatDay, todayOf, weekdayName, weekdayOf, type Day } from '@lifemaxxing/core'
+import { addDays, dayScoreOf, formatDay, todayOf, weekdayName, weekdayOf, type Day } from '@lifemaxxxing/core'
 import { useRef } from 'react'
 import { CardGrid, QuietGrid } from '../cards/CardGrid.tsx'
 import { CheckInButton, CheckInOver, EveningCard } from '../checkin/CheckIns.tsx'

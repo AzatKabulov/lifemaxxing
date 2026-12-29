@@ -1,13 +1,13 @@
 {
-  "name": "@lifemaxxing/database",
+  "name": "@lifemaxxxing/database",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": { "types": "tsc -p tsconfig.json" },
   "devDependencies": {
     "@electric-sql/pglite": "catalog:",
-    "@lifemaxxing/core": "workspace:*",
-    "@lifemaxxing/data": "workspace:*",
+    "@lifemaxxxing/core": "workspace:*",
+    "@lifemaxxxing/data": "workspace:*",
     "@supabase/supabase-js": "catalog:",
     "@types/node": "catalog:",
     "fake-indexeddb": "catalog:"

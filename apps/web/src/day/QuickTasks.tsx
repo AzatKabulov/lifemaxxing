@@ -1,4 +1,4 @@
-import { addTask, finishItem, quickTasksOf, snoozeItem, todayOf, type Item, type World } from '@lifemaxxing/core'
+import { addTask, finishItem, quickTasksOf, snoozeItem, todayOf, type Item, type World } from '@lifemaxxxing/core'
 import { ArrowLeft, Check, Layers, Plus } from 'lucide-react'
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useTransform } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'

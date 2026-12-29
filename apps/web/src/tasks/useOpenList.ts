@@ -1,4 +1,4 @@
-import { TASK_LISTS, type TaskList } from '@lifemaxxing/core'
+import { TASK_LISTS, type TaskList } from '@lifemaxxxing/core'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 

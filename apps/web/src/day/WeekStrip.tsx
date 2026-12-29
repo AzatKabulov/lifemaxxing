@@ -1,4 +1,4 @@
-import { addDays, formatDay, weekdayName, weekdayOf, weekOf, type Day, type Weekday } from '@lifemaxxing/core'
+import { addDays, formatDay, weekdayName, weekdayOf, weekOf, type Day, type Weekday } from '@lifemaxxxing/core'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { RoundButton } from '../parts/Button.tsx'

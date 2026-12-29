@@ -1,4 +1,4 @@
-import { addDays, monthBeside, monthOf, monthWords, profileOf, spanWords, todayOf, weekOf } from '@lifemaxxing/core'
+import { addDays, monthBeside, monthOf, monthWords, profileOf, spanWords, todayOf, weekOf } from '@lifemaxxxing/core'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
 import '../look/week.css'

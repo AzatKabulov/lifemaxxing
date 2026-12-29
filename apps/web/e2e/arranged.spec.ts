@@ -1,4 +1,4 @@
-import { CARDS } from '@lifemaxxing/core'
+import { CARDS } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { arrange, byChance, cutOff, drawn } from './cards.ts'
 import { check, field, message, openDay, sheet } from './day.ts'

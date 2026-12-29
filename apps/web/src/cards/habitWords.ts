@@ -17,7 +17,7 @@ import {
   type HabitDay,
   type MetricKey,
   type Tables,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 
 // How the things a habit can count are said, typed and changed step by step.
 

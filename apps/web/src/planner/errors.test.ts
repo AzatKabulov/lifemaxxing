@@ -1,4 +1,4 @@
-import { makeLaptop, onServer, ready, settled, type Laptop } from '@lifemaxxing/data/testing'
+import { makeLaptop, onServer, ready, settled, type Laptop } from '@lifemaxxxing/data/testing'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { errorNotes } from './errors.ts'
 

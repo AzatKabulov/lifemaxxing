@@ -10,7 +10,7 @@ import {
   setBigThings,
   type Day,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { RoundButton } from '../parts/Button.tsx'

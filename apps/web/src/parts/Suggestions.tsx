@@ -1,5 +1,5 @@
-import type { World } from '@lifemaxxing/core'
-import type { Step } from '@lifemaxxing/data'
+import type { World } from '@lifemaxxxing/core'
+import type { Step } from '@lifemaxxxing/data'
 import { Check, Plus } from 'lucide-react'
 import { useEffect, useState, type FocusEvent } from 'react'
 import { TICK_WAIT } from '../look/timing.ts'

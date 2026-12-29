@@ -1,4 +1,4 @@
-import { BLANK, type Change, type Table } from '@lifemaxxing/core'
+import { BLANK, type Change, type Table } from '@lifemaxxxing/core'
 import { openDB, type DBSchema } from 'idb'
 import type { Found } from './server.ts'
 
@@ -60,7 +60,7 @@ const keyOf = ({ table, row }: Found): [Table, string] => [table, row.id]
 
 /** The copy in the browser's own database, one for each person. */
 export async function openDisk(userId: string): Promise<Disk> {
-  const db = await openDB<Shelves>(`lifemaxxing-${userId}`, 1, {
+  const db = await openDB<Shelves>(`lifemaxxxing-${userId}`, 1, {
     upgrade(empty) {
       empty.createObjectStore('rows')
       empty.createObjectStore('queue', { autoIncrement: true })

@@ -1,4 +1,4 @@
-import { amountOn, breathAt, NOT_YET, spentOn, wholeMinutes, type Calm } from '@lifemaxxing/core'
+import { amountOn, breathAt, NOT_YET, spentOn, wholeMinutes, type Calm } from '@lifemaxxxing/core'
 import { Wind } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLessMotion } from '../look/look.ts'

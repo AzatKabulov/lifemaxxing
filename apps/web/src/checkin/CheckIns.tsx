@@ -1,4 +1,4 @@
-import type { World } from '@lifemaxxing/core'
+import type { World } from '@lifemaxxxing/core'
 import { Button } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'
 import { Wide } from '../parts/Layer.tsx'

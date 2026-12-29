@@ -9,7 +9,7 @@ import {
   setMetric,
   targetOn,
   type Move,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { Check, Footprints, Plus, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { pop } from '../look/effects.ts'

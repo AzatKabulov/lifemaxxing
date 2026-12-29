@@ -1,4 +1,4 @@
-import { allCardsOf, cardsOf, gridOf, type CardKey, type CardRow, type Day, type GridPlace, type Tables, type World } from '@lifemaxxing/core'
+import { allCardsOf, cardsOf, gridOf, type CardKey, type CardRow, type Day, type GridPlace, type Tables, type World } from '@lifemaxxxing/core'
 import { Link } from '@tanstack/react-router'
 import { useMemo, type CSSProperties } from 'react'
 import { CARD_VIEWS } from './card.ts'

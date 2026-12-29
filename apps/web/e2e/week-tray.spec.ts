@@ -1,4 +1,4 @@
-import { addItem, apply, NO_ROWS, type Change, type Row, type Table, type World } from '@lifemaxxing/core'
+import { addItem, apply, NO_ROWS, type Change, type Row, type Table, type World } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { dayList, message, undo } from './day.ts'
 import { carry, spot } from './hand.ts'

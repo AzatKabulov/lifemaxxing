@@ -1,4 +1,4 @@
-import { addHabit, findArea, type AreaKey, type Day, type Habit, type HabitFields, type NewHabit, type World } from '@lifemaxxing/core'
+import { addHabit, findArea, type AreaKey, type Day, type Habit, type HabitFields, type NewHabit, type World } from '@lifemaxxxing/core'
 import type { Offer } from '../parts/Suggestions.tsx'
 
 /** Where a habit stands: on a card of its own kind, or as a check on another card. */

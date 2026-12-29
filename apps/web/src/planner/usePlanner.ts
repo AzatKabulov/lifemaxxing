@@ -1,4 +1,4 @@
-import type { State, Store } from '@lifemaxxing/data'
+import type { State, Store } from '@lifemaxxxing/data'
 import { createContext, use, useSyncExternalStore } from 'react'
 
 export const PlannerContext = createContext<Store | null>(null)

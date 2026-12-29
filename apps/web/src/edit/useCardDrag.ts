@@ -1,4 +1,4 @@
-import { apply, moveCard, same, type CardKey, type World } from '@lifemaxxing/core'
+import { apply, moveCard, same, type CardKey, type World } from '@lifemaxxxing/core'
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import { lineOf } from '../day/useWalk.ts'
 import { restOf, useDrag, type Spot } from '../parts/useDrag.ts'

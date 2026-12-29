@@ -8,7 +8,7 @@ import {
   type Item,
   type LeftoverPlace,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { useState } from 'react'
 import { useAct } from '../planner/useAct.ts'
 

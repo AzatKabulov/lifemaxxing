@@ -1,4 +1,4 @@
-import type { Tables } from '@lifemaxxing/core'
+import type { Tables } from '@lifemaxxxing/core'
 import { createElement } from 'react'
 import { iconNamed } from '../parts/icons.ts'
 

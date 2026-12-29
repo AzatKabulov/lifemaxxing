@@ -1,4 +1,4 @@
-import { exportName, exportOf, type World } from '@lifemaxxing/core'
+import { exportName, exportOf, type World } from '@lifemaxxxing/core'
 import { Download as DownloadIcon } from 'lucide-react'
 import { Button } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'

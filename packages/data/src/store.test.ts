@@ -10,7 +10,7 @@ import {
   type Change,
   type Item,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { openDB } from 'idb'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Step } from './disk.ts'
@@ -417,7 +417,7 @@ describe('sending', () => {
     // The part of it that the server took before it said no is shown too: the screen says what the server has.
     await until(() => find(store, 'Gym').status === 'done')
     expect(plain(store.read().rows)).toEqual(plain(await onServer(laptop)))
-    const db = await openDB(`lifemaxxing-${laptop.userId}`)
+    const db = await openDB(`lifemaxxxing-${laptop.userId}`)
     expect(await db.getAll('aside')).toMatchObject([{ step: wrong }])
     db.close()
   })
@@ -873,7 +873,7 @@ test('signing out also empties a copy that was too full', async () => {
   store.act(add('Read'))
   await until(() => !store.read().kept)
   await store.forget()
-  const db = await openDB(`lifemaxxing-${laptop.userId}`)
+  const db = await openDB(`lifemaxxxing-${laptop.userId}`)
   expect(await db.getAll('rows')).toEqual([])
   db.close()
 })

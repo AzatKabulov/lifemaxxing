@@ -1,4 +1,4 @@
-import { dayRingsOf, type Day, type World } from '@lifemaxxing/core'
+import { dayRingsOf, type Day, type World } from '@lifemaxxxing/core'
 import { Card } from '../parts/Card.tsx'
 import { Rings } from '../parts/Rings.tsx'
 

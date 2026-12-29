@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { COLORS } from '@lifemaxxing/core'
+import { COLORS } from '@lifemaxxxing/core'
 import { describe, expect, it } from 'vitest'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')

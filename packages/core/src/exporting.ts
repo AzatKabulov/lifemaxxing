@@ -8,7 +8,7 @@ import { BLANK, type Moment, type Row, type Rows, type Table } from './rows.ts'
 export type ExportedTable = Exclude<Table, 'client_errors'>
 
 export interface Export {
-  app: 'Lifemaxxing'
+  app: 'Lifemaxxxing'
   version: 1
   made_at: Moment
   /** For somebody who opens the file years later. */
@@ -93,7 +93,7 @@ export function exportOf(world: World): Export {
       .map(({ row }) => row)
 
   return {
-    app: 'Lifemaxxing',
+    app: 'Lifemaxxxing',
     version: 1,
     made_at: world.now.toISOString(),
     help: HELP,
@@ -104,4 +104,4 @@ export function exportOf(world: World): Export {
 /** By day, then in the order in which it was written down. */
 const placeOf = (row: Fields): string => [row.day ?? row.from_day ?? '', row.at ?? row.created_at, row.id].join(' ')
 
-export const exportName = (world: World): string => `lifemaxxing-${todayOf(world)}.json`
+export const exportName = (world: World): string => `lifemaxxxing-${todayOf(world)}.json`

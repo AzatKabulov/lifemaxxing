@@ -1,4 +1,4 @@
-import { freePlace, itemOf, stepLonger, stepPlace, type Day, type Item, type WeekPlace, type WeekStep, type World } from '@lifemaxxing/core'
+import { freePlace, itemOf, stepLonger, stepPlace, type Day, type Item, type WeekPlace, type WeekStep, type World } from '@lifemaxxxing/core'
 import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from 'react'
 import { hasLostFocus } from '../day/useWalk.ts'
 import { isCovered } from '../parts/Layer.tsx'

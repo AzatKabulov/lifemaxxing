@@ -1,4 +1,4 @@
-import { BLANK, profileOf } from '@lifemaxxing/core'
+import { BLANK, profileOf } from '@lifemaxxxing/core'
 import type { ReactNode } from 'react'
 import { setLook, useLook } from '../look/look.ts'
 import { Download } from '../me/Download.tsx'

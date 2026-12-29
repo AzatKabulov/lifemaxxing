@@ -1,4 +1,4 @@
-import { dayScoreOf, type Day, type World } from '@lifemaxxing/core'
+import { dayScoreOf, type Day, type World } from '@lifemaxxxing/core'
 import { useEffect, useRef } from 'react'
 import { DayRings } from '../day/RingsCard.tsx'
 import { burst } from '../look/effects.ts'

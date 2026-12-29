@@ -1,4 +1,4 @@
-import { clockWords, formatDay, isDay, todayOf, understand, type Day, type World } from '@lifemaxxing/core'
+import { clockWords, formatDay, isDay, todayOf, understand, type Day, type World } from '@lifemaxxxing/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CornerDownLeft, Plus } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'

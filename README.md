@@ -1,4 +1,4 @@
-# Lifemaxxing
+# Lifemaxxxing
 
 A private planner for one person: the day, the week, tasks, habits and goals in one place. Glass look, seven colors, a lot of movement.
 

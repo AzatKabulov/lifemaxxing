@@ -1,4 +1,4 @@
-import type { CheckIn, Day, World } from '@lifemaxxing/core'
+import type { CheckIn, Day, World } from '@lifemaxxxing/core'
 import type { FC } from 'react'
 
 export interface CheckInProps {

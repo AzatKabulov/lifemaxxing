@@ -1,4 +1,4 @@
-import { clockWords, pillOf, type HabitDay } from '@lifemaxxing/core'
+import { clockWords, pillOf, type HabitDay } from '@lifemaxxxing/core'
 import { Pill, Plus } from 'lucide-react'
 import { RoundButton } from '../parts/Button.tsx'
 import { Card } from '../parts/Card.tsx'

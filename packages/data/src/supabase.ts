@@ -1,4 +1,4 @@
-import { BLANK, TABLES, type Row, type Table } from '@lifemaxxing/core'
+import { BLANK, TABLES, type Row, type Table } from '@lifemaxxxing/core'
 import type { Connection } from './client.ts'
 import { NoAnswer, NOT_THERE, Refused, type Found, type Server } from './server.ts'
 

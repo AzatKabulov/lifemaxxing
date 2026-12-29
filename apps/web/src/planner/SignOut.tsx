@@ -1,4 +1,4 @@
-import type { Auth, Store } from '@lifemaxxing/data'
+import type { Auth, Store } from '@lifemaxxxing/data'
 import { useState } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Dialog } from '../parts/Layer.tsx'

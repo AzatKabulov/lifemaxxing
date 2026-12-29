@@ -1,4 +1,4 @@
-import type { CardKey, Tables } from '@lifemaxxing/core'
+import type { CardKey, Tables } from '@lifemaxxxing/core'
 import { AnimatePresence, motion } from 'motion/react'
 import { CircleDot, ListChecks, MessageSquareText, type LucideIcon } from 'lucide-react'
 import { gridNow, placed } from '../cards/CardGrid.tsx'

@@ -17,8 +17,8 @@ import {
   type Change,
   type ItemFields,
   type World,
-} from '@lifemaxxing/core'
-import { makeTwin } from '@lifemaxxing/data/twin'
+} from '@lifemaxxxing/core'
+import { makeTwin } from '@lifemaxxxing/data/twin'
 import type { Page } from '@playwright/test'
 
 // A planner that only has tasks and projects. It is Friday, 10 September, ten past one, as in all browser tests.

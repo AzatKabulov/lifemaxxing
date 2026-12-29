@@ -1,4 +1,4 @@
-import { itemLine, type Tables, type TrayPart } from '@lifemaxxing/core'
+import { itemLine, type Tables, type TrayPart } from '@lifemaxxxing/core'
 import { createElement } from 'react'
 import { iconNamed } from '../parts/icons.ts'
 import { AnytimeChip, type LineBoxProps } from './DayColumn.tsx'

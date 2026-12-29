@@ -1,4 +1,4 @@
-import { apply, itemOf, linesOf, moveItem, same, type Day, type Group, type Item, type Place, type World } from '@lifemaxxing/core'
+import { apply, itemOf, linesOf, moveItem, same, type Day, type Group, type Item, type Place, type World } from '@lifemaxxxing/core'
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { restOf, useDrag, type Spot } from '../parts/useDrag.ts'
 import { lineOf } from './useWalk.ts'

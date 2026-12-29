@@ -1,5 +1,5 @@
-import { breathAt, goOnCalm, logCalm, pauseCalm, spentOn, startCalm, wholeMinutes, type Calm } from '@lifemaxxing/core'
-import type { Step } from '@lifemaxxing/data'
+import { breathAt, goOnCalm, logCalm, pauseCalm, spentOn, startCalm, wholeMinutes, type Calm } from '@lifemaxxxing/core'
+import type { Step } from '@lifemaxxxing/data'
 import { useEffect, useRef, useState } from 'react'
 import { play } from '../look/sounds.ts'
 import { useAct } from '../planner/useAct.ts'

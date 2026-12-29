@@ -17,7 +17,7 @@ import {
   type ColorKey,
   type ItemFields,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import type { Page } from '@playwright/test'
 
 // A made-up week with 30 blocks, around the Friday of `openDay`.

@@ -1,11 +1,11 @@
-import { addItem, apply, firstStart, NO_ROWS, TABLES, type Change, type Item, type Row, type Tables, type World } from '@lifemaxxing/core'
+import { addItem, apply, firstStart, NO_ROWS, TABLES, type Change, type Item, type Row, type Tables, type World } from '@lifemaxxxing/core'
 import type { Server } from './server.ts'
 import { openStore, type Store, type StoreOptions } from './store.ts'
 import { makeTwin } from './twin.ts'
 
 // Only for tests.
 
-export { dice } from '@lifemaxxing/core/testing'
+export { dice } from '@lifemaxxxing/core/testing'
 
 const LAPTOP = { timezone: 'UTC', color: 'phthalo', sound: true, less_motion: false } as const
 

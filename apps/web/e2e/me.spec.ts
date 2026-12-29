@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { BLANK, TABLES, type Row, type Table } from '@lifemaxxing/core'
+import { BLANK, TABLES, type Row, type Table } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { enter, goTo, step } from './checkin.ts'
 import { dayList, field, message, openDay, sheet, undo } from './day.ts'
@@ -376,7 +376,7 @@ test('the download has every row that is not removed, and the id of the owner is
   const coming = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download my data' }).click()
   const file = await coming
-  expect(file.suggestedFilename()).toBe('lifemaxxing-2027-09-10.json')
+  expect(file.suggestedFilename()).toBe('lifemaxxxing-2027-09-10.json')
   const text = await readFile(await file.path(), 'utf8')
   const { tables } = JSON.parse(text) as { tables: Record<string, Row[]> }
 

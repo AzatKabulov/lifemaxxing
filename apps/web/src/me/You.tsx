@@ -1,4 +1,4 @@
-import { changeName, changeProfile, clockWords, LONGEST_NAME, type Profile, type Tables, type World } from '@lifemaxxing/core'
+import { changeName, changeProfile, clockWords, LONGEST_NAME, type Profile, type Tables, type World } from '@lifemaxxxing/core'
 import type { KeyboardEvent } from 'react'
 import { Card } from '../parts/Card.tsx'
 import { Caption, Field } from '../parts/Field.tsx'

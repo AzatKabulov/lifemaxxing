@@ -1,5 +1,5 @@
-import { changeProfile, firstStart } from '@lifemaxxing/core'
-import { isInPocket, NoAnswer, openStore, type Server, type Store } from '@lifemaxxing/data'
+import { changeProfile, firstStart } from '@lifemaxxxing/core'
+import { isInPocket, NoAnswer, openStore, type Server, type Store } from '@lifemaxxxing/data'
 import { getLook } from '../look/look.ts'
 import { timezone } from '../now.ts'
 import { isCovered } from '../parts/Layer.tsx'

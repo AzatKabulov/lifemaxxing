@@ -1,4 +1,4 @@
-import { moveCard, resetCards, showCard, sizeCard, type CardKey, type CardRow, type World } from '@lifemaxxing/core'
+import { moveCard, resetCards, showCard, sizeCard, type CardKey, type CardRow, type World } from '@lifemaxxxing/core'
 import { drawnCards } from '../cards/CardGrid.tsx'
 import { cardName } from '../cards/icons.ts'
 import { play } from '../look/sounds.ts'

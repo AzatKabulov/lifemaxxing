@@ -1,6 +1,6 @@
-import { changeProfile, profileOf, type Profile } from '@lifemaxxing/core'
-import { Refused, type Store } from '@lifemaxxing/data'
-import { makeLaptop, onServer, ready, settled, type Laptop } from '@lifemaxxing/data/testing'
+import { changeProfile, profileOf, type Profile } from '@lifemaxxxing/core'
+import { Refused, type Store } from '@lifemaxxxing/data'
+import { makeLaptop, onServer, ready, settled, type Laptop } from '@lifemaxxxing/data/testing'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 let laptop: Laptop

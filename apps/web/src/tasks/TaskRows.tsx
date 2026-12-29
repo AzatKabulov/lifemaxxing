@@ -1,4 +1,4 @@
-import { itemOf, type Item, type TaskGroup, type World } from '@lifemaxxing/core'
+import { itemOf, type Item, type TaskGroup, type World } from '@lifemaxxxing/core'
 import { motion } from 'motion/react'
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'

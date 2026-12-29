@@ -1,4 +1,4 @@
-import { clockWords, dayWords, dueWords, isStep, lengthWords, occurrenceOf, repeatOf, repeatWords, smallStepsOf, todayOf, type Item, type World } from '@lifemaxxing/core'
+import { clockWords, dayWords, dueWords, isStep, lengthWords, occurrenceOf, repeatOf, repeatWords, smallStepsOf, todayOf, type Item, type World } from '@lifemaxxxing/core'
 import type { ReactNode } from 'react'
 
 const withCapital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

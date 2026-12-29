@@ -7,8 +7,8 @@ import {
   type Day,
   type Stand,
   type World,
-} from '@lifemaxxing/core'
-import type { Store } from '@lifemaxxing/data'
+} from '@lifemaxxxing/core'
+import type { Store } from '@lifemaxxxing/data'
 import { useCallback, useEffect, useRef, useState, type FC } from 'react'
 import { isCovered } from '../parts/Layer.tsx'
 import { say } from '../parts/messages.ts'

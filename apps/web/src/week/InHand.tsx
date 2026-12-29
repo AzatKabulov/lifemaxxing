@@ -1,4 +1,4 @@
-import { lengthOf, LEAST, type Line, type Tables } from '@lifemaxxing/core'
+import { lengthOf, LEAST, type Line, type Tables } from '@lifemaxxxing/core'
 import { motion, type MotionValue } from 'motion/react'
 import { createPortal } from 'react-dom'
 import type { Held } from '../parts/useDrag.ts'

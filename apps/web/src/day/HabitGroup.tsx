@@ -1,4 +1,4 @@
-import { habitOn, habitsOf, pillOf, type Day, type HabitDay, type World } from '@lifemaxxing/core'
+import { habitOn, habitsOf, pillOf, type Day, type HabitDay, type World } from '@lifemaxxxing/core'
 import { HabitLines } from '../cards/HabitLines.tsx'
 import { SupplementPill } from '../cards/SupplementPill.tsx'
 import { Button } from '../parts/Button.tsx'

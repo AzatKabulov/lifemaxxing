@@ -1,4 +1,4 @@
-import { COLORS } from '@lifemaxxing/core'
+import { COLORS } from '@lifemaxxxing/core'
 import { expect, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
 import { still } from './still.ts'

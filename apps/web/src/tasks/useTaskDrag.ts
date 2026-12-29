@@ -1,4 +1,4 @@
-import { itemOf, planTask, type Day, type Item, type World } from '@lifemaxxing/core'
+import { itemOf, planTask, type Day, type Item, type World } from '@lifemaxxxing/core'
 import { useRef, useState, type PointerEvent } from 'react'
 import { lineOf } from '../day/useWalk.ts'
 import { useDrag, type Spot } from '../parts/useDrag.ts'

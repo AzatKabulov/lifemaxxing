@@ -1,4 +1,4 @@
-import { changeNight, nightWith, sleepGoalOn, type Day, type World } from '@lifemaxxing/core'
+import { changeNight, nightWith, sleepGoalOn, type Day, type World } from '@lifemaxxxing/core'
 import { Dial } from '../parts/Dial.tsx'
 import { useAct } from '../planner/useAct.ts'
 

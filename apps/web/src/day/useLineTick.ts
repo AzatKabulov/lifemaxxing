@@ -1,4 +1,4 @@
-import { habitOn, NOT_YET, tickLine, type Day, type Line, type World } from '@lifemaxxing/core'
+import { habitOn, NOT_YET, tickLine, type Day, type Line, type World } from '@lifemaxxxing/core'
 import { useHabitActs } from '../cards/useHabitActs.ts'
 import { say } from '../parts/messages.ts'
 import { useAct } from '../planner/useAct.ts'

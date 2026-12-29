@@ -1,4 +1,4 @@
-import type { Table } from '@lifemaxxing/core'
+import type { Table } from '@lifemaxxxing/core'
 import { z } from 'zod'
 
 // What the database accepts, written down a second time, so that tests in the browser notice what it would refuse.

@@ -1,4 +1,4 @@
-import { addDays, areasIn, clockWords, formatDay, linesOf, monthBeside, shortList, weekdayName, weekdayOf, type Day, type Line, type World } from '@lifemaxxing/core'
+import { addDays, areasIn, clockWords, formatDay, linesOf, monthBeside, shortList, weekdayName, weekdayOf, type Day, type Line, type World } from '@lifemaxxxing/core'
 import { Link } from '@tanstack/react-router'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { lookOf, Mark } from './DayColumn.tsx'

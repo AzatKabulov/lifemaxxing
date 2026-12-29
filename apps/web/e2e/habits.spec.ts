@@ -1,4 +1,4 @@
-import { COLORS, type Habit, type Log } from '@lifemaxxing/core'
+import { COLORS, type Habit, type Log } from '@lifemaxxxing/core'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { weakText } from './contrast.ts'
 import { field, message, openDay, sheet, undo } from './day.ts'

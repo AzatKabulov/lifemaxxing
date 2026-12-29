@@ -11,7 +11,7 @@ import {
   type Table,
   type Tables,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { memoryDisk, openDisk, type Disk, type Kept, type Marks, type Step } from './disk.ts'
 import { openPocket } from './pocket.ts'
 import { Refused, type Found, type Server, type Since } from './server.ts'
@@ -150,7 +150,7 @@ export function openStore({
   now = () => new Date(),
   storage,
 }: StoreOptions): Store {
-  const name = `lifemaxxing-${userId}`
+  const name = `lifemaxxxing-${userId}`
   const pocket = openPocket(userId, storage)
   const listeners = new Set<() => void>()
   let state: State = { rows: null, waiting: 0, failed: 0, kept: true, loadedAt: null }

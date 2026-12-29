@@ -1,4 +1,4 @@
-import { isAlone, resetCards, type CardRow, type World } from '@lifemaxxing/core'
+import { isAlone, resetCards, type CardRow, type World } from '@lifemaxxxing/core'
 import { GripVertical, RotateCcw } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { KeyboardEvent } from 'react'

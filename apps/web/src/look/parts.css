@@ -535,19 +535,12 @@ textarea.field {
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 2.125rem;
-  font-weight: 300;
-  letter-spacing: -0.02em;
   line-height: 1;
 }
 .logo > svg {
-  width: 3.375rem;
-  height: 3.375rem;
+  width: 3.75rem;
+  height: 3.75rem;
   flex: none;
-}
-.logo b {
-  font-weight: 600;
 }
 
 /* The menu ---------------------------------------------------------------- */
@@ -578,6 +571,8 @@ textarea.field {
     0 24px 60px rgb(0 0 0 / 0.28);
 }
 .menu-logo {
+  display: flex;
+  justify-content: center;
   margin: 0 0.875rem;
   padding: 0.125rem 0 1.75rem;
   border-bottom: 1px solid color-mix(in srgb, var(--ln) 18%, transparent);

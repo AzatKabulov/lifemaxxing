@@ -20,9 +20,9 @@ import {
   type LeftoverPlace,
   type Tables,
   type World,
-} from '@lifemaxxing/core'
-import { NoAnswer, type Server, type Store } from '@lifemaxxing/data'
-import { DAY, dice, itemsOf, makeLaptop, makeStorage, moment, onServer, plain, ready, settled, until, type Laptop } from '@lifemaxxing/data/testing'
+} from '@lifemaxxxing/core'
+import { NoAnswer, type Server, type Store } from '@lifemaxxxing/data'
+import { DAY, dice, itemsOf, makeLaptop, makeStorage, moment, onServer, plain, ready, settled, until, type Laptop } from '@lifemaxxxing/data/testing'
 import { afterEach, expect, test } from 'vitest'
 import { sealKeeper } from './seal.ts'
 

@@ -17,7 +17,7 @@ import {
   type Line,
   type Place,
   type World,
-} from '@lifemaxxing/core'
+} from '@lifemaxxxing/core'
 import { ChevronRight, Repeat, Star } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useId, useMemo, type KeyboardEvent, type ReactNode } from 'react'

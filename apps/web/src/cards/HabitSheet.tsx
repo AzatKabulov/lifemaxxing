@@ -1,4 +1,4 @@
-import { livesOn, type Day, type World } from '@lifemaxxing/core'
+import { livesOn, type Day, type World } from '@lifemaxxxing/core'
 import { useId, useRef } from 'react'
 import { Button } from '../parts/Button.tsx'
 import { Sheet } from '../parts/Layer.tsx'

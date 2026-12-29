@@ -1,4 +1,4 @@
-import type { Change, Row, Table } from '@lifemaxxing/core'
+import type { Change, Row, Table } from '@lifemaxxxing/core'
 
 export interface Found {
   readonly table: Table

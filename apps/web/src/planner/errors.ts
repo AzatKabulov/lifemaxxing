@@ -1,5 +1,5 @@
-import { noteError } from '@lifemaxxing/core'
-import type { Store } from '@lifemaxxing/data'
+import { noteError } from '@lifemaxxxing/core'
+import type { Store } from '@lifemaxxxing/data'
 
 type Note = Parameters<typeof noteError>[1]
 

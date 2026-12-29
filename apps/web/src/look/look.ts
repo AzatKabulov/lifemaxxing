@@ -1,4 +1,4 @@
-import { isColor, same, type ColorKey } from '@lifemaxxing/core'
+import { isColor, same, type ColorKey } from '@lifemaxxxing/core'
 import { useSyncExternalStore } from 'react'
 
 export interface Look {

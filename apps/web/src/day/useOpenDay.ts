@@ -1,4 +1,4 @@
-import type { Day } from '@lifemaxxing/core'
+import type { Day } from '@lifemaxxxing/core'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 
